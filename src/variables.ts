@@ -89,6 +89,13 @@ export interface VariableDeclaration {
    * every keystroke, or `leave`, once the field is left - for values a slow card rebuilds on.
    */
   preview_on?: 'typing' | 'leave';
+  /**
+   * A placeholder the value goes through before the template reads it (#524), with
+   * `__this__` as the value as set: `clean: '[[__this__|to_hex]]'`. Every placeholder that
+   * reads the variable gets what it gives; the card editor, its checks and `show_if` still
+   * see the value as set. A variable nothing sets is left unset. A type can carry it too.
+   */
+  clean?: string;
 }
 
 /**
@@ -3423,6 +3430,45 @@ export function resolveVariables(
   }
   combined.push(...defaultList(template));
   return withObjectFieldDefaults(firstDefinitionWins(combined), declarations);
+}
+
+/*
+ * #524: a declaration's `clean:` runs on its value before the template reads it. The value as
+ * set - and its dotted names, when it is a mapping - moves to a hidden variable, and the
+ * variable's own name gets the `clean:` text with `__this__` pointing at that hidden one, so
+ * the passes fill it like any value made of placeholders. Only the build does this: the
+ * editor, its checks and `show_if` read the value as set.
+ */
+export const CLEAN_PREFIX = '__clean_';
+
+/** Whether a variable is one `clean:` hid a value as set under (#524). */
+export function isCleanName(name: string): boolean {
+  return name.startsWith(CLEAN_PREFIX);
+}
+
+const THIS_WORD = /(^|[^\w.])__this__(?!\w)/g;
+
+/** The variables with each declaration's `clean:` put over the value it is set to (#524). */
+export function withCleanedValues(list: VariablesConfig[], declarations: VariableDeclaration[]): VariablesConfig[] {
+  let out = list;
+  for (const declaration of declarations) {
+    const clean = declaration.clean;
+    if (typeof clean !== 'string' || !clean.trim()) continue;
+    const name = declaration.name;
+    if (!out.some((entry) => firstKey(entry) === name)) continue;
+    const hidden = `${CLEAN_PREFIX}${name}`;
+    const text = clean.replace(THIS_WORD, (_whole, before: string) => `${before}${hidden}`);
+    const dotted = `${name}.`;
+    const next: VariablesConfig[] = [];
+    for (const entry of out) {
+      const key = firstKey(entry);
+      if (key === name) next.push({ [name]: text }, { [hidden]: entry[key] });
+      else if (key?.startsWith(dotted)) next.push({ [hidden + key.slice(name.length)]: entry[key] });
+      else next.push(entry);
+    }
+    out = next;
+  }
+  return out;
 }
 
 /*

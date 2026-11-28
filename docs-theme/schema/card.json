@@ -860,6 +860,10 @@
             "leave"
           ],
           "description": "When the edit dialog's preview hears about a change to this field (#510): `typing`, on every keystroke, or `leave`, once the field is left - for values a slow card rebuilds on."
+        },
+        "clean": {
+          "type": "string",
+          "description": "A placeholder the value goes through before the template reads it (#524), with `__this__` as the value as set: `clean: '[[__this__|to_hex]]'`. Every placeholder that reads the variable gets what it gives; the card editor, its checks and `show_if` still see the value as set. A variable nothing sets is left unset. A type can carry it too."
         }
       },
       "required": [
@@ -1121,6 +1125,10 @@
             "leave"
           ],
           "description": "When the edit dialog's preview hears about a change to this field (#510): `typing`, on every keystroke, or `leave`, once the field is left - for values a slow card rebuilds on."
+        },
+        "clean": {
+          "type": "string",
+          "description": "A placeholder the value goes through before the template reads it (#524), with `__this__` as the value as set: `clean: '[[__this__|to_hex]]'`. Every placeholder that reads the variable gets what it gives; the card editor, its checks and `show_if` still see the value as set. A variable nothing sets is left unset. A type can carry it too."
         }
       },
       "description": "A declaration under a mapping-form `variables:`, named by its key."
