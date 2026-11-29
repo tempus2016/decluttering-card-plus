@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "Як задано в шаблоні: {value}",
   "editor.advanced.rebuild_on_watch_read": "Лише те, що читає шаблон",
   "editor.advanced.rebuild_on_watch_all": "Будь-яка зміна",
+  "editor.advanced.rebuild_on_watch_none": "Нічого: читати, ніколи не перебудовувати",
   "editor.advanced.rebuild_on_watch_custom": "Як записано в YAML: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "Будь-яка зміна, крім записів, де вказано своє",
   "editor.advanced.rebuild_on_watch_template_own": "Як задано в шаблоні: {value}, крім записів, де вказано своє",

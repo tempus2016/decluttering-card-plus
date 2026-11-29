@@ -181,7 +181,7 @@
         },
         "rebuild_on_watch": {
           "$ref": "#/definitions/RebuildWatch",
-          "description": "Which parts of a rebuild_on entity's state count as a change, for every entry that does not say (#411): `read` - the state and the attributes the template reads - or a list of `state`, `last_changed`, `last_updated` and attribute names. Left out, all of it counts."
+          "description": "Which parts of a rebuild_on entity's state count as a change, for every entry that does not say (#411): `read` - the state and the attributes the template reads - `none` - nothing, so the entities are read but never rebuild the card (#528) - or a list of `state`, `last_changed`, `last_updated` and attribute names. Left out, all of it counts."
         },
         "slots": {
           "type": "object",
@@ -276,7 +276,7 @@
         },
         "watch": {
           "$ref": "#/definitions/RebuildWatch",
-          "description": "`read`, `all`, or a list of `state`, `last_changed`, `last_updated` and attribute names."
+          "description": "`read`, `all`, `none` - readable, but never rebuilds the card (#528) - or a list of `state`, `last_changed`, `last_updated` and attribute names."
         }
       },
       "required": [
@@ -295,6 +295,10 @@
           "const": "read"
         },
         {
+          "type": "string",
+          "const": "none"
+        },
+        {
           "type": "string"
         },
         {
@@ -304,7 +308,7 @@
           }
         }
       ],
-      "description": "What counts as a change of a rebuild_on entity (#411): `all`, `read`, or the parts named."
+      "description": "What counts as a change of a rebuild_on entity (#411): `all`, `read`, `none` (#528), or the parts named."
     },
     "DeclutteringTemplateConfig": {
       "type": "object",

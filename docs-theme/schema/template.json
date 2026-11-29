@@ -446,7 +446,7 @@
         },
         "watch": {
           "$ref": "#/definitions/RebuildWatch",
-          "description": "`read`, `all`, or a list of `state`, `last_changed`, `last_updated` and attribute names."
+          "description": "`read`, `all`, `none` - readable, but never rebuilds the card (#528) - or a list of `state`, `last_changed`, `last_updated` and attribute names."
         }
       },
       "required": [
@@ -465,6 +465,10 @@
           "const": "read"
         },
         {
+          "type": "string",
+          "const": "none"
+        },
+        {
           "type": "string"
         },
         {
@@ -474,7 +478,7 @@
           }
         }
       ],
-      "description": "What counts as a change of a rebuild_on entity (#411): `all`, `read`, or the parts named."
+      "description": "What counts as a change of a rebuild_on entity (#411): `all`, `read`, `none` (#528), or the parts named."
     },
     "VariableDeclaration": {
       "type": "object",

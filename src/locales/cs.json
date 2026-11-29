@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "Podle šablony: {value}",
   "editor.advanced.rebuild_on_watch_read": "Jen to, co šablona čte",
   "editor.advanced.rebuild_on_watch_all": "Jakákoli změna",
+  "editor.advanced.rebuild_on_watch_none": "Nic: číst, nikdy znovu nesestavovat",
   "editor.advanced.rebuild_on_watch_custom": "Jak je zapsáno v YAML: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "Jakákoli změna, kromě položek, které uvádějí vlastní",
   "editor.advanced.rebuild_on_watch_template_own": "Podle šablony: {value}, kromě položek, které uvádějí vlastní",

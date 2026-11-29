@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "Zoals de sjabloon zegt: {value}",
   "editor.advanced.rebuild_on_watch_read": "Alleen wat de sjabloon leest",
   "editor.advanced.rebuild_on_watch_all": "Elke wijziging",
+  "editor.advanced.rebuild_on_watch_none": "Niets: lezen, nooit opnieuw opbouwen",
   "editor.advanced.rebuild_on_watch_custom": "Zoals in YAML geschreven: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "Elke wijziging, behalve items die hun eigen opgeven",
   "editor.advanced.rebuild_on_watch_template_own": "Zoals de sjabloon zegt: {value}, behalve items die hun eigen opgeven",

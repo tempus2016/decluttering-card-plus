@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "جیسا ٹیمپلیٹ کہتا ہے: {value}",
   "editor.advanced.rebuild_on_watch_read": "صرف جو ٹیمپلیٹ پڑھتا ہے",
   "editor.advanced.rebuild_on_watch_all": "کوئی بھی تبدیلی",
+  "editor.advanced.rebuild_on_watch_none": "کچھ نہیں: پڑھیں، کبھی دوبارہ نہ بنائیں",
   "editor.advanced.rebuild_on_watch_custom": "جیسا YAML میں لکھا ہے: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "کوئی بھی تبدیلی، سوائے ان اندراجات کے جو اپنا خود بتاتے ہیں",
   "editor.advanced.rebuild_on_watch_template_own": "جیسا ٹیمپلیٹ کہتا ہے: {value}، سوائے ان اندراجات کے جو اپنا خود بتاتے ہیں",

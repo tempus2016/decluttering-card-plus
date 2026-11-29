@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "Som skabelonen siger: {value}",
   "editor.advanced.rebuild_on_watch_read": "Kun det, skabelonen læser",
   "editor.advanced.rebuild_on_watch_all": "Enhver ændring",
+  "editor.advanced.rebuild_on_watch_none": "Intet: læs den, genopbyg aldrig",
   "editor.advanced.rebuild_on_watch_custom": "Som skrevet i YAML: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "Enhver ændring, undtagen poster, der angiver deres egen",
   "editor.advanced.rebuild_on_watch_template_own": "Som skabelonen siger: {value}, undtagen poster, der angiver deres egen",

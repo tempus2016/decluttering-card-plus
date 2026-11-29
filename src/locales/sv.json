@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "Som mallen anger: {value}",
   "editor.advanced.rebuild_on_watch_read": "Bara det mallen läser",
   "editor.advanced.rebuild_on_watch_all": "Alla ändringar",
+  "editor.advanced.rebuild_on_watch_none": "Inget: läs den, bygg aldrig om",
   "editor.advanced.rebuild_on_watch_custom": "Som skrivet i YAML: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "Alla ändringar, utom poster som anger sin egen",
   "editor.advanced.rebuild_on_watch_template_own": "Som mallen anger: {value}, utom poster som anger sin egen",
