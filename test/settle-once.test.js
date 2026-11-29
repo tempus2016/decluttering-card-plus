@@ -94,3 +94,87 @@ check('a with: that changes what the mapping is made from still gets its own ans
   outer: true,
   inner: { shown: 'yes' },
 });
+
+/*
+ * A mapping that reaches an item template through `with:` (#527): what it reads, followed
+ * down, took in the names the template's own body uses - `return`, `enabled` - and every copy
+ * of a `repeat:` sets those for itself, so no copy matched the last fill and each filled the
+ * mapping in again: 4-5 seconds for a camera card. Nor does a mapping read its own dotted
+ * names, which are only there once it is filled in. Each copy here asks for `show.cam_sub`,
+ * which the mapping does not have, so each looks for it, and each sets an `icon` of its own,
+ * which `is:icon` compares with as a word, not reads.
+ */
+reads = 0;
+const reached = {
+  defaults: {
+    _show: { cam_ha: '[[ha_camera|exists]]', menu: '[[menu|bool]]', alerts: true, icons: '[[mode|is:icon]]' },
+    mode: 'icon',
+    show: '[[_show|merge:debug]]',
+    menu: '[[menu_list|with]]',
+    opts: [
+      { title: 'One', enabled: '[[show.alerts]]' },
+      { title: 'Two', enabled: true },
+    ],
+    rows: [
+      { entity: 'camera.a', icon: 'mdi:a' },
+      { entity: 'camera.b', icon: 'mdi:b' },
+      { entity: 'camera.c', icon: 'mdi:c' },
+    ],
+  },
+  card: { menu: '[[menu]]', rows: '[[row|repeat:rows]]', ha: '[[show.cam_ha]]' },
+};
+const reachedTemplates = {
+  menu_list: { defaults: { return: { title: '[[title]]' } }, item: '[[return|repeat:opts|if:enabled?]]' },
+  row: {
+    defaults: { return: { id: '[[entity]]', alerts: '[[show.alerts]]', sub: '[[entity|if:show.cam_sub?]]' } },
+    item: '[[return|if:show.menu]]',
+  },
+};
+const reachedBuilt = buildThing({
+  variables: [{ ha_camera: 'camera.porch' }],
+  templateConfig: reached,
+  content: contentFor(reached, []),
+  templateName: 'reached',
+  hass: { states: counted(Object.fromEntries([camera('camera.porch')])) },
+  quiet: true,
+  extras: { itemTemplates: reachedTemplates },
+  instance: {},
+  kind: 'card',
+});
+check('a mapping that reaches an item template is built as before (#527)', reachedBuilt, {
+  menu: [{ title: 'One' }, { title: 'Two' }],
+  rows: [
+    { id: 'camera.a', alerts: true },
+    { id: 'camera.b', alerts: true },
+    { id: 'camera.c', alerts: true },
+  ],
+  ha: true,
+});
+check('and is filled in once, not again for each copy (#527)', reads, 1);
+
+// A name after `if:` is read, not compared with: a copy that sets it gets its own answer (#527).
+const gated = {
+  defaults: {
+    _show: { on: '[[yes|if:flag?]]' },
+    show: '[[_show|merge:debug]]',
+    yes: 'shown',
+    rows: [{ flag: true }, { flag: false }],
+  },
+  card: { rows: '[[row|repeat:rows]]' },
+};
+check(
+  'a copy that sets what an if: reads gets its own answer (#527)',
+  buildThing({
+    variables: [],
+    templateConfig: gated,
+    content: contentFor(gated, []),
+    templateName: 'gated',
+    hass: { states: {} },
+    quiet: true,
+    extras: { itemTemplates: { row: { item: { on: '[[show.on?]]', sub: '[[x|if:show.missing?]]' } } } },
+    instance: {},
+    kind: 'card',
+  }),
+  // The second copy's own fill, its if: closed - not the first copy's 'shown' handed on.
+  { rows: [{ on: 'shown' }, {}] },
+);
