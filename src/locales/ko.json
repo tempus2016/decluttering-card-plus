@@ -383,6 +383,7 @@
   "report.template": "템플릿 \"{template}\"",
   "report.warnings": "경고",
   "report.card_errors": "구성을 거부한 카드",
+  "report.card_errors_note": "이 메시지는 Decluttering Card Plus가 아니라 각 카드가 직접 보낸 것입니다. 템플릿이 만들어 준 구성에 대해 각 카드가 이렇게 말했습니다.",
   "report.waiting": "디버그 보고서: 이 카드 안의 카드들이 빌드되기를 기다리는 중입니다.",
   "report.ready": "디버그 보고서: 이 카드가 빌드된 방식입니다. 이슈에 복사할 수 있습니다.",
   "report.copy": "복사",

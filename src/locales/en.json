@@ -383,6 +383,7 @@
   "report.template": "Template \"{template}\"",
   "report.warnings": "Warnings",
   "report.card_errors": "Cards that refused their config",
+  "report.card_errors_note": "These messages come from the cards themselves, not from Decluttering Card Plus: each card said this about the config the template built for it.",
   "report.waiting": "Debug report: waiting for the cards inside this one to build.",
   "report.ready": "Debug report: how this card was built, ready to copy into an issue.",
   "report.copy": "Copy",

@@ -383,6 +383,7 @@
   "report.template": "ٹیمپلیٹ \"{template}\"",
   "report.warnings": "انتباہات",
   "report.card_errors": "کارڈ جنہوں نے اپنی ترتیب مسترد کی",
+  "report.card_errors_note": "یہ پیغامات خود کارڈز کے ہیں، Decluttering Card Plus کے نہیں: ہر کارڈ نے ٹیمپلیٹ کی بنائی ہوئی کنفیگریشن کے بارے میں یہ کہا۔",
   "report.waiting": "ڈیبگ رپورٹ: اس کے اندر کے کارڈز بننے کا انتظار ہے۔",
   "report.ready": "ڈیبگ رپورٹ: یہ کارڈ کیسے بنا، issue میں کاپی کرنے کے لیے تیار۔",
   "report.copy": "کاپی کریں",

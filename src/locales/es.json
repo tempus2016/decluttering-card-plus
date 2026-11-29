@@ -383,6 +383,7 @@
   "report.template": "Plantilla \"{template}\"",
   "report.warnings": "Avisos",
   "report.card_errors": "Tarjetas que rechazaron su configuración",
+  "report.card_errors_note": "Estos mensajes vienen de las propias tarjetas, no de Decluttering Card Plus: cada tarjeta dijo esto sobre la configuración que la plantilla le generó.",
   "report.waiting": "Informe de depuración: esperando a que se construyan las tarjetas que contiene esta.",
   "report.ready": "Informe de depuración: cómo se construyó esta tarjeta, listo para copiar en una incidencia.",
   "report.copy": "Copiar",

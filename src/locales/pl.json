@@ -383,6 +383,7 @@
   "report.template": "Szablon \"{template}\"",
   "report.warnings": "Ostrzeżenia",
   "report.card_errors": "Karty, które odrzuciły konfigurację",
+  "report.card_errors_note": "Te komunikaty pochodzą od samych kart, a nie od Decluttering Card Plus: każda karta zgłosiła to w sprawie konfiguracji, którą zbudował dla niej szablon.",
   "report.waiting": "Raport debugowania: czekam, aż zbudują się karty wewnątrz tej karty.",
   "report.ready": "Raport debugowania: jak zbudowano tę kartę, gotowy do skopiowania do zgłoszenia.",
   "report.copy": "Kopiuj",

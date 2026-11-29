@@ -383,6 +383,7 @@
   "report.template": "\"{template}\" şablonu",
   "report.warnings": "Uyarılar",
   "report.card_errors": "Yapılandırmasını reddeden kartlar",
+  "report.card_errors_note": "Bu mesajlar Decluttering Card Plus'tan değil, kartların kendisinden geliyor: her kart, şablonun kendisi için oluşturduğu yapılandırma hakkında bunu söyledi.",
   "report.waiting": "Hata ayıklama raporu: bunun içindeki kartların oluşturulması bekleniyor.",
   "report.ready": "Hata ayıklama raporu: bu kartın nasıl oluşturulduğu, bir sorun kaydına kopyalanmaya hazır.",
   "report.copy": "Kopyala",

@@ -383,6 +383,7 @@
   "report.template": "Modello \"{template}\"",
   "report.warnings": "Avvisi",
   "report.card_errors": "Schede che hanno rifiutato la configurazione",
+  "report.card_errors_note": "Questi messaggi vengono dalle schede stesse, non da Decluttering Card Plus: ogni scheda ha detto questo della configurazione che il modello ha costruito per lei.",
   "report.waiting": "Report di debug: in attesa che le schede al suo interno vengano costruite.",
   "report.ready": "Report di debug: come è stata costruita questa scheda, pronto da copiare in una segnalazione.",
   "report.copy": "Copia",

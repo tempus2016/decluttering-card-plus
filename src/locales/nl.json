@@ -383,6 +383,7 @@
   "report.template": "Sjabloon \"{template}\"",
   "report.warnings": "Waarschuwingen",
   "report.card_errors": "Kaarten die hun configuratie weigerden",
+  "report.card_errors_note": "Deze meldingen komen van de kaarten zelf, niet van Decluttering Card Plus: elke kaart zei dit over de configuratie die de sjabloon ervoor bouwde.",
   "report.waiting": "Debugrapport: wachten tot de kaarten in deze kaart zijn opgebouwd.",
   "report.ready": "Debugrapport: hoe deze kaart is opgebouwd, klaar om in een issue te plakken.",
   "report.copy": "Kopiëren",

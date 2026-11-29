@@ -383,6 +383,7 @@
   "report.template": "Šablona „{template}“",
   "report.warnings": "Varování",
   "report.card_errors": "Karty, které odmítly svou konfiguraci",
+  "report.card_errors_note": "Tyto zprávy pocházejí ze samotných karet, ne z Decluttering Card Plus: každá karta to řekla o konfiguraci, kterou pro ni šablona sestavila.",
   "report.waiting": "Ladicí zpráva: čeká se na sestavení karet uvnitř této karty.",
   "report.ready": "Ladicí zpráva: jak byla tato karta sestavena, připraveno ke zkopírování do issue.",
   "report.copy": "Kopírovat",

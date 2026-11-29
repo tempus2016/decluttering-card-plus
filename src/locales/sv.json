@@ -383,6 +383,7 @@
   "report.template": "Mall \"{template}\"",
   "report.warnings": "Varningar",
   "report.card_errors": "Kort som avvisade sin konfiguration",
+  "report.card_errors_note": "De här meddelandena kommer från korten själva, inte från Decluttering Card Plus: varje kort sa detta om konfigurationen som mallen byggde åt det.",
   "report.waiting": "Felsökningsrapport: väntar på att korten inuti det här ska byggas.",
   "report.ready": "Felsökningsrapport: hur det här kortet byggdes, klar att kopiera in i ett ärende.",
   "report.copy": "Kopiera",

@@ -383,6 +383,7 @@
   "report.template": "Vorlage \"{template}\"",
   "report.warnings": "Warnungen",
   "report.card_errors": "Karten, die ihre Konfiguration abgelehnt haben",
+  "report.card_errors_note": "Diese Meldungen stammen von den Karten selbst, nicht von Decluttering Card Plus: Jede Karte hat dies über die Konfiguration gesagt, die die Vorlage für sie gebaut hat.",
   "report.waiting": "Debug-Bericht: Warte darauf, dass die Karten in dieser Karte erstellt werden.",
   "report.ready": "Debug-Bericht: wie diese Karte erstellt wurde, bereit zum Kopieren in ein Issue.",
   "report.copy": "Kopieren",
