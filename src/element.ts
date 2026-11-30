@@ -1495,7 +1495,8 @@ export abstract class DeclutteringElement extends LitElement {
   /*
    * Opens a new GitHub issue with the bug report form filled in from this report. The whole
    * report rides in the address when it fits; otherwise it goes to the clipboard and the form
-   * says to paste it. Nothing is sent anywhere: the form is the user's to read and submit.
+   * says to paste it. Nothing is posted: the form is the user's to read and submit. What rides
+   * in the address does reach GitHub as the page opens, so it is redacted first.
    */
   private async _copyIssue(): Promise<void> {
     const text = this._reportText;
@@ -1506,15 +1507,23 @@ export abstract class DeclutteringElement extends LitElement {
     const warnings: string[] = [];
     for (const report of result.reports)
       for (const section of report.sections) warnings.push(...section.trace.warnings);
+    /*
+     * Everything that goes into the address is redacted the way the report is, unless the
+     * report was asked for unredacted. Only the report's own text used to be: the template,
+     * the built card and the warnings went to github.com as written, a camera's password or
+     * a token in a link with them, under a note saying the report had been redacted (review
+     * 2026-11-29).
+     */
+    const keep = this._reportUnredacted ? (each: string): string => each : treeRedactor(result.reports);
     const issue = issueFromReport(
       {
         version: VERSION,
         haVersion: hass?.config?.version,
         browser: typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
         templateName: first?.template?.name ?? this._templateName,
-        templateYaml: first?.template ? toYaml(first.template.config) : undefined,
-        cardYaml: this._thingConfig ? toYaml(withoutStamps(this._thingConfig)) : undefined,
-        warnings,
+        templateYaml: first?.template ? keep(toYaml(first.template.config)) : undefined,
+        cardYaml: this._thingConfig ? keep(toYaml(withoutStamps(this._thingConfig))) : undefined,
+        warnings: warnings.map(keep),
         report: text,
       },
       this._hass,

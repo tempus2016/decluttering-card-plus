@@ -1179,6 +1179,7 @@
   "warn.function_unknown_name": "{arg}= ist keiner seiner Parameter ({names}); trage es unter parameters: ein, um es per Namen zu übergeben",
   "warn.function_no_parameters": "keine",
   "warn.function_not_simple": "ihr function: lieferte eine Zuordnung oder eine Liste, und ein Schritt gibt nur Text, eine Zahl oder true bzw. false weiter",
+  "warn.function_too_many_calls": "für diesen einen Schritt wurden mehr als {max} Funktionen aufgerufen, daher liefern die übrigen nichts",
   "warn.function_nothing": "{name} lieferte nichts für \"{value}\"",
   "warn.merge_shapes": "merge: verbindet zwei Listen oder zwei Zuordnungen, und diese sind nicht von derselben Art",
   "warn.refused_function": "Eine als Schritt verwendete Vorlage liefert nichts, wenn aus ihrem function: nichts herauskommt. Füge ? hinzu, damit die Option dann wegfällt, oder ein default:, um an ihrer Stelle etwas anzuzeigen.",

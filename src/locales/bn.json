@@ -1179,6 +1179,7 @@
   "warn.function_unknown_name": "{arg}= এর প্যারামিটারগুলোর ({names}) একটি নয়; নাম দিয়ে পাঠাতে parameters: এর অধীনে যোগ করুন",
   "warn.function_no_parameters": "কিছুই না",
   "warn.function_not_simple": "এর function: একটি ম্যাপিং বা তালিকা দিয়েছে, অথচ একটি ধাপ কেবল লেখা, সংখ্যা, বা true বা false পাঠায়",
+  "warn.function_too_many_calls": "এই একটি ধাপ হিসাব করতে {max}-এর বেশি ফাংশন ডাকা হয়েছে, তাই বাকিগুলো কিছু দেয় না",
   "warn.function_nothing": "{name} \"{value}\"-এর জন্য কিছুই দেয়নি",
   "warn.merge_shapes": "merge: দুটি তালিকা বা দুটি ম্যাপিং যুক্ত করে, আর এগুলো একই ধরনের নয়",
   "warn.refused_function": "ধাপ হিসেবে ব্যবহৃত একটি টেমপ্লেট কিছুই দেয় না যখন এর function: থেকে কিছু বের হয় না। তখন অপশনটি বাদ দিতে ? যোগ করুন, অথবা তার জায়গায় কিছু দেখাতে একটি default: দিন।",

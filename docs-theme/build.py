@@ -38,7 +38,10 @@ IMAGE = re.compile(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$", re.M)
 # <object> and <embed> pull in content from wherever. None of them has a use in a page of
 # documentation, so they come out wholesale - opening and closing tags, any case, attributes
 # across lines - and the text between them stays as text.
-RAW_TAG = re.compile(r"</?\s*(?:meta|form|iframe|object|embed|base)\b[^>]*>", re.I)
+# A tag left open at the end of a page counts: the browser closes it with whatever the layout
+# writes next, so `<meta http-equiv="refresh" ...` with no `>` was still a redirect (review
+# 2026-11-29).
+RAW_TAG = re.compile(r"</?\s*(?:meta|form|iframe|object|embed|base)\b[^>]*(?:>|\Z)", re.I)
 
 # A table row whose first cell opens with `code` documents that key, step or option, so it
 # gets an anchor of its own: a search result or the A to Z page can land on the row rather

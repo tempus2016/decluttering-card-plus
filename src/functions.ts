@@ -183,6 +183,16 @@ export function functionArguments(
 // function that calls itself - straight away or by way of another - is caught wherever it is.
 const calling: string[] = [];
 
+/*
+ * How many functions one step may have worked out for it, counted from the outermost call
+ * down through every function that one calls. A function that calls two others, each of
+ * which calls two more, doubles the work at each level without making anything longer, so
+ * no limit on what a build writes ever stopped it: twenty one-line functions held a
+ * dashboard for a minute (review 2026-11-29). Nothing written by hand comes near this.
+ */
+export const MAX_FUNCTION_CALLS = 500;
+let callsMade = 0;
+
 /**
  * A host for a build's function steps. `build` fills one function in with the variables
  * given and nothing else; `say` is the build's own way of warning.
@@ -218,6 +228,20 @@ export function makeFunctionHost(
         key = '';
       }
       if (key && answers.has(key)) return answers.get(key);
+      if (!calling.length) callsMade = 0;
+      callsMade += 1;
+      if (callsMade > MAX_FUNCTION_CALLS) {
+        // Said once, by the call that crossed the line; the ones after it give nothing quietly.
+        if (callsMade === MAX_FUNCTION_CALLS + 1) {
+          say(
+            localize('warn.function_failed', {
+              name,
+              why: localize('warn.function_too_many_calls', { max: String(MAX_FUNCTION_CALLS) }),
+            }),
+          );
+        }
+        return undefined;
+      }
       const parsed = functionArguments(arg, functionParameters(template));
       let answer: string | number | boolean | undefined;
       if ('refused' in parsed) {

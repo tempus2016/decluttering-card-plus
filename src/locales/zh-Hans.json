@@ -1179,6 +1179,7 @@
   "warn.function_unknown_name": "{arg}= 不是它的参数之一（{names}）；如需按名称传入，请将其添加到 parameters: 下",
   "warn.function_no_parameters": "无",
   "warn.function_not_simple": "其 function: 返回了映射或列表，而步骤只能传递文本、数字或 true/false",
+  "warn.function_too_many_calls": "为计算这一个步骤调用了超过 {max} 个函数，因此其余的不返回任何内容",
   "warn.function_nothing": "{name} 对“{value}”没有结果",
   "warn.merge_shapes": "merge: 用于合并两个列表或两个映射，而这两者类型不同",
   "warn.refused_function": "作为步骤使用的模板在其 function: 没有输出时不返回任何内容。添加 ? 可在此时去掉该选项，或添加 default: 以显示替代内容。",

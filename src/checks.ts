@@ -6,6 +6,7 @@ import {
   isCondition,
   isWellFormedCondition,
   normaliseVariables,
+  markHaText,
   stripHaMarks,
   truthy,
 } from './variables';
@@ -194,6 +195,13 @@ export function runChecks(
  *   error: { count: 1, items: [...] }
  */
 export function alertsValue(alerts: Alert[]): Record<string, unknown> {
+  /*
+   * A message was filled in once already, and may hold a name Home Assistant gave - one that
+   * can spell `[[pin]]` or `[[[ ... ]]]`. It is filled in again as part of `[[__alerts__]]`,
+   * so it goes in marked the way Home Assistant's own text is: read as text, never as a
+   * placeholder to fill or as code for the card it lands in (review 2026-11-29).
+   */
+  const text = (alert: Alert): string => markHaText(alert.message);
   const highest = [...CHECK_LEVELS].reverse().find((level) => alerts.some((alert) => alert.level === level));
   const value: Record<string, unknown> = {
     all: {
@@ -201,14 +209,14 @@ export function alertsValue(alerts: Alert[]): Record<string, unknown> {
       highest_level: highest ?? '',
       items: alerts.map((alert) => ({
         level: alert.level,
-        message: alert.message,
+        message: text(alert),
         ...(alert.name ? { name: alert.name } : {}),
         ...(alert.template ? { template: alert.template } : {}),
       })),
     },
   };
   for (const level of CHECK_LEVELS) {
-    const items = alerts.filter((alert) => alert.level === level).map((alert) => alert.message);
+    const items = alerts.filter((alert) => alert.level === level).map(text);
     value[level] = { count: items.length, items };
   }
   return value;

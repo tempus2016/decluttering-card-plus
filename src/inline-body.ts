@@ -66,9 +66,11 @@ function nameFor(body: string): string {
 }
 
 /** Where the `]]` closing a placeholder whose inside starts at `from` is, or -1. */
-function closeOf(text: string, from: number): number {
+function closeOf(text: string, from: number, work: { left: number }): number {
   let depth = 0;
   for (let index = from; index < text.length - 1; index += 1) {
+    work.left -= 1;
+    if (work.left <= 0) return -1;
     if (text[index] === '[' && text[index + 1] === '[') {
       depth += 1;
       index += 1;
@@ -82,14 +84,17 @@ function closeOf(text: string, from: number): number {
 }
 
 /** Where the quote closing a body that starts at `from` is, or -1 when this is no body. */
-function bodyEnd(text: string, from: number, quote: string): number {
+function bodyEnd(text: string, from: number, quote: string, work: { left: number }): number {
   let depth = 0;
   for (let index = from; index < text.length; index += 1) {
-    const two = text.slice(index, index + 2);
-    if (two === '[[') {
+    work.left -= 1;
+    if (work.left <= 0) return -1;
+    const open = text[index] === '[' && text[index + 1] === '[';
+    const shut = !open && text[index] === ']' && text[index + 1] === ']';
+    if (open) {
       depth += 1;
       index += 1;
-    } else if (two === ']]') {
+    } else if (shut) {
       // The placeholder closed before any quote that opens a with: or repeat: did.
       if (depth === 0) return -1;
       depth -= 1;
@@ -109,8 +114,16 @@ function hoistText(text: string, found: Map<string, string>): string {
   if (!text.includes('[["') && !text.includes("[['")) return text;
   let out = '';
   let index = 0;
+  /*
+   * Looking for where a body ends reads on to the end of the text when it has no end, and a
+   * text that is nothing but `[["` over and over did that once for every one of them: ten
+   * seconds for 60 KB, on every build (review 2026-11-29). A text gets a fixed amount of
+   * looking for its length, far past what any written body takes, and is left as written
+   * from where that runs out.
+   */
+  const work = { left: text.length * 8 + 4096 };
   while (index < text.length) {
-    const open = text.indexOf('[[', index);
+    const open = work.left > 0 ? text.indexOf('[[', index) : -1;
     if (open === -1) break;
     const quote = text[open + 2];
     if (quote !== '"' && quote !== "'") {
@@ -118,8 +131,8 @@ function hoistText(text: string, found: Map<string, string>): string {
       index = open + 2;
       continue;
     }
-    const end = bodyEnd(text, open + 3, quote);
-    const close = end === -1 ? -1 : closeOf(text, end + 1);
+    const end = bodyEnd(text, open + 3, quote, work);
+    const close = end === -1 ? -1 : closeOf(text, end + 1, work);
     if (close === -1) {
       out += text.slice(index, open + 2);
       index = open + 2;
