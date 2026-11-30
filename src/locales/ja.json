@@ -1178,6 +1178,7 @@
   "warn.function_unknown_name": "{arg}= はそのパラメーター ({names}) にありません。名前で渡すには parameters: に追加してください",
   "warn.function_no_parameters": "なし",
   "warn.function_not_simple": "function: がマッピングまたはリストを返しましたが、ステップが渡せるのはテキスト、数値、true/false だけです",
+  "warn.function_too_many_calls": "この 1 つのステップの計算に {max} 個を超える関数が呼び出されたため、残りは何も返しません",
   "warn.function_nothing": "{name} は「{value}」に対して何も返しませんでした",
   "warn.merge_shapes": "merge: は2つのリストまたは2つのマッピングを結合しますが、これらは同じ種類ではありません",
   "warn.refused_function": "ステップとして使うテンプレートは、function: から何も出てこないときは何も返しません。そのときにオプションを外すには ? を、代わりに何か表示するには default: を追加してください。",

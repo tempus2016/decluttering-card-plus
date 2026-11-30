@@ -1178,6 +1178,7 @@
   "warn.function_unknown_name": "{arg}= parametrelerinden ({names}) biri değil; adıyla geçirmek için parameters: altına ekleyin",
   "warn.function_no_parameters": "yok",
   "warn.function_not_simple": "function: bir eşleme veya liste verdi, oysa bir adım yalnızca metin, sayı ya da true veya false aktarır",
+  "warn.function_too_many_calls": "bu tek adımı hesaplamak için {max} adetten fazla işlev çağrıldı, bu yüzden geri kalanlar hiçbir şey vermiyor",
   "warn.function_nothing": "{name}, \"{value}\" için hiçbir şey vermedi",
   "warn.merge_shapes": "merge: iki listeyi ya da iki eşlemeyi birleştirir ve bunlar aynı türden değil",
   "warn.refused_function": "Adım olarak kullanılan bir şablon, function: bölümünden hiçbir şey çıkmazsa hiçbir şey vermez. Çıkmadığında seçeneği düşürmek için ? ekleyin ya da yerine bir şey göstermek için bir default: ekleyin.",

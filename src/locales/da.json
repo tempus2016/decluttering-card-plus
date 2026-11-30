@@ -1178,6 +1178,7 @@
   "warn.function_unknown_name": "{arg}= er ikke en af dens parametre ({names}); tilføj den under parameters: for at give den ved navn",
   "warn.function_no_parameters": "ingen",
   "warn.function_not_simple": "dens function: gav en mapping eller en liste, og et trin sender kun tekst, et tal eller true/false videre",
+  "warn.function_too_many_calls": "der blev kaldt mere end {max} funktioner for at beregne dette ene trin, så resten giver ingenting",
   "warn.function_nothing": "{name} gav intet for \"{value}\"",
   "warn.merge_shapes": "merge: samler to lister eller to mappings, og disse er ikke af samme slags",
   "warn.refused_function": "En skabelon brugt som trin giver intet, når intet kommer ud af dens function:. Tilføj ? for at droppe indstillingen, når det sker, eller en default: for at vise noget i stedet.",

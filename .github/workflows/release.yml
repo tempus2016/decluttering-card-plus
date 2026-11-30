@@ -56,9 +56,10 @@ jobs:
         id: tagged
         run: echo "tag=$(git tag --points-at HEAD | head -n 1)" >> "$GITHUB_OUTPUT"
       - name: Attest the bundle's provenance
-        # Signed statement that dist/decluttering-card-plus.js was built by this workflow from
-        # this commit, checkable with `gh attestation verify` (review 2026-10-25).
+        # Signed statement that every script in dist/ was built by this workflow from this
+        # commit, checkable with `gh attestation verify` (review 2026-10-25). All of them: the
+        # entry file is a few hundred bytes that import the hashed chunks, which are the card.
         if: steps.tagged.outputs.tag != ''
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/decluttering-card-plus.js
+          subject-path: dist/*.js

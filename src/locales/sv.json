@@ -1178,6 +1178,7 @@
   "warn.function_unknown_name": "{arg}= är inte en av dess parametrar ({names}); lägg till den under parameters: för att skicka den med namn",
   "warn.function_no_parameters": "inga",
   "warn.function_not_simple": "dess function: gav en mappning eller en lista, och ett steg skickar bara vidare text, ett tal eller sant/falskt",
+  "warn.function_too_many_calls": "fler än {max} funktioner anropades för att räkna ut detta enda steg, så resten ger ingenting",
   "warn.function_nothing": "{name} gav ingenting för \"{value}\"",
   "warn.merge_shapes": "merge: slår ihop två listor eller två mappningar, och dessa är inte av samma slag",
   "warn.refused_function": "En mall som används som steg ger ingenting när inget kommer ut ur dess function:. Lägg till ? för att ta bort alternativet när det inte gör det, eller en default: för att visa något i stället.",

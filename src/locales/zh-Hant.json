@@ -1178,6 +1178,7 @@
   "warn.function_unknown_name": "{arg}= 不是它的參數之一（{names}）；如需依名稱傳入，請將其新增到 parameters: 下",
   "warn.function_no_parameters": "無",
   "warn.function_not_simple": "其 function: 產生了對應或清單，但步驟只能傳遞文字、數字或 true/false",
+  "warn.function_too_many_calls": "為計算這一個步驟呼叫了超過 {max} 個函式，因此其餘的不回傳任何內容",
   "warn.function_nothing": "{name} 對「{value}」沒有結果",
   "warn.merge_shapes": "merge: 用於合併兩個清單或兩個對應，而這兩者類型不同",
   "warn.refused_function": "作為步驟使用的模板在其 function: 沒有產出時不會提供任何值。加上 ? 可在此時移除該選項，或加上 default: 以顯示替代內容。",

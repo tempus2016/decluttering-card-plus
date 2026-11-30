@@ -1178,6 +1178,7 @@
   "warn.function_unknown_name": "{arg}= není jedním z jejích parametrů ({names}); přidejte ho pod parameters:, abyste ho mohli předat jménem",
   "warn.function_no_parameters": "žádné",
   "warn.function_not_simple": "její function: dala mapování nebo seznam a krok předává jen text, číslo nebo true či false",
+  "warn.function_too_many_calls": "k vyhodnocení tohoto jednoho kroku bylo zavoláno více než {max} funkcí, takže ostatní nevrátí nic",
   "warn.function_nothing": "{name} nedala nic pro „{value}“",
   "warn.merge_shapes": "merge: spojuje dva seznamy nebo dvě mapování a tyto dva nejsou stejného druhu",
   "warn.refused_function": "Šablona použitá jako krok nedá nic, když z její function: nic nevzejde. Přidejte ?, aby se volba vynechala, nebo default:, aby se místo ní něco zobrazilo.",

@@ -354,8 +354,13 @@ export function formatFindings(findings: CliFinding[], format: CliFormat = 'text
       .map((finding) => {
         const kind = finding.level === 'info' ? 'notice' : finding.level;
         const where = finding.line ? `,line=${finding.line}` : '';
-        const message = `${finding.message}${finding.path ? ` (${finding.path})` : ''}`.replace(/\n/g, '%0A');
-        return `::${kind} file=${finding.file}${where}::${message}`;
+        // Escaped the way the runner reads a workflow command: a template's name or a path
+        // comes from the file being linted, and a carriage return in one started a command of
+        // its own - an annotation on any file, or `::add-mask::` (review 2026-11-29).
+        const data = (text: string): string => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+        const property = (text: string): string => data(text).replace(/:/g, '%3A').replace(/,/g, '%2C');
+        const message = data(`${finding.message}${finding.path ? ` (${finding.path})` : ''}`);
+        return `::${kind} file=${property(finding.file)}${where}::${message}`;
       })
       .join('\n');
   }

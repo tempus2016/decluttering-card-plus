@@ -1,3 +1,4 @@
+import { setKey } from './placeholder-text';
 /*
  * Every tool that rewrites a dashboard - renaming a template or a variable, decluttering a
  * card, installing from the library, turning similar cards into a template - saves at once,
@@ -67,7 +68,7 @@ function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
-    for (const key of Object.keys(value).sort()) out[key] = canonical((value as any)[key]);
+    for (const key of Object.keys(value).sort()) setKey(out, key, canonical((value as any)[key]));
     return out;
   }
   return value;

@@ -33,9 +33,19 @@ const isMapping = (value: unknown): value is Record<string, any> =>
 
 // A JavaScript template that only hands a variable back: `[[[ return variables.name ]]]`,
 // with or without the semicolon, quotes around the name, or `variables['name']`.
+// Read against the text trimmed, and with no space allowed after the semicolon but through
+// the one run before it: two runs side by side tried every way of sharing a long line of
+// spaces between them, and a pasted template held the tab for seconds (review 2026-11-29).
 const RETURNS_VARIABLE =
-  /^\s*\[\[\[\s*return\s+variables(?:\.([A-Za-z_$][\w$]*)|\[\s*['"]([^'"]+)['"]\s*\])\s*;?\s*\]\]\]\s*$/;
-const ANY_JS = /\[\[\[[\s\S]*?\]\]\]/;
+  /^\[\[\[\s*return\s+variables(?:\.([A-Za-z_$][\w$]*)|\[\s*['"]([^'"]+)['"]\s*\])\s*(?:;\s*)?\]\]\]$/;
+// The longest value read for JavaScript: far past any template somebody wrote by hand.
+const MAX_JS_TEXT = 100_000;
+
+/** Whether the text holds a `[[[ ... ]]]` block. Found by position, so a text that only opens them costs one pass. */
+function hasJs(text: string): boolean {
+  const open = text.indexOf('[[[');
+  return open !== -1 && text.indexOf(']]]', open + 3) !== -1;
+}
 // Every variable a kept JavaScript block reads, `variables.name` or `variables['name']`.
 const READS_VARIABLE = /\bvariables(?:\s*\.\s*([A-Za-z_$][\w$]*)|\s*\[\s*['"]([^'"]+)['"]\s*\])/g;
 
@@ -50,13 +60,14 @@ interface Reads {
 
 function convertValue(value: unknown, reads: Reads, path: string): unknown {
   if (typeof value === 'string') {
-    const match = RETURNS_VARIABLE.exec(value);
+    if (value.length > MAX_JS_TEXT) return value;
+    const match = value.includes('[[[') ? RETURNS_VARIABLE.exec(value.trim()) : null;
     if (match) {
       const name = match[1] ?? match[2];
       reads.plain.add(name);
       return `[[${name}]]`;
     }
-    if (ANY_JS.test(value)) {
+    if (hasJs(value)) {
       reads.kept.push(path);
       READS_VARIABLE.lastIndex = 0;
       for (let each = READS_VARIABLE.exec(value); each; each = READS_VARIABLE.exec(value))
