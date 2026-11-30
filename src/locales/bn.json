@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} বলছে type: {type}, যা কোনো বিল্ট-ইন ধরন ({types}) নয়, decluttering_types: বা টেমপ্লেটের types:-এও নেই, তাই এটি ধরনহীন থাকে।",
   "lint.after_default": "{placeholder}: \"{step}\" কখনো সুযোগ পায় না, কারণ এর আগের default: সবসময় ফাঁক পূরণ করে। or: আগে এবং default: শেষে রাখুন।",
   "lint.target_unknown": "{placeholder} \"{name}\" পড়ে, যা এই টেমপ্লেট কখনো ঘোষণা করে না, ডিফল্ট দেয় না বা অন্য কোথাও ব্যবহার করে না।",
+  "lint.condition_reads_itself": "{placeholder} হলো \"{name}\"-এর মান, আর এর \"{step}\"-ও \"{name}\" পড়ে। এই মান তৈরি হওয়ার সময় \"{name}\"-এর এখনও কোনো মান থাকে না, তাই শর্তটি কখনো একে সেট হিসেবে দেখে না। শর্তের নামটি যাচাই করুন।",
   "lint.condition_malformed": "{key}: \"{condition}\" এমন শর্ত নয় যা এই কার্ড পড়তে পারে, তাই এটি উপেক্ষা করা হয়। একটি ভেরিয়েবলের নাম, !name, name=text বা name!=text লিখুন।",
   "lint.undeclared": "এখানে পড়া হয় কিন্তু ঘোষিতও নয়, ডিফল্টও দেওয়া নেই, তাই প্রতিটি কার্ডকে এগুলো সেট করতে হবে: {names}।",
   "lint.translation_unknown": "{placeholder} \"{key}\" খোঁজে, যা এই টেমপ্লেটের language: ব্লকের কোনো ভাষায় নেই।",

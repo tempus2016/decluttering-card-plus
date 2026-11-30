@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} uvádí type: {type}, což není vestavěný typ ({types}) ani typ z decluttering_types: či z types: šablony, takže zůstává bez typu.",
   "lint.after_default": "{placeholder}: „{step}“ se nikdy nedostane na řadu, protože default: před ním vždy mezeru vyplní. Dejte or: na začátek a default: na konec.",
   "lint.target_unknown": "{placeholder} čte „{name}“, kterou tato šablona nikde nedeklaruje, nedává jí výchozí hodnotu ani ji jinde nepoužívá.",
+  "lint.condition_reads_itself": "{placeholder} je hodnota „{name}“ a jeho „{step}“ čte také „{name}“. Dokud se tato hodnota počítá, „{name}“ ještě žádnou nemá, takže podmínka ji nikdy neuvidí jako nastavenou. Zkontrolujte název v podmínce.",
   "lint.condition_malformed": "{key}: „{condition}“ není podmínka, kterou tato karta dokáže přečíst, takže se ignoruje. Napište název proměnné, !name, name=text nebo name!=text.",
   "lint.undeclared": "Čteno zde, ale ani deklarováno, ani s výchozí hodnotou, takže je musí nastavit každá karta: {names}.",
   "lint.translation_unknown": "{placeholder} vyhledává „{key}“, který nemá žádný jazyk v bloku language: této šablony.",

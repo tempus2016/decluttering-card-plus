@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} indica type: {type}, que no es un tipo integrado ({types}) ni uno de decluttering_types: o de types: de la plantilla, así que queda sin tipo.",
   "lint.after_default": "{placeholder}: \"{step}\" nunca llega a actuar, porque el default: anterior siempre rellena el hueco. Pon or: primero y default: al final.",
   "lint.target_unknown": "{placeholder} lee \"{name}\", que esta plantilla nunca declara, no le da un valor predeterminado ni lo usa en ningún otro sitio.",
+  "lint.condition_reads_itself": "{placeholder} es el valor de «{name}», y su «{step}» también lee «{name}». Mientras se calcula ese valor, «{name}» aún no tiene ninguno, así que la condición nunca lo ve como definido. Revisa el nombre en la condición.",
   "lint.condition_malformed": "{key}: \"{condition}\" no es una condición que esta tarjeta sepa leer, así que se ignora. Escribe el nombre de una variable, !nombre, nombre=texto o nombre!=texto.",
   "lint.undeclared": "Se leen aquí pero no están declaradas ni tienen valor predeterminado, así que cada tarjeta tiene que darles valor: {names}.",
   "lint.translation_unknown": "{placeholder} busca \"{key}\", que ningún idioma del bloque language: de esta plantilla tiene.",

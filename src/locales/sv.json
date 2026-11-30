@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} anger type: {type}, som varken är en inbyggd typ ({types}) eller en i decluttering_types: eller mallens types:, så den lämnas utan typ.",
   "lint.after_default": "{placeholder}: \"{step}\" får aldrig sin tur, eftersom default: före den alltid fyller luckan. Sätt or: först och default: sist.",
   "lint.target_unknown": "{placeholder} läser \"{name}\", som den här mallen aldrig deklarerar, ger ett standardvärde eller använder någon annanstans.",
+  "lint.condition_reads_itself": "{placeholder} är värdet för \"{name}\", och dess \"{step}\" läser också \"{name}\". Medan värdet räknas ut har \"{name}\" inget ännu, så villkoret ser det aldrig som satt. Kontrollera namnet i villkoret.",
   "lint.condition_malformed": "{key}: \"{condition}\" är inte ett villkor som det här kortet kan läsa, så det ignoreras. Skriv en variabels namn, !name, name=text eller name!=text.",
   "lint.undeclared": "Läses här men är varken deklarerade eller har standardvärde, så varje kort måste ange dem: {names}.",
   "lint.translation_unknown": "{placeholder} slår upp \"{key}\", som inget språk i den här mallens language:-block har.",

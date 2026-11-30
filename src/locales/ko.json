@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name}에 type: {type}이(가) 있지만 기본 제공 유형({types})도 아니고 decluttering_types: 나 템플릿의 types: 에도 없어 유형 없이 남습니다.",
   "lint.after_default": "{placeholder}: 앞의 default:가 항상 빈칸을 채우므로 \"{step}\"은(는) 실행되지 않습니다. or:를 먼저, default:를 마지막에 두세요.",
   "lint.target_unknown": "{placeholder}이(가) \"{name}\"을(를) 읽지만, 이 템플릿은 그것을 선언하거나 기본값을 주거나 다른 곳에서 사용하지 않습니다.",
+  "lint.condition_reads_itself": "{placeholder}은(는) \"{name}\"의 값이며, 그 안의 \"{step}\"도 \"{name}\"을(를) 읽습니다. 이 값을 계산하는 동안 \"{name}\"에는 아직 값이 없으므로 조건은 절대 설정된 것으로 보지 않습니다. 조건의 이름을 확인하세요.",
   "lint.condition_malformed": "{key}: \"{condition}\"은(는) 이 카드가 읽을 수 있는 조건이 아니므로 무시합니다. 변수 이름, !name, name=text 또는 name!=text로 쓰세요.",
   "lint.undeclared": "여기서 읽지만 선언도 기본값도 없어 모든 카드가 설정해야 합니다: {names}.",
   "lint.translation_unknown": "{placeholder}이(가) \"{key}\"을(를) 찾지만, 이 템플릿의 language: 블록에 그 키를 가진 언어가 없습니다.",

@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} says type: {type}, which is neither a built-in type ({types}) nor one in decluttering_types: or the template's types:, so it is left untyped.",
   "lint.after_default": "{placeholder}: \"{step}\" never gets a turn, because the default: before it always fills the gap. Put or: first and default: last.",
   "lint.target_unknown": "{placeholder} reads \"{name}\", which this template never declares, gives a default or uses anywhere else.",
+  "lint.condition_reads_itself": "{placeholder} is the value of \"{name}\", and its \"{step}\" reads \"{name}\" too. While that value is being worked out, \"{name}\" has none yet, so the condition never sees it as set. Check the name in the condition.",
   "lint.condition_malformed": "{key}: \"{condition}\" is not a condition this card can read, so it is ignored. Write a variable's name, !name, name=text or name!=text.",
   "lint.undeclared": "Read here but neither declared nor given a default, so every card has to set them: {names}.",
   "lint.translation_unknown": "{placeholder} looks up \"{key}\", which no language in this template's language: block has.",

@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} يذكر type: {type}، وهو ليس نوعاً مدمجاً ({types}) ولا نوعاً في decluttering_types: أو types: الخاصة بالقالب، لذا يبقى بلا نوع.",
   "lint.after_default": "{placeholder}: \"{step}\" لا يأتي دوره أبداً، لأن default: الذي قبله يملأ الفراغ دائماً. ضع or: أولاً وdefault: أخيراً.",
   "lint.target_unknown": "{placeholder} يقرأ \"{name}\"، وهذا القالب لا يعرّفه ولا يمنحه قيمة افتراضية ولا يستخدمه في أي مكان آخر.",
+  "lint.condition_reads_itself": "{placeholder} هو قيمة \"{name}\"، والخطوة \"{step}\" فيه تقرأ \"{name}\" أيضًا. أثناء حساب هذه القيمة لا تكون لـ \"{name}\" قيمة بعد، لذلك لا يرى الشرط أنها مضبوطة أبدًا. تحقق من الاسم في الشرط.",
   "lint.condition_malformed": "{key}: \"{condition}\" ليس شرطاً تستطيع هذه البطاقة قراءته، لذا يتم تجاهله. اكتب اسم متغير، أو !name، أو name=text، أو name!=text.",
   "lint.undeclared": "تُقرأ هنا لكنها غير معرَّفة ولا قيمة افتراضية لها، لذا على كل بطاقة ضبطها: {names}.",
   "lint.translation_unknown": "{placeholder} يبحث عن \"{key}\"، ولا توجد في أي لغة في كتلة language: لهذا القالب.",

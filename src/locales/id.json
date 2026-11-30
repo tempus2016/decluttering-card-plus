@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} menyebut type: {type}, yang bukan jenis bawaan ({types}) dan tidak ada di decluttering_types: maupun types: templat, jadi dibiarkan tanpa jenis.",
   "lint.after_default": "{placeholder}: \"{step}\" tidak pernah mendapat giliran, karena default: sebelumnya selalu mengisi kekosongan. Letakkan or: di depan dan default: di akhir.",
   "lint.target_unknown": "{placeholder} membaca \"{name}\", yang tidak pernah dideklarasikan, diberi nilai bawaan, atau dipakai di tempat lain oleh templat ini.",
+  "lint.condition_reads_itself": "{placeholder} adalah nilai \"{name}\", dan \"{step}\" di dalamnya juga membaca \"{name}\". Selama nilai itu sedang dihitung, \"{name}\" belum punya nilai, jadi kondisinya tidak pernah menganggapnya terisi. Periksa nama di kondisi itu.",
   "lint.condition_malformed": "{key}: \"{condition}\" bukan kondisi yang dapat dibaca kartu ini, jadi diabaikan. Tulis nama variabel, !name, name=text, atau name!=text.",
   "lint.undeclared": "Dibaca di sini tetapi tidak dideklarasikan maupun diberi nilai bawaan, jadi setiap kartu harus mengaturnya: {names}.",
   "lint.translation_unknown": "{placeholder} mencari \"{key}\", yang tidak ada di bahasa mana pun dalam blok language: templat ini.",

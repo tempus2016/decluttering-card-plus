@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} geeft type: {type} op, dat geen ingebouwd type ({types}) is en ook niet in decluttering_types: of de types: van de sjabloon staat, dus het blijft zonder type.",
   "lint.after_default": "{placeholder}: \"{step}\" komt nooit aan de beurt, omdat de default: ervoor het gat altijd opvult. Zet or: eerst en default: als laatste.",
   "lint.target_unknown": "{placeholder} leest \"{name}\", dat dit sjabloon nergens declareert, geen standaardwaarde geeft en nergens anders gebruikt.",
+  "lint.condition_reads_itself": "{placeholder} is de waarde van \"{name}\", en de \"{step}\" erin leest ook \"{name}\". Zolang die waarde wordt uitgerekend, heeft \"{name}\" er nog geen, dus de voorwaarde ziet hem nooit als ingesteld. Controleer de naam in de voorwaarde.",
   "lint.condition_malformed": "{key}: \"{condition}\" is geen voorwaarde die deze kaart kan lezen, dus hij wordt genegeerd. Schrijf de naam van een variabele, !naam, naam=tekst of naam!=tekst.",
   "lint.undeclared": "Hier gelezen maar niet gedeclareerd en zonder standaardwaarde, dus elke kaart moet ze zetten: {names}.",
   "lint.translation_unknown": "{placeholder} zoekt \"{key}\" op, dat geen taal in het language:-blok van dit sjabloon heeft.",

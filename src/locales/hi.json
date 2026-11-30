@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} में type: {type} लिखा है, जो न कोई बिल्ट-इन type ({types}) है और न decluttering_types: या टेम्पलेट के types: में है, इसलिए यह बिना type के रहता है।",
   "lint.after_default": "{placeholder}: \"{step}\" की कभी बारी नहीं आती, क्योंकि उससे पहले का default: हमेशा जगह भर देता है। or: पहले और default: आखिर में रखें।",
   "lint.target_unknown": "{placeholder} \"{name}\" पढ़ता है, जिसे यह टेम्पलेट न कभी घोषित करता है, न डिफ़ॉल्ट देता है, न कहीं और इस्तेमाल करता है।",
+  "lint.condition_reads_itself": "{placeholder} \"{name}\" का मान है, और इसका \"{step}\" भी \"{name}\" पढ़ता है। जब तक यह मान बन रहा है, \"{name}\" का अभी कोई मान नहीं है, इसलिए शर्त उसे कभी सेट नहीं मानती। शर्त में नाम जाँचें।",
   "lint.condition_malformed": "{key}: \"{condition}\" ऐसी शर्त नहीं है जिसे यह कार्ड पढ़ सके, इसलिए इसे अनदेखा किया जाता है। वेरिएबल का नाम, !name, name=text या name!=text लिखें।",
   "lint.undeclared": "यहाँ पढ़े जाते हैं पर न घोषित हैं न डिफ़ॉल्ट दिया गया है, इसलिए हर कार्ड को इन्हें सेट करना होगा: {names}।",
   "lint.translation_unknown": "{placeholder} \"{key}\" खोजता है, जो इस टेम्पलेट के language: ब्लॉक की किसी भाषा में नहीं है।",

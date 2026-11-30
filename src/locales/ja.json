@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} は type: {type} を指定していますが、組み込みの型 ({types}) でも decluttering_types: やテンプレートの types: にある型でもないため、型なしになります。",
   "lint.after_default": "{placeholder}: 前の default: が常に値を埋めるため、「{step}」は実行されません。or: を先に、default: を最後に置いてください。",
   "lint.target_unknown": "{placeholder} は「{name}」を読み取りますが、このテンプレートはそれを宣言しておらず、デフォルトもなく、他の場所でも使っていません。",
+  "lint.condition_reads_itself": "{placeholder} は「{name}」の値で、その中の「{step}」も「{name}」を読みます。この値を求めている間「{name}」にはまだ値がないため、条件は決して設定済みと見なしません。条件の名前を確認してください。",
   "lint.condition_malformed": "{key}: 「{condition}」はこのカードが読み取れる条件ではないため、無視されます。変数名、!name、name=text、name!=text のいずれかで書いてください。",
   "lint.undeclared": "ここで読み取られていますが、宣言もデフォルトもないため、すべてのカードで設定が必要です: {names}。",
   "lint.translation_unknown": "{placeholder} は「{key}」を参照していますが、このテンプレートの language: ブロックのどの言語にもありません。",

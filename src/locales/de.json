@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} gibt type: {type} an, das weder ein eingebauter Typ ({types}) noch einer aus decluttering_types: oder den types: der Vorlage ist, also bleibt es ohne Typ.",
   "lint.after_default": "{placeholder}: \"{step}\" kommt nie zum Zug, weil das default: davor die Lücke immer füllt. Schreib or: zuerst und default: zuletzt.",
   "lint.target_unknown": "{placeholder} liest \"{name}\", das diese Vorlage nirgends deklariert, mit einem Standardwert versieht oder sonst verwendet.",
+  "lint.condition_reads_itself": "{placeholder} ist der Wert von „{name}“, und sein „{step}“ liest ebenfalls „{name}“. Solange dieser Wert berechnet wird, hat „{name}“ noch keinen, daher gilt die Bedingung nie als gesetzt. Prüfe den Namen in der Bedingung.",
   "lint.condition_malformed": "{key}: \"{condition}\" ist keine Bedingung, die diese Karte lesen kann, daher wird sie ignoriert. Schreibe den Namen einer Variable, !name, name=text oder name!=text.",
   "lint.undeclared": "Hier gelesen, aber weder deklariert noch mit einem Standardwert versehen, also muss jede Karte sie setzen: {names}.",
   "lint.translation_unknown": "{placeholder} sucht \"{key}\", das keine Sprache im language:-Block dieser Vorlage hat.",

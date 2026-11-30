@@ -1,5 +1,5 @@
 import { hoistInlineBodies, INLINE_PREFIX } from './inline-body';
-import { TemplateConfig } from './types';
+import { TemplateConfig, VariablesConfig } from './types';
 import {
   conditionTarget,
   orTarget,
@@ -475,6 +475,81 @@ function lintChecks(template: TemplateConfig, scan: Scan): void {
   });
 }
 
+/** A condition inside a variable's own value that reads that same variable (#525). */
+export interface SelfCondition {
+  name: string;
+  placeholder: string;
+  step: string;
+}
+
+/*
+ * While a variable's value is being worked out, the variable itself has nothing yet but that
+ * value's own text - a placeholder still to fill - and an unfilled placeholder counts as unset
+ * (#429). So `menu_bg: '[[menu_bg_pick|if:menu_bg]]'` never sees its `if:` hold, and `if:!` or
+ * `unless:` on it always does: almost always the head's name with a letter missing. Only the
+ * exact name counts; a dotted `if:menu_bg.key` reads a key, and a condition after a `with:` or
+ * `repeat:` reads the copy's own values.
+ */
+export function conditionsReadingThemselves(entries: VariablesConfig[]): SelfCondition[] {
+  const found: SelfCondition[] = [];
+  const texts = (value: unknown, out: string[]): string[] => {
+    if (typeof value === 'string') out.push(value);
+    else if (Array.isArray(value)) value.forEach((item) => texts(item, out));
+    else if (value && typeof value === 'object') {
+      for (const [key, item] of Object.entries(value)) {
+        out.push(key);
+        texts(item, out);
+      }
+    }
+    return out;
+  };
+  for (const entry of entries) {
+    const name = variableName(entry);
+    if (name === undefined) continue;
+    for (const text of texts(entry[name], [])) {
+      if (!text.includes('[[')) continue;
+      let rest = text;
+      for (let pass = 0; pass < 5; pass += 1) {
+        let more = false;
+        rest = rest.replace(new RegExp(INNERMOST, 'g'), (_match, inside: string) => {
+          more = true;
+          if (inside.startsWith(ESCAPE)) return STAND_IN;
+          const bare = inside.endsWith('?') ? inside.slice(0, -1) : inside;
+          let inCopy = false;
+          for (const step of bare.split('|').slice(1)) {
+            if (/^(?:with|repeat)(?::|$)/.test(step)) inCopy = true;
+            if (!inCopy && conditionTarget(step) === name) {
+              found.push({ name, placeholder: `[[${inside}]]`, step });
+            }
+          }
+          return STAND_IN;
+        });
+        if (!more) break;
+      }
+    }
+  }
+  return found;
+}
+
+function lintSelfConditions(template: TemplateConfig, findings: LintFinding[]): void {
+  const say = (entries: VariablesConfig[], path: (name: string) => string): void => {
+    for (const each of conditionsReadingThemselves(entries)) {
+      findings.push({
+        level: 'warning',
+        key: 'lint.condition_reads_itself',
+        params: { name: each.name, placeholder: each.placeholder, step: each.step },
+        path: path(each.name),
+      });
+    }
+  };
+  say(normaliseVariables((template as any).let), (name) => `let.${name}`);
+  say(normaliseVariables(templateDefaults(template)), (name) => `default.${name}`);
+  getDeclarations(template).forEach((declaration, index) => {
+    if (declaration.default === undefined) return;
+    say([{ [declaration.name]: declaration.default }], () => `variables[${index}].default`);
+  });
+}
+
 /**
  * What is wrong, or probably wrong, with the placeholders in a template: brackets that do
  * not pair up, a step in a chain nobody has heard of, an `or:` that a `default:` before it
@@ -559,6 +634,7 @@ export function lintTemplate(
   const findings = [...scan.findings, ...inBodies.findings];
   lintLanguages(template, known, scan, findings);
   lintMixedSources(template, scan, findings);
+  lintSelfConditions(template, findings);
 
   // `[[room.light]]` reaches into `room`, so a condition on `room.light` names something real
   // once `room` is - a choose selector's `dims.active_choice` most of all (#346).

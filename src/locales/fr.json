@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} indique type: {type}, qui n'est ni un type intégré ({types}) ni un type de decluttering_types: ou des types: du modèle, il reste donc sans type.",
   "lint.after_default": "{placeholder} : « {step} » n'a jamais son tour, car le default: qui le précède comble toujours le vide. Mettez or: en premier et default: en dernier.",
   "lint.target_unknown": "{placeholder} lit « {name} », que ce modèle ne déclare jamais, ne dote d'aucune valeur par défaut et n'utilise nulle part ailleurs.",
+  "lint.condition_reads_itself": "{placeholder} est la valeur de « {name} », et son « {step} » lit aussi « {name} ». Pendant le calcul de cette valeur, « {name} » n’en a pas encore, donc la condition ne la voit jamais comme définie. Vérifiez le nom dans la condition.",
   "lint.condition_malformed": "{key} : « {condition} » n'est pas une condition que cette carte sait lire, elle est donc ignorée. Écrivez le nom d'une variable, !nom, nom=texte ou nom!=texte.",
   "lint.undeclared": "Lues ici mais ni déclarées ni dotées d'une valeur par défaut, chaque carte doit donc les définir : {names}.",
   "lint.translation_unknown": "{placeholder} cherche « {key} », qu'aucune langue du bloc language: de ce modèle ne contient.",

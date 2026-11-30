@@ -64,6 +64,7 @@ import {
   normaliseVariables,
   PLACEHOLDER,
 } from './variables';
+import { conditionsReadingThemselves } from './lint';
 import { hasOptionsFrom, optionsFromSelector } from './options-from';
 import { copyLabel, entitiesLeftOut, isRegistrySource, registryNames, resolveRegistryItems } from './registry';
 import { categoryRegistry, loadCategories, wantsCategories } from './categories';
@@ -3980,6 +3981,17 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
         html`${localize(
           alert.name ? 'editor.check_failed_named' : 'editor.check_failed',
           { name: alert.name ?? '', message: alert.message },
+          this.hass,
+        )}`,
+      );
+    }
+    // A card value whose if: reads the very variable it is the value of never holds (#525).
+    for (const each of conditionsReadingThemselves(ownVariables(this._config?.variables))) {
+      say(
+        'warning',
+        html`${localize(
+          'lint.condition_reads_itself',
+          { name: each.name, placeholder: each.placeholder, step: each.step },
           this.hass,
         )}`,
       );
