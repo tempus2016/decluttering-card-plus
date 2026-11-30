@@ -215,7 +215,7 @@ export class DeclutteringHealthPanel extends LitElement {
       : [];
     const pending = borrowing && !this._borrowed?.names;
     const full = checkDashboard(ll, borrowing ? (this._borrowed?.names ?? []) : []);
-    const report = pending ? { ...full, missingTemplates: [] } : full;
+    const report = pending ? { ...full, missingTemplates: [], missingParents: [] } : full;
     const loops = extendsLoops(ll);
     const retired = deprecatedInUse(ll);
     // Held back, like a missing template, until the borrowed names are known.
@@ -234,6 +234,7 @@ export class DeclutteringHealthPanel extends LitElement {
     const unread = withVersionNotes(checkUnreadVariables(ll, known), known);
     const healthy =
       !report.missingTemplates.length &&
+      !report.missingParents.length &&
       !report.unsetVariables.length &&
       !report.unusedTemplates.length &&
       !report.unknownKeys.length &&
@@ -264,6 +265,14 @@ export class DeclutteringHealthPanel extends LitElement {
                   (loop) =>
                     html`<ha-alert alert-type="error">
                       ${localize('tools.health_extends_loop', { path: loop.join(' → ') }, this.hass)}
+                    </ha-alert>`,
+                )}
+                ${report.missingParents.map(
+                  (each) =>
+                    html`<ha-alert alert-type="error">
+                      ${localize('tools.health_missing_parent', { template: each.template, parent: each.parent }, this.hass)}${
+                        each.closest ? localize('error.did_you_mean', { closest: each.closest }, this.hass) : ''
+                      }
                     </ha-alert>`,
                 )}
                 ${report.missingTemplates.map(

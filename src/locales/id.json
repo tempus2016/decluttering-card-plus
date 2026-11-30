@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} memerlukan angka setelah titik dua - bilangan bulat 1 sampai 64 untuk pad, 0 sampai 15 untuk round, dan apa saja selain nol untuk div dan mod - jadi \"{value}\" dibiarkan seperti semula.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} tidak dapat memakai yang ada setelah titik duanya, jadi \"{value}\" dibiarkan seperti semula.",
   "tools.health_extends_loop": "Templat yang saling dibangun dalam lingkaran: {path}. Masing-masing dibangun dari yang pertama kali dicapai. Keluarkan salah satunya dari extends yang lain.",
+  "tools.health_missing_parent": "\"{template}\" menulis extends: {parent}, tetapi tidak ada template bernama \"{parent}\", jadi template ini dibuat tanpanya.",
   "editor.deprecated_suffix": " (usang)",
   "warn.deprecated": "decluttering-card-plus: templat \"{template}\" sudah usang. Kartu yang memakainya masih berfungsi, tetapi templat ini mungkin dihapus.",
   "warn.deprecated_because": "decluttering-card-plus: templat \"{template}\" sudah usang: {message}",

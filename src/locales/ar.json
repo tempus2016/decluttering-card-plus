@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} يحتاج إلى رقم بعد النقطتين - عدد صحيح من 1 إلى 64 لـ pad، ومن 0 إلى 15 لـ round، وأي رقم غير الصفر لـ div وmod - لذا تُرك \"{value}\" كما كان.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} لا يستطيع استخدام ما بعد النقطتين، لذا تُرك \"{value}\" كما كان.",
   "tools.health_extends_loop": "قوالب مبنية بعضها على بعض في حلقة: {path}. كل منها يُبنى من أيّها وُصل إليه أولاً. أزل أحدها من extends الخاص بالآخر.",
+  "tools.health_missing_parent": "يقول \"{template}\" extends: {parent}، لكن لا يوجد قالب باسم \"{parent}\"، لذلك يُبنى بدونه.",
   "editor.deprecated_suffix": " (مهمل)",
   "warn.deprecated": "decluttering-card-plus: القالب \"{template}\" مهمل. البطاقات التي تستخدمه لا تزال تعمل، لكنه قد يُزال.",
   "warn.deprecated_because": "decluttering-card-plus: القالب \"{template}\" مهمل: {message}",

@@ -112,6 +112,8 @@ export function checkDashboard(
   borrowed: Iterable<string> = [],
 ): {
   missingTemplates: { template: string; count: number; closest?: string }[];
+  // A parent in extends: that is not there (#527): the template is built as if it had none.
+  missingParents: { template: string; parent: string; closest?: string }[];
   unsetVariables: { template: string; names: string[]; count: number }[];
   unusedTemplates: string[];
   unknownKeys: UnknownTemplateKey[];
@@ -205,7 +207,26 @@ export function checkDashboard(
   };
   forEachPlace(ll, (node, view, section) => walk(node, [], templatesAt(view, section)));
 
+  /*
+   * resolveExtends leaves a template whose parent is not there as it was written, so the
+   * card builds without the parent's content and nothing says why (#527). A borrowed parent
+   * is there for the build, so it is not missing.
+   */
+  const missingParents: { template: string; parent: string; closest?: string }[] = [];
+  const raw = collectRawTemplates(ll);
+  for (const name of Object.keys(raw).sort()) {
+    for (const parent of new Set(parentsOf(raw[name]))) {
+      if (raw[parent] !== undefined || elsewhere.has(parent)) continue;
+      const closest = closestTemplate(
+        parent,
+        available.filter((other) => other !== name),
+      );
+      missingParents.push(closest ? { template: name, parent, closest } : { template: name, parent });
+    }
+  }
+
   return {
+    missingParents,
     missingTemplates: [...missing.entries()].sort().map(([template, count]) => {
       const closest = closestTemplate(template, available);
       return closest ? { template, count, closest } : { template, count };

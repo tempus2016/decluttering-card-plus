@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} wymaga liczby po dwukropku - całkowitej od 1 do 64 dla pad, od 0 do 15 dla round i dowolnej poza zerem dla div i mod - więc \"{value}\" pozostaje bez zmian.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} nie może użyć tego, co jest po dwukropku, więc \"{value}\" pozostaje bez zmian.",
   "tools.health_extends_loop": "Szablony zbudowane na sobie nawzajem w pętli: {path}. Każdy jest budowany z tego, który został osiągnięty jako pierwszy. Usuń jeden z extends drugiego.",
+  "tools.health_missing_parent": "„{template}” ma extends: {parent}, ale nie ma szablonu o nazwie „{parent}”, więc jest budowany bez niego.",
   "editor.deprecated_suffix": " (przestarzały)",
   "warn.deprecated": "decluttering-card-plus: szablon \"{template}\" jest przestarzały. Karty, które go używają, nadal działają, ale może zostać usunięty.",
   "warn.deprecated_because": "decluttering-card-plus: szablon \"{template}\" jest przestarzały: {message}",

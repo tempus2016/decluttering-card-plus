@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus : |{step} attend un nombre après les deux-points - un entier de 1 à 64 pour pad, de 0 à 15 pour round, et tout sauf zéro pour div et mod -, \"{value}\" est donc laissé tel quel.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} ne peut pas utiliser ce qui suit ses deux-points, donc \"{value}\" est laissé tel quel.",
   "tools.health_extends_loop": "Modèles qui s'étendent les uns les autres en boucle : {path}. Chacun est construit à partir de celui atteint en premier. Retirez-en un de l'extends de l'autre.",
+  "tools.health_missing_parent": "« {template} » indique extends: {parent}, mais aucun modèle ne s’appelle « {parent} », il est donc construit sans lui.",
   "editor.deprecated_suffix": " (obsolète)",
   "warn.deprecated": "decluttering-card-plus : le modèle « {template} » est obsolète. Les cartes qui l'utilisent fonctionnent toujours, mais il pourrait être supprimé.",
   "warn.deprecated_because": "decluttering-card-plus : le modèle « {template} » est obsolète : {message}",

@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} behöver ett tal efter kolonet - ett heltal från 1 till 64 för pad, från 0 till 15 för round, och allt utom noll för div och mod - så \"{value}\" lämnas som det var.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} kan inte använda det som står efter kolonet, så \"{value}\" lämnas som det var.",
   "tools.health_extends_loop": "Mallar som bygger på varandra i en slinga: {path}. Var och en byggs från den av dem som nåddes först. Ta bort den ena ur den andras extends.",
+  "tools.health_missing_parent": "\"{template}\" säger extends: {parent}, men det finns ingen mall som heter \"{parent}\", så den byggs utan den.",
   "editor.deprecated_suffix": " (föråldrad)",
   "warn.deprecated": "decluttering-card-plus: mallen \"{template}\" är föråldrad. Kort som använder den fungerar fortfarande, men den kan tas bort.",
   "warn.deprecated_because": "decluttering-card-plus: mallen \"{template}\" är föråldrad: {message}",

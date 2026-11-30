@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} にはコロンの後に数値が必要です (pad は 1 から 64 の整数、round は 0 から 15、div と mod は 0 以外)。そのため「{value}」はそのままです。",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} はコロンの後の内容を使えないため、「{value}」はそのままです。",
   "tools.health_extends_loop": "互いを元にしてループしているテンプレート: {path}。それぞれ、最初に到達したものから構築されます。どちらかの extends から相手を外してください。",
+  "tools.health_missing_parent": "「{template}」は extends: {parent} としていますが、「{parent}」という名前のテンプレートはないため、それなしで作られます。",
   "editor.deprecated_suffix": " (非推奨)",
   "warn.deprecated": "decluttering-card-plus: テンプレート「{template}」は非推奨です。使用中のカードは引き続き動作しますが、削除される可能性があります。",
   "warn.deprecated_because": "decluttering-card-plus: テンプレート「{template}」は非推奨です: {message}",

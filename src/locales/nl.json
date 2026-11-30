@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} heeft na de dubbele punt een getal nodig - een heel getal van 1 tot 64 voor pad, van 0 tot 15 voor round, en alles behalve nul voor div en mod - dus \"{value}\" blijft zoals het was.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} kan niets met wat na de dubbele punt staat, dus \"{value}\" blijft zoals het was.",
   "tools.health_extends_loop": "Sjablonen die in een kring op elkaar voortbouwen: {path}. Elk wordt gebouwd uit het sjabloon dat het eerst bereikt werd. Haal er één uit de extends van de ander.",
+  "tools.health_missing_parent": "\"{template}\" zegt extends: {parent}, maar er is geen sjabloon met de naam \"{parent}\", dus wordt het zonder gebouwd.",
   "editor.deprecated_suffix": " (verouderd)",
   "warn.deprecated": "decluttering-card-plus: het sjabloon \"{template}\" is verouderd. Kaarten die het gebruiken werken nog, maar het kan verwijderd worden.",
   "warn.deprecated_because": "decluttering-card-plus: het sjabloon \"{template}\" is verouderd: {message}",

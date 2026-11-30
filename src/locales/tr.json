@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} iki nokta üst üsteden sonra bir sayı ister - pad için 1 ile 64 arasında bir tam sayı, round için 0 ile 15 arası, div ve mod için sıfır dışında herhangi bir sayı - bu yüzden \"{value}\" olduğu gibi bırakıldı.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} iki nokta üst üsteden sonra geleni kullanamaz, bu yüzden \"{value}\" olduğu gibi bırakıldı.",
   "tools.health_extends_loop": "Bir döngü içinde birbiri üzerine kurulmuş şablonlar: {path}. Her biri, bunlardan ilk ulaşılan üzerine kurulur. Birini diğerinin extends listesinden çıkarın.",
+  "tools.health_missing_parent": "\"{template}\" extends: {parent} diyor, ancak \"{parent}\" adında bir şablon yok, bu yüzden onsuz oluşturuluyor.",
   "editor.deprecated_suffix": " (kullanımdan kaldırıldı)",
   "warn.deprecated": "decluttering-card-plus: \"{template}\" şablonu kullanımdan kaldırıldı. Onu kullanan kartlar hâlâ çalışıyor, ancak şablon kaldırılabilir.",
   "warn.deprecated_because": "decluttering-card-plus: \"{template}\" şablonu kullanımdan kaldırıldı: {message}",

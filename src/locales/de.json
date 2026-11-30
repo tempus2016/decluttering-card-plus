@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} braucht nach dem Doppelpunkt eine Zahl - eine ganze von 1 bis 64 für pad, von 0 bis 15 für round und alles außer null für div und mod -, also bleibt \"{value}\", wie es war.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} kann mit dem nach dem Doppelpunkt nichts anfangen, daher bleibt \"{value}\" unverändert.",
   "tools.health_extends_loop": "Vorlagen, die im Kreis aufeinander aufbauen: {path}. Jede wird aus der zuerst erreichten gebaut. Nimm eine davon aus dem extends der anderen.",
+  "tools.health_missing_parent": "„{template}“ sagt extends: {parent}, aber es gibt keine Vorlage namens „{parent}“, daher wird sie ohne diese gebaut.",
   "editor.deprecated_suffix": " (veraltet)",
   "warn.deprecated": "decluttering-card-plus: Die Vorlage \"{template}\" ist veraltet. Karten, die sie nutzen, funktionieren weiter, aber sie könnte entfernt werden.",
   "warn.deprecated_because": "decluttering-card-plus: Die Vorlage \"{template}\" ist veraltet: {message}",

@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus：|{step} 的冒号后需要一个数字——pad 为 1 到 64 的整数，round 为 0 到 15，div 和 mod 为任何非零数——因此“{value}”保持不变。",
   "warn.bad_step_argument": "decluttering-card-plus：|{step} 无法使用冒号后的内容，因此“{value}”保持不变。",
   "tools.health_extends_loop": "模板相互循环构建：{path}。每个模板都以最先到达的那个为基础构建。请将其中一个从另一个的 extends 中移除。",
+  "tools.health_missing_parent": "“{template}”写了 extends: {parent}，但没有名为“{parent}”的模板，所以它会在没有该模板的情况下构建。",
   "editor.deprecated_suffix": "（已弃用）",
   "warn.deprecated": "decluttering-card-plus：模板“{template}”已弃用。使用它的卡片仍可工作，但它可能会被移除。",
   "warn.deprecated_because": "decluttering-card-plus：模板“{template}”已弃用：{message}",

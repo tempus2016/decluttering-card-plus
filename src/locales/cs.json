@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} potřebuje za dvojtečkou číslo – celé od 1 do 64 pro pad, od 0 do 15 pro round a cokoli kromě nuly pro div a mod – takže „{value}“ zůstává beze změny.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} nemůže použít to, co je za jeho dvojtečkou, takže „{value}“ zůstává beze změny.",
   "tools.health_extends_loop": "Šablony postavené na sobě navzájem ve smyčce: {path}. Každá se sestaví z té, ke které se dospělo jako první. Odeberte jednu z extends té druhé.",
+  "tools.health_missing_parent": "„{template}“ uvádí extends: {parent}, ale šablona s názvem „{parent}“ neexistuje, takže se sestaví bez ní.",
   "editor.deprecated_suffix": " (zastaralé)",
   "warn.deprecated": "decluttering-card-plus: šablona „{template}“ je zastaralá. Karty, které ji používají, stále fungují, ale může být odstraněna.",
   "warn.deprecated_because": "decluttering-card-plus: šablona „{template}“ je zastaralá: {message}",
