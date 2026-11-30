@@ -45,6 +45,9 @@ import {
   PLACEHOLDER,
   insideButtonCardJs,
   resolveVariables,
+  withCleanedValues,
+  CLEAN_PREFIX,
+  getDeclarations,
   bareRead,
   isBareTemplate,
   readsState,
@@ -115,6 +118,9 @@ const MAX_PASSES = 10;
 
 // How many times the passes go over what a `default:` or `or:` stand-in brought in (#235).
 const MAX_FALLBACK_ROUNDS = 3;
+
+// A hidden `clean:` name (#524), up to where its placeholder or argument ends.
+const CLEAN_NAME = new RegExp(`${CLEAN_PREFIX}[\\w-]+`, 'g');
 
 /*
  * What the card hands substitution beyond the variables (#227): the dashboard's item
@@ -1757,7 +1763,8 @@ function deepReplaceBody(
   // when the set it keeps has heard it before.
   const say = (said: string, kind: WarningKind = 'other', standing = false): void => {
     if (quiet === true) return;
-    const message = restoreInlineBodies(said);
+    // A `clean:` text's hidden name (#524) is said as the `__this__` its author wrote.
+    const message = restoreInlineBodies(said).replace(CLEAN_NAME, '__this__');
     trace?.warnings.push(message);
     if (!standing) extras?.onWarning?.(message);
     if (quiet instanceof Set) {
@@ -1768,7 +1775,10 @@ function deepReplaceBody(
   };
   // A value read inside a build is built from that build's own list (#471): worked out once.
   const bare = Array.isArray(variables) && isBareTemplate(templateConfig) ? bareRead(variables) : undefined;
-  let variableArray = bare ? bare.list : resolveVariables(variables, templateConfig);
+  // A declaration's `clean:` (#524) is put over the value it is set to, for the build alone.
+  let variableArray = bare
+    ? bare.list
+    : withCleanedValues(resolveVariables(variables, templateConfig), getDeclarations(templateConfig));
   /*
    * A `with:` or `repeat:` body written in place, in quotes (#498), is taken out into a hidden
    * variable before anything is filled, so the rest of the build sees the two-line form.
