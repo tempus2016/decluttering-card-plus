@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "টেমপ্লেট যেমন বলে: {value}",
   "editor.advanced.rebuild_on_watch_read": "কেবল টেমপ্লেট যা পড়ে",
   "editor.advanced.rebuild_on_watch_all": "যেকোনো পরিবর্তন",
+  "editor.advanced.rebuild_on_watch_none": "কিছুই না: পড়ো, কখনো আবার তৈরি কোরো না",
   "editor.advanced.rebuild_on_watch_custom": "YAML-এ যেমন লেখা: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "যেকোনো পরিবর্তন, তবে যে এন্ট্রিগুলো নিজেরটা বলে সেগুলো বাদে",
   "editor.advanced.rebuild_on_watch_template_own": "টেমপ্লেট যেমন বলে: {value}, তবে যে এন্ট্রিগুলো নিজেরটা বলে সেগুলো বাদে",

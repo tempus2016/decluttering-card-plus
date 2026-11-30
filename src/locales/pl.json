@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "Według szablonu: {value}",
   "editor.advanced.rebuild_on_watch_read": "Tylko to, co odczytuje szablon",
   "editor.advanced.rebuild_on_watch_all": "Każda zmiana",
+  "editor.advanced.rebuild_on_watch_none": "Nic: odczytaj, nigdy nie przebudowuj",
   "editor.advanced.rebuild_on_watch_custom": "Według zapisu w YAML: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "Każda zmiana, poza wpisami, które podają własne",
   "editor.advanced.rebuild_on_watch_template_own": "Według szablonu: {value}, poza wpisami, które podają własne",

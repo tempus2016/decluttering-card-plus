@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "जैसा टेम्पलेट कहता है: {value}",
   "editor.advanced.rebuild_on_watch_read": "केवल वही जो टेम्पलेट पढ़ता है",
   "editor.advanced.rebuild_on_watch_all": "कोई भी बदलाव",
+  "editor.advanced.rebuild_on_watch_none": "कुछ नहीं: पढ़ो, कभी दोबारा न बनाओ",
   "editor.advanced.rebuild_on_watch_custom": "जैसा YAML में लिखा है: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "कोई भी बदलाव, सिवाय उन entries के जो अपना खुद का बताती हैं",
   "editor.advanced.rebuild_on_watch_template_own": "जैसा टेम्पलेट कहता है: {value}, सिवाय उन entries के जो अपना खुद का बताती हैं",

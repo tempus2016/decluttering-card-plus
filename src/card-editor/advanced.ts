@@ -39,11 +39,11 @@ export interface AdvancedData {
 }
 
 /** What the card compares a rebuild_on entity's change on (#411). */
-export type WatchMode = 'default' | 'all' | 'read' | 'custom';
+export type WatchMode = 'default' | 'all' | 'read' | 'none' | 'custom';
 
 function watchMode(written: unknown): WatchMode {
   if (written === undefined || written === null) return 'default';
-  if (written === 'all' || written === 'read') return written;
+  if (written === 'all' || written === 'read' || written === 'none') return written;
   return 'custom';
 }
 
@@ -234,6 +234,7 @@ export function applyAdvanced(config: DeclutteringCardConfig, data: AdvancedData
     switch (data.rebuild_on_watch) {
       case 'all':
       case 'read':
+      case 'none':
         out.rebuild_on_watch = data.rebuild_on_watch;
         break;
       case 'custom':
@@ -351,6 +352,7 @@ export function advancedSchema(
     },
     { value: 'read', label: text('editor.advanced.rebuild_on_watch_read') },
     { value: 'all', label: text('editor.advanced.rebuild_on_watch_all') },
+    { value: 'none', label: text('editor.advanced.rebuild_on_watch_none') },
     ...(watchMode(config?.rebuild_on_watch) === 'custom'
       ? [
           {

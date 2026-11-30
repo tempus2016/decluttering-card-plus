@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "Como o modelo diz: {value}",
   "editor.advanced.rebuild_on_watch_read": "Só o que o modelo lê",
   "editor.advanced.rebuild_on_watch_all": "Qualquer alteração",
+  "editor.advanced.rebuild_on_watch_none": "Nada: ler, nunca reconstruir",
   "editor.advanced.rebuild_on_watch_custom": "Como escrito em YAML: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "Qualquer alteração, exceto entradas que indicam o seu",
   "editor.advanced.rebuild_on_watch_template_own": "Como o modelo diz: {value}, exceto entradas que indicam o seu",

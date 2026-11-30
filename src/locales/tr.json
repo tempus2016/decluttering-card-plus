@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "Şablonun dediği gibi: {value}",
   "editor.advanced.rebuild_on_watch_read": "Yalnızca şablonun okuduğu",
   "editor.advanced.rebuild_on_watch_all": "Her değişiklik",
+  "editor.advanced.rebuild_on_watch_none": "Hiçbiri: oku, asla yeniden oluşturma",
   "editor.advanced.rebuild_on_watch_custom": "YAML'da yazıldığı gibi: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "Her değişiklik, kendi ayarını belirten girdiler hariç",
   "editor.advanced.rebuild_on_watch_template_own": "Şablonun dediği gibi: {value}, kendi ayarını belirten girdiler hariç",

@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "テンプレートの指定どおり: {value}",
   "editor.advanced.rebuild_on_watch_read": "テンプレートが読み取るもののみ",
   "editor.advanced.rebuild_on_watch_all": "すべての変更",
+  "editor.advanced.rebuild_on_watch_none": "なし: 読み取るだけで再構築しない",
   "editor.advanced.rebuild_on_watch_custom": "YAML の記述どおり: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "すべての変更（独自に指定したエントリを除く）",
   "editor.advanced.rebuild_on_watch_template_own": "テンプレートの指定どおり: {value}（独自に指定したエントリを除く）",

@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "템플릿 설정대로: {value}",
   "editor.advanced.rebuild_on_watch_read": "템플릿이 읽는 것만",
   "editor.advanced.rebuild_on_watch_all": "모든 변경",
+  "editor.advanced.rebuild_on_watch_none": "없음: 읽기만 하고 다시 만들지 않음",
   "editor.advanced.rebuild_on_watch_custom": "YAML에 작성된 대로: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "모든 변경 (자체 설정이 있는 항목 제외)",
   "editor.advanced.rebuild_on_watch_template_own": "템플릿 설정대로: {value} (자체 설정이 있는 항목 제외)",

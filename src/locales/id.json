@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "Sesuai templat: {value}",
   "editor.advanced.rebuild_on_watch_read": "Hanya yang dibaca templat",
   "editor.advanced.rebuild_on_watch_all": "Perubahan apa pun",
+  "editor.advanced.rebuild_on_watch_none": "Tidak ada: baca, jangan pernah bangun ulang",
   "editor.advanced.rebuild_on_watch_custom": "Seperti tertulis di YAML: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "Perubahan apa pun, kecuali entri yang menyebut miliknya sendiri",
   "editor.advanced.rebuild_on_watch_template_own": "Sesuai templat: {value}, kecuali entri yang menyebut miliknya sendiri",

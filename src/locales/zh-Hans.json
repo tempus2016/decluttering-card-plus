@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "按模板设定：{value}",
   "editor.advanced.rebuild_on_watch_read": "仅模板读取的内容",
   "editor.advanced.rebuild_on_watch_all": "任何变化",
+  "editor.advanced.rebuild_on_watch_none": "不监视：只读取，从不重建",
   "editor.advanced.rebuild_on_watch_custom": "按 YAML 中所写：{value}",
   "editor.advanced.rebuild_on_watch_default_own": "任何变化（自行指定的条目除外）",
   "editor.advanced.rebuild_on_watch_template_own": "按模板设定：{value}（自行指定的条目除外）",

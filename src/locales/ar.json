@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "كما يقول القالب: {value}",
   "editor.advanced.rebuild_on_watch_read": "ما يقرؤه القالب فقط",
   "editor.advanced.rebuild_on_watch_all": "أي تغيير",
+  "editor.advanced.rebuild_on_watch_none": "لا شيء: اقرأه ولا تعِد البناء أبدًا",
   "editor.advanced.rebuild_on_watch_custom": "كما هو مكتوب في YAML: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "أي تغيير، باستثناء الإدخالات التي تحدد ما تراقبه بنفسها",
   "editor.advanced.rebuild_on_watch_template_own": "كما يقول القالب: {value}، باستثناء الإدخالات التي تحدد ما تراقبه بنفسها",

@@ -75,10 +75,15 @@ export function rebuildOnRejects(value: unknown): string[] {
  * last_updated when it reads `|last_updated`. A template that names an attribute only
  * through a placeholder - `|attr:[[which]]` - cannot be read that way, so it is watched as
  * if nothing had been said.
+ *
+ * #528: `none` keeps the entity readable but lets nothing about it rebuild the card - not its
+ * state, not an attribute, not it coming or going. The card reads it once, when something else
+ * builds it, so a camera whose attributes clear while its integration is down keeps what it
+ * was built with. Beside anything else it names, `none` gives way: it is the narrowest watch.
  */
 
 /** What an entry or a card says to watch: nothing said (everything, as before), or what it names. */
-export type WatchSpec = { read: boolean; parts: string[] } | undefined;
+export type WatchSpec = { read: boolean; parts: string[]; none?: boolean } | undefined;
 
 /** The parts of a state there are names for; anything else is the name of an attribute. */
 const STATE_PARTS = ['state', 'last_changed', 'last_updated'];
@@ -97,10 +102,15 @@ export function parseWatch(value: unknown): WatchSpec {
   if (value === undefined || value === null || value === 'all') return undefined;
   const list = Array.isArray(value) ? value : [value];
   let read = false;
+  let none = false;
   const parts: string[] = [];
   for (const each of list) {
     if (typeof each !== 'string') continue;
     if (each.trim() === 'all') return undefined;
+    if (each.trim() === 'none') {
+      none = true;
+      continue;
+    }
     if (each.trim() === 'read') {
       read = true;
       continue;
@@ -108,12 +118,15 @@ export function parseWatch(value: unknown): WatchSpec {
     const part = watchPart(each);
     if (part && !parts.includes(part)) parts.push(part);
   }
-  return read || parts.length ? { read, parts } : undefined;
+  if (read || parts.length) return { read, parts };
+  return none ? { read: false, parts: [], none: true } : undefined;
 }
 
 /** Two specs for the same entity together: the wider wins, and nothing said is widest of all. */
 export function mergeWatch(a: WatchSpec, b: WatchSpec): WatchSpec {
   if (!a || !b) return undefined;
+  if (a.none) return b;
+  if (b.none) return a;
   return { read: a.read || b.read, parts: [...a.parts, ...b.parts.filter((part) => !a.parts.includes(part))] };
 }
 
@@ -128,6 +141,8 @@ export interface StateReads {
 /** The parts a spec comes to with the template's reads, or undefined for the default comparison. */
 export function watchedParts(spec: WatchSpec, reads: StateReads | undefined): string[] | undefined {
   if (!spec) return undefined;
+  // Nothing to compare (#528): the snapshot of this entity never moves.
+  if (spec.none) return [];
   if (spec.read && (!reads || reads.unknown)) return undefined;
   const parts = [...spec.parts];
   const add = (part: string): void => {
@@ -150,7 +165,8 @@ function partOf(state: any, part: string): string {
 
 /**
  * The state of each entity, in order - undefined for one Home Assistant does not have. An
- * entity with parts to watch (#411) is compared on those parts only.
+ * entity with parts to watch (#411) is compared on those parts only, and one watching no part
+ * at all (#528, `watch: none`) is the same empty text whether Home Assistant has it or not.
  */
 export function stateSnapshot(
   hass: any,
@@ -159,9 +175,10 @@ export function stateSnapshot(
   watched?: (string[] | undefined)[],
 ): (string | undefined)[] {
   return entities.map((entity, index) => {
+    const parts = watched?.[index];
+    if (parts && !parts.length) return '';
     const state = hass?.states?.[entity];
     if (!state) return undefined;
-    const parts = watched?.[index];
     if (parts) return parts.map((part) => partOf(state, part)).join('\u0000');
     // A card that reads `attr:` builds again when an attribute moves too (idea 39), which
     // last_updated marks - but only that card, so a chatty media player costs no one else.

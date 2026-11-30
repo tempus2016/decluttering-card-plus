@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "As the template says: {value}",
   "editor.advanced.rebuild_on_watch_read": "Only what the template reads",
   "editor.advanced.rebuild_on_watch_all": "Any change",
+  "editor.advanced.rebuild_on_watch_none": "Nothing: read it, never rebuild",
   "editor.advanced.rebuild_on_watch_custom": "As written in YAML: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "Any change, except entries that say their own",
   "editor.advanced.rebuild_on_watch_template_own": "As the template says: {value}, except entries that say their own",

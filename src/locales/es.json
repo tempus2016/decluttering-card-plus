@@ -741,6 +741,7 @@
   "editor.advanced.rebuild_on_watch_template": "Lo que dice la plantilla: {value}",
   "editor.advanced.rebuild_on_watch_read": "Solo lo que lee la plantilla",
   "editor.advanced.rebuild_on_watch_all": "Cualquier cambio",
+  "editor.advanced.rebuild_on_watch_none": "Nada: leerla, no reconstruir nunca",
   "editor.advanced.rebuild_on_watch_custom": "Como está escrito en YAML: {value}",
   "editor.advanced.rebuild_on_watch_default_own": "Cualquier cambio, salvo las entradas que indican el suyo",
   "editor.advanced.rebuild_on_watch_template_own": "Lo que dice la plantilla: {value}, salvo las entradas que indican el suyo",
