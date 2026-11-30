@@ -279,12 +279,16 @@ export function reportTree(input: TreeInput, hass?: any): ReportNode[] {
       title: t('report.card_errors'),
       meta: String(input.cardErrors.length),
       open: true,
-      children: input.cardErrors.map((each, i) => ({
-        id: `card-errors-${i}`,
-        kind: 'leaf' as const,
-        title: keep(each),
-        warn: true,
-      })),
+      // #526: the note first, so the messages under it read as the other card's words.
+      children: [
+        { id: 'card-errors-note', kind: 'leaf' as const, title: t('report.card_errors_note') },
+        ...input.cardErrors.map((each, i) => ({
+          id: `card-errors-${i}`,
+          kind: 'leaf' as const,
+          title: keep(each),
+          warn: true,
+        })),
+      ],
     });
   }
   const warnings = allWarnings(input.reports);

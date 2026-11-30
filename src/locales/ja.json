@@ -383,6 +383,7 @@
   "report.template": "テンプレート「{template}」",
   "report.warnings": "警告",
   "report.card_errors": "設定を拒否したカード",
+  "report.card_errors_note": "これらのメッセージは Decluttering Card Plus ではなく、各カード自身が出したものです。テンプレートが組み立てた設定について、各カードがこう返しました。",
   "report.waiting": "デバッグレポート: 内部のカードのビルドを待っています。",
   "report.ready": "デバッグレポート: このカードのビルド内容です。issue にそのままコピーできます。",
   "report.copy": "コピー",

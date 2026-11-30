@@ -383,6 +383,7 @@
   "report.template": "Skabelon \"{template}\"",
   "report.warnings": "Advarsler",
   "report.card_errors": "Kort der afviste deres konfiguration",
+  "report.card_errors_note": "Disse beskeder kommer fra kortene selv, ikke fra Decluttering Card Plus: hvert kort sagde dette om den konfiguration, skabelonen byggede til det.",
   "report.waiting": "Fejlsøgningsrapport: venter på, at kortene inde i dette bliver bygget.",
   "report.ready": "Fejlsøgningsrapport: hvordan dette kort blev bygget, klar til at kopiere ind i en issue.",
   "report.copy": "Kopiér",

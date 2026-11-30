@@ -383,6 +383,7 @@
   "report.template": "Modèle \"{template}\"",
   "report.warnings": "Avertissements",
   "report.card_errors": "Cartes ayant refusé leur configuration",
+  "report.card_errors_note": "Ces messages viennent des cartes elles-mêmes, pas de Decluttering Card Plus : chaque carte a dit cela de la configuration que le modèle lui a construite.",
   "report.waiting": "Rapport de débogage : en attente de la construction des cartes qu'elle contient.",
   "report.ready": "Rapport de débogage : comment cette carte a été construite, prêt à copier dans un ticket.",
   "report.copy": "Copier",

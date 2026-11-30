@@ -383,6 +383,7 @@
   "report.template": "टेम्पलेट \"{template}\"",
   "report.warnings": "चेतावनियाँ",
   "report.card_errors": "कार्ड जिन्होंने अपना कॉन्फ़िगरेशन अस्वीकार किया",
+  "report.card_errors_note": "ये संदेश कार्डों के अपने हैं, Decluttering Card Plus के नहीं: हर कार्ड ने टेम्पलेट द्वारा उसके लिए बनाई गई कॉन्फ़िगरेशन के बारे में यह कहा।",
   "report.waiting": "Debug रिपोर्ट: इसके अंदर के कार्डों के बनने का इंतज़ार।",
   "report.ready": "Debug रिपोर्ट: यह कार्ड कैसे बना, issue में कॉपी करने के लिए तैयार।",
   "report.copy": "कॉपी करें",

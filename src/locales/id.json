@@ -383,6 +383,7 @@
   "report.template": "Templat \"{template}\"",
   "report.warnings": "Peringatan",
   "report.card_errors": "Kartu yang menolak konfigurasinya",
+  "report.card_errors_note": "Pesan ini berasal dari kartu itu sendiri, bukan dari Decluttering Card Plus: setiap kartu mengatakan ini tentang konfigurasi yang dibuat template untuknya.",
   "report.waiting": "Laporan debug: menunggu kartu di dalam kartu ini selesai dibuat.",
   "report.ready": "Laporan debug: cara kartu ini dibuat, siap disalin ke issue.",
   "report.copy": "Salin",
