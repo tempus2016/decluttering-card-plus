@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} کو کولن کے بعد ایک عدد چاہیے - pad کے لیے 1 سے 64 تک مکمل عدد، round کے لیے 0 سے 15 تک، اور div اور mod کے لیے صفر کے سوا کچھ بھی - اس لیے \"{value}\" جوں کا توں چھوڑ دیا گیا۔",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} اپنے کولن کے بعد والی چیز استعمال نہیں کر سکتا، اس لیے \"{value}\" جوں کا توں چھوڑ دیا گیا۔",
   "tools.health_extends_loop": "ایک دوسرے پر دائرے میں بنے ٹیمپلیٹس: {path}۔ ہر ایک اسی سے بنتا ہے جو پہلے پہنچا۔ ایک کو دوسرے کے extends سے نکال دیں۔",
+  "tools.health_missing_parent": "\"{template}\" میں extends: {parent} لکھا ہے، لیکن \"{parent}\" نام کا کوئی سانچہ نہیں، اس لیے یہ اس کے بغیر بنتا ہے۔",
   "editor.deprecated_suffix": " (متروک)",
   "warn.deprecated": "decluttering-card-plus: ٹیمپلیٹ \"{template}\" متروک ہے۔ اسے استعمال کرنے والے کارڈ اب بھی کام کرتے ہیں، لیکن اسے ہٹایا جا سکتا ہے۔",
   "warn.deprecated_because": "decluttering-card-plus: ٹیمپلیٹ \"{template}\" متروک ہے: {message}",

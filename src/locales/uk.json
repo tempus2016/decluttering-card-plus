@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} потребує числа після двокрапки - цілого від 1 до 64 для pad, від 0 до 15 для round і будь-якого, крім нуля, для div і mod - тож \"{value}\" залишено як було.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} не може використати те, що стоїть після двокрапки, тож \"{value}\" залишено як було.",
   "tools.health_extends_loop": "Шаблони, побудовані один на одному по колу: {path}. Кожен будується з того, якого було досягнуто першим. Приберіть один з extends іншого.",
+  "tools.health_missing_parent": "«{template}» вказує extends: {parent}, але шаблону з назвою «{parent}» немає, тому він збирається без нього.",
   "editor.deprecated_suffix": " (застарілий)",
   "warn.deprecated": "decluttering-card-plus: шаблон \"{template}\" застарів. Картки з ним ще працюють, але його можуть прибрати.",
   "warn.deprecated_because": "decluttering-card-plus: шаблон \"{template}\" застарів: {message}",

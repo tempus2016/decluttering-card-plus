@@ -185,8 +185,20 @@ export function lintDashboard(
   }
 
   const health = partial
-    ? { missingTemplates: [], unsetVariables: [], unusedTemplates: [], unknownKeys: [] }
+    ? { missingTemplates: [], missingParents: [], unsetVariables: [], unusedTemplates: [], unknownKeys: [] }
     : checkDashboard(config);
+  for (const missing of health.missingParents) {
+    findings.push({
+      file,
+      level: 'error',
+      line: at(missing.template),
+      path: `${missing.template}.extends`,
+      message:
+        say('tools.health_missing_parent', { template: missing.template, parent: missing.parent }) +
+        (missing.closest ? say('error.did_you_mean', { closest: missing.closest }) : ''),
+      template: missing.template,
+    });
+  }
   for (const missing of health.missingTemplates) {
     findings.push({
       file,

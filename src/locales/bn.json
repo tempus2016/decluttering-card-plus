@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step}-এর কোলনের পরে একটি সংখ্যা দরকার - pad-এর জন্য 1 থেকে 64-এর মধ্যে পূর্ণসংখ্যা, round-এর জন্য 0 থেকে 15, এবং div ও mod-এর জন্য শূন্য ছাড়া যেকোনো কিছু - তাই \"{value}\" যেমন ছিল তেমনই রাখা হয়েছে।",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} কোলনের পরের অংশ ব্যবহার করতে পারে না, তাই \"{value}\" যেমন ছিল তেমনই রাখা হয়েছে।",
   "tools.health_extends_loop": "একটি লুপে একে অপরের উপর তৈরি টেমপ্লেট: {path}। প্রতিটি তৈরি হয় এদের মধ্যে যেটিতে প্রথমে পৌঁছানো গেছে তা থেকে। একটিকে অন্যটির extends থেকে বাদ দিন।",
+  "tools.health_missing_parent": "\"{template}\"-এ extends: {parent} লেখা আছে, কিন্তু \"{parent}\" নামে কোনো টেমপ্লেট নেই, তাই এটি সেটি ছাড়াই তৈরি হয়।",
   "editor.deprecated_suffix": " (অপ্রচলিত)",
   "warn.deprecated": "decluttering-card-plus: \"{template}\" টেমপ্লেটটি অপ্রচলিত। এটি ব্যবহারকারী কার্ডগুলো এখনো কাজ করে, তবে এটি সরিয়ে ফেলা হতে পারে।",
   "warn.deprecated_because": "decluttering-card-plus: \"{template}\" টেমপ্লেটটি অপ্রচলিত: {message}",

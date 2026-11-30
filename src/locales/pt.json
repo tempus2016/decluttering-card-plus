@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} precisa de um número depois dos dois pontos - um inteiro de 1 a 64 para pad, de 0 a 15 para round, e qualquer um exceto zero para div e mod -, por isso \"{value}\" fica como estava.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} não consegue usar o que vem depois dos dois-pontos, por isso \"{value}\" fica como estava.",
   "tools.health_extends_loop": "Modelos que se estendem uns aos outros em ciclo: {path}. Cada um é construído a partir do que foi alcançado primeiro. Retire um do extends do outro.",
+  "tools.health_missing_parent": "\"{template}\" diz extends: {parent}, mas não existe nenhum modelo chamado \"{parent}\", por isso é construído sem ele.",
   "editor.deprecated_suffix": " (obsoleto)",
   "warn.deprecated": "decluttering-card-plus: o modelo \"{template}\" está obsoleto. Os cartões que o usam continuam a funcionar, mas pode ser removido.",
   "warn.deprecated_because": "decluttering-card-plus: o modelo \"{template}\" está obsoleto: {message}",

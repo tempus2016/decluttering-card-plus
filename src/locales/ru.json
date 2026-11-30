@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} требует число после двоеточия - целое от 1 до 64 для pad, от 0 до 15 для round и любое, кроме нуля, для div и mod, - поэтому \"{value}\" оставлено как было.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} не может использовать то, что стоит после двоеточия, поэтому \"{value}\" оставлено как было.",
   "tools.health_extends_loop": "Шаблоны построены друг на друге по кругу: {path}. Каждый строится из того, до которого дошли первым. Уберите один из extends другого.",
+  "tools.health_missing_parent": "«{template}» указывает extends: {parent}, но шаблона с именем «{parent}» нет, поэтому он собирается без него.",
   "editor.deprecated_suffix": " (устарел)",
   "warn.deprecated": "decluttering-card-plus: шаблон \"{template}\" устарел. Использующие его карточки работают, но он может быть удалён.",
   "warn.deprecated_because": "decluttering-card-plus: шаблон \"{template}\" устарел: {message}",

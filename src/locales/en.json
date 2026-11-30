@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} needs a number after the colon - a whole one from 1 to 64 for pad, from 0 to 15 for round, and anything but zero for div and mod - so \"{value}\" is left as it was.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} cannot use what is after its colon, so \"{value}\" is left as it was.",
   "tools.health_extends_loop": "Templates built on each other in a loop: {path}. Each is built from whichever of them was reached first. Take one out of the other's extends.",
+  "tools.health_missing_parent": "\"{template}\" says extends: {parent}, but there is no template called \"{parent}\", so it is built without it.",
   "editor.deprecated_suffix": " (deprecated)",
   "warn.deprecated": "decluttering-card-plus: the template \"{template}\" is deprecated. Cards using it still work, but it may be removed.",
   "warn.deprecated_because": "decluttering-card-plus: the template \"{template}\" is deprecated: {message}",

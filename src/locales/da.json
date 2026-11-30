@@ -420,6 +420,7 @@
   "warn.bad_number_argument": "decluttering-card-plus: |{step} kræver et tal efter kolonet - et heltal fra 1 til 64 for pad, fra 0 til 15 for round, og alt andet end nul for div og mod - så \"{value}\" bliver, som den var.",
   "warn.bad_step_argument": "decluttering-card-plus: |{step} kan ikke bruge det, der står efter kolonet, så \"{value}\" bliver, som den var.",
   "tools.health_extends_loop": "Skabeloner bygget på hinanden i en løkke: {path}. Hver bygges ud fra den af dem, der blev nået først. Fjern den ene fra den andens extends.",
+  "tools.health_missing_parent": "\"{template}\" siger extends: {parent}, men der er ingen skabelon ved navn \"{parent}\", så den bygges uden.",
   "editor.deprecated_suffix": " (forældet)",
   "warn.deprecated": "decluttering-card-plus: skabelonen \"{template}\" er forældet. Kort, der bruger den, virker stadig, men den kan blive fjernet.",
   "warn.deprecated_because": "decluttering-card-plus: skabelonen \"{template}\" er forældet: {message}",
