@@ -1178,6 +1178,7 @@
   "warn.function_unknown_name": "{arg}= اس کے پیرامیٹرز ({names}) میں سے نہیں ہے؛ نام سے بھیجنے کے لیے اسے parameters: کے تحت شامل کریں",
   "warn.function_no_parameters": "کوئی نہیں",
   "warn.function_not_simple": "اس کے function: نے میپنگ یا فہرست دی، اور قدم صرف متن، عدد، یا true یا false آگے بھیجتا ہے",
+  "warn.function_too_many_calls": "اس ایک مرحلے کو حل کرنے کے لیے {max} سے زیادہ فنکشن کال کیے گئے، اس لیے باقی کچھ نہیں دیتے",
   "warn.function_nothing": "{name} نے \"{value}\" کے لیے کچھ نہیں دیا",
   "warn.merge_shapes": "merge: دو فہرستوں یا دو میپنگز کو جوڑتا ہے، اور یہ ایک ہی قسم کے نہیں ہیں",
   "warn.refused_function": "بطور قدم استعمال ہونے والا ٹیمپلیٹ کچھ نہیں دیتا جب اس کے function: سے کچھ نہ نکلے۔ ایسا ہونے پر آپشن ہٹانے کے لیے ? شامل کریں، یا اس کی جگہ کچھ دکھانے کے لیے default: دیں۔",

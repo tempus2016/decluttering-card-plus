@@ -1178,6 +1178,7 @@
   "warn.function_unknown_name": "{arg}= non è uno dei suoi parametri ({names}); aggiungilo sotto parameters: per passarlo per nome",
   "warn.function_no_parameters": "nessuno",
   "warn.function_not_simple": "il suo function: ha dato una mappatura o un elenco, e un passaggio trasmette solo testo, un numero, o true o false",
+  "warn.function_too_many_calls": "sono state chiamate più di {max} funzioni per calcolare questo solo passaggio, quindi le altre non restituiscono nulla",
   "warn.function_nothing": "{name} non ha dato nulla per \"{value}\"",
   "warn.merge_shapes": "merge: unisce due elenchi o due mappature, e questi non sono dello stesso tipo",
   "warn.refused_function": "Un modello usato come passaggio non dà nulla quando dal suo function: non esce nulla. Aggiungi ? per togliere l'opzione in quel caso, o un default: per mostrare qualcosa al suo posto.",

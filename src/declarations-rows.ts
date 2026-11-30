@@ -1,3 +1,4 @@
+import { setKey } from './placeholder-text';
 import { VariableDeclaration, declarationList, hasLabelledAllowed, isBuiltinType, isNoteEntry } from './variables';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -79,7 +80,7 @@ export function rowsFrom(variables: unknown): DeclRow[] {
     for (const [key, value] of Object.entries(entry)) {
       if (key === 'name') continue;
       if ((ROW_KEYS as readonly string[]).includes(key)) (row as any)[key] = value;
-      else row.extra[key] = value;
+      else setKey(row.extra, key, value);
     }
     rows.push(row);
   }
@@ -119,10 +120,11 @@ function entryFrom(row: DeclRow): Record<string, unknown> {
     const value = (row as any)[key];
     if (value !== undefined) fields[key] = value;
   }
-  Object.assign(fields, row.extra);
+  const own = (target: object, key: string): boolean => Object.prototype.hasOwnProperty.call(target, key);
+  for (const [key, value] of Object.entries(row.extra)) setKey(fields, key, value);
   const out: Record<string, unknown> = { name: row.name };
-  for (const key of row.order) if (key in fields) out[key] = fields[key];
-  for (const key of Object.keys(fields)) if (!(key in out)) out[key] = fields[key];
+  for (const key of row.order) if (own(fields, key)) setKey(out, key, fields[key]);
+  for (const key of Object.keys(fields)) if (!own(out, key)) setKey(out, key, fields[key]);
   // A note written in a list has no name (#509), and gets none from going through the table.
   if (row.name === '' && isNoteEntry(out)) delete out.name;
   return out;

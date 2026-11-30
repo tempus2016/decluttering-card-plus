@@ -2,8 +2,8 @@ name: Dependabot auto-merge
 
 # Patch and minor bumps of development dependencies are chores. CI still has to pass -
 # this only removes the click, not the gate. For the gate to be real, `main` must have a
-# ruleset requiring the "Lint and test", "Build", "Release notes" and "Dependency review"
-# checks: without required checks, `gh pr merge --auto` merges the moment the PR opens,
+# ruleset requiring the "Lint and test", "Build (20.x)", "Build (22.x)", "Release notes" and
+# "Dependency review" checks: without required checks, `gh pr merge --auto` merges the moment the PR opens,
 # before CI has run. See SECURITY.md.
 #
 # The exception to "development dependencies are chores" is anything the release job runs

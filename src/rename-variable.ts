@@ -1,3 +1,4 @@
+import { setKey } from './placeholder-text';
 import { TemplateConfig } from './types';
 import { ESCAPE, isCondition, isWellFormedCondition, quotedText } from './variables';
 import {
@@ -97,7 +98,7 @@ function renameEverywhere(value: any, from: string, to: string): any {
   if (value && typeof value === 'object') {
     const out: Record<string, any> = {};
     for (const [key, item] of Object.entries(value))
-      out[renamePlaceholders(key, from, to)] = renameEverywhere(item, from, to);
+      setKey(out, renamePlaceholders(key, from, to), renameEverywhere(item, from, to));
     return out;
   }
   return value;
@@ -178,7 +179,7 @@ const isMapping = (value: unknown): value is Record<string, any> =>
 
 function mapValues(mapping: Record<string, any>, change: (value: any) => any): Record<string, any> {
   const out: Record<string, any> = {};
-  for (const [key, value] of Object.entries(mapping)) out[key] = change(value);
+  for (const [key, value] of Object.entries(mapping)) setKey(out, key, change(value));
   return out;
 }
 
@@ -316,7 +317,7 @@ export function renameVariableInDashboard(
     if (Array.isArray(node)) return node.map(walk);
     if (!node || typeof node !== 'object') return node;
     let out: any = {};
-    for (const [key, value] of Object.entries(node)) out[key] = walk(value);
+    for (const [key, value] of Object.entries(node)) setKey(out, key, walk(value));
     // A card choosing by domain uses each template its mapping can choose.
     const chosen = [node.template, ...Object.values(byDomainOf(node) ?? {})];
     if (CONSUMER_TYPES.includes(node.type) && chosen.some((each) => affected.has(each))) {

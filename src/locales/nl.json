@@ -1178,6 +1178,7 @@
   "warn.function_unknown_name": "{arg}= is geen van zijn parameters ({names}); zet het onder parameters: om het bij naam door te geven",
   "warn.function_no_parameters": "geen",
   "warn.function_not_simple": "zijn function: gaf een mapping of een lijst, en een stap geeft alleen tekst, een getal of true of false door",
+  "warn.function_too_many_calls": "er zijn meer dan {max} functies aangeroepen om deze ene stap uit te werken, dus de rest geeft niets",
   "warn.function_nothing": "{name} gaf niets voor \"{value}\"",
   "warn.merge_shapes": "merge: voegt twee lijsten of twee mappings samen, en deze zijn niet van dezelfde soort",
   "warn.refused_function": "Een sjabloon dat als stap wordt gebruikt geeft niets als er uit zijn function: niets komt. Voeg ? toe om de optie dan weg te laten, of een default: om iets anders te tonen.",

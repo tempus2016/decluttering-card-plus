@@ -1178,6 +1178,7 @@
   "warn.function_unknown_name": "{arg}=은(는) 매개변수({names})에 없습니다. 이름으로 전달하려면 parameters: 아래에 추가하세요",
   "warn.function_no_parameters": "없음",
   "warn.function_not_simple": "function:이 매핑이나 목록을 주었지만, 단계는 텍스트, 숫자, true 또는 false만 전달합니다",
+  "warn.function_too_many_calls": "이 한 단계를 계산하는 데 {max}개가 넘는 함수가 호출되어 나머지는 아무것도 반환하지 않습니다",
   "warn.function_nothing": "{name}이(가) \"{value}\"에 대해 아무것도 주지 않았습니다",
   "warn.merge_shapes": "merge:는 두 목록 또는 두 매핑을 합치는데, 이 둘은 같은 종류가 아닙니다",
   "warn.refused_function": "단계로 쓰인 템플릿은 function:에서 아무것도 나오지 않으면 아무것도 주지 않습니다. 그럴 때 옵션을 빼려면 ?를, 대신 표시할 내용이 있으면 default:를 추가하세요.",
