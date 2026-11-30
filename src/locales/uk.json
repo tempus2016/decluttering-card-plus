@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} має type: {type}, але це не вбудований тип ({types}) і не тип із decluttering_types: чи types: шаблону, тож він лишається без типу.",
   "lint.after_default": "{placeholder}: \"{step}\" ніколи не виконується, бо default: перед ним завжди заповнює прогалину. Ставте or: першим, а default: останнім.",
   "lint.target_unknown": "{placeholder} читає \"{name}\", який цей шаблон ніде не оголошує, не дає йому типового значення і не використовує деінде.",
+  "lint.condition_reads_itself": "{placeholder} — це значення «{name}», і його «{step}» теж читає «{name}». Поки це значення обчислюється, у «{name}» його ще немає, тому умова ніколи не вважає його заданим. Перевірте ім’я в умові.",
   "lint.condition_malformed": "{key}: \"{condition}\" - це не умова, яку може прочитати картка, тож її ігноровано. Напишіть назву змінної, !name, name=text або name!=text.",
   "lint.undeclared": "Читаються тут, але не оголошені й не мають типових значень, тож кожна картка мусить їх задати: {names}.",
   "lint.translation_unknown": "{placeholder} шукає \"{key}\", якого немає в жодній мові блоку language: цього шаблону.",

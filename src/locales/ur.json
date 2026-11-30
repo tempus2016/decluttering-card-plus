@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} کہتا ہے type: {type}، جو نہ کوئی بلٹ اِن قسم ({types}) ہے اور نہ decluttering_types: یا ٹیمپلیٹ کے types: میں ہے، اس لیے یہ بغیر قسم کے رہتا ہے۔",
   "lint.after_default": "{placeholder}: \"{step}\" کی کبھی باری نہیں آتی، کیونکہ اس سے پہلے والا default: ہمیشہ خلا بھر دیتا ہے۔ or: پہلے اور default: آخر میں رکھیں۔",
   "lint.target_unknown": "{placeholder} \"{name}\" پڑھتا ہے، جسے یہ ٹیمپلیٹ نہ کبھی واضح کرتا ہے، نہ طے شدہ قدر دیتا ہے اور نہ کہیں اور استعمال کرتا ہے۔",
+  "lint.condition_reads_itself": "{placeholder} \"{name}\" کی قدر ہے، اور اس کا \"{step}\" بھی \"{name}\" پڑھتا ہے۔ جب تک یہ قدر بن رہی ہے، \"{name}\" کی ابھی کوئی قدر نہیں، اس لیے شرط اسے کبھی سیٹ نہیں سمجھتی۔ شرط میں نام چیک کریں۔",
   "lint.condition_malformed": "{key}: \"{condition}\" ایسی شرط نہیں جو یہ کارڈ پڑھ سکے، اس لیے نظر انداز ہوتی ہے۔ متغیر کا نام، !name، name=text یا name!=text لکھیں۔",
   "lint.undeclared": "یہاں پڑھے جاتے ہیں لیکن نہ واضح کیے گئے نہ طے شدہ قدر دی گئی، اس لیے ہر کارڈ کو انہیں سیٹ کرنا ہوگا: {names}۔",
   "lint.translation_unknown": "{placeholder} \"{key}\" تلاش کرتا ہے، جو اس ٹیمپلیٹ کے language: بلاک کی کسی زبان میں نہیں۔",

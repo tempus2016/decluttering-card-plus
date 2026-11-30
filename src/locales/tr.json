@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} type: {type} diyor, ancak bu ne yerleşik bir tür ({types}) ne de decluttering_types: veya şablonun types: içindeki bir tür, bu yüzden türsüz kalır.",
   "lint.after_default": "{placeholder}: \"{step}\" hiç sıra almıyor, çünkü öncesindeki default: boşluğu her zaman dolduruyor. or: en başa, default: en sona koyun.",
   "lint.target_unknown": "{placeholder} şunu okuyor: \"{name}\". Ancak bu şablon onu hiçbir yerde bildirmiyor, varsayılan vermiyor veya kullanmıyor.",
+  "lint.condition_reads_itself": "{placeholder}, \"{name}\" değişkeninin değeri ve içindeki \"{step}\" de \"{name}\" okuyor. Bu değer hesaplanırken \"{name}\" henüz bir değere sahip değil, bu yüzden koşul onu hiçbir zaman ayarlanmış görmez. Koşuldaki adı kontrol edin.",
   "lint.condition_malformed": "{key}: \"{condition}\" bu kartın okuyabildiği bir koşul değil, bu yüzden yok sayılıyor. Bir değişken adı, !name, name=text veya name!=text yazın.",
   "lint.undeclared": "Burada okunuyor ama ne bildirilmiş ne de varsayılan verilmiş, bu yüzden her kartın bunları ayarlaması gerekir: {names}.",
   "lint.translation_unknown": "{placeholder} \"{key}\" anahtarını arıyor, ancak bu şablonun language: bloğundaki hiçbir dilde yok.",

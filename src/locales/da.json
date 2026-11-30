@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} angiver type: {type}, som hverken er en indbygget type ({types}) eller en i decluttering_types: eller skabelonens types:, så den står uden type.",
   "lint.after_default": "{placeholder}: \"{step}\" kommer aldrig til, fordi default: før den altid udfylder hullet. Sæt or: først og default: sidst.",
   "lint.target_unknown": "{placeholder} læser \"{name}\", som denne skabelon aldrig erklærer, giver en standard eller bruger andre steder.",
+  "lint.condition_reads_itself": "{placeholder} er værdien af \"{name}\", og dens \"{step}\" læser også \"{name}\". Mens værdien regnes ud, har \"{name}\" endnu ingen, så betingelsen ser den aldrig som sat. Tjek navnet i betingelsen.",
   "lint.condition_malformed": "{key}: \"{condition}\" er ikke en betingelse, dette kort kan læse, så den ignoreres. Skriv en variabels navn, !name, name=text eller name!=text.",
   "lint.undeclared": "Læses her, men er hverken erklæret eller har en standard, så alle kort skal angive dem: {names}.",
   "lint.translation_unknown": "{placeholder} slår \"{key}\" op, som intet sprog i denne skabelons language:-blok har.",

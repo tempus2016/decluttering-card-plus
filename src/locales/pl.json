@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} ma type: {type}, który nie jest typem wbudowanym ({types}) ani typem z decluttering_types: lub types: szablonu, więc zostaje bez typu.",
   "lint.after_default": "{placeholder}: \"{step}\" nigdy nie dochodzi do głosu, bo default: przed nim zawsze wypełnia lukę. Daj or: na początku, a default: na końcu.",
   "lint.target_unknown": "{placeholder} odczytuje \"{name}\", którego ten szablon nigdzie nie deklaruje, nie nadaje mu wartości domyślnej ani go nie używa.",
+  "lint.condition_reads_itself": "{placeholder} to wartość „{name}”, a jego „{step}” też czyta „{name}”. Dopóki ta wartość jest obliczana, „{name}” nie ma jeszcze żadnej, więc warunek nigdy nie uzna jej za ustawioną. Sprawdź nazwę w warunku.",
   "lint.condition_malformed": "{key}: \"{condition}\" nie jest warunkiem, który ta karta potrafi odczytać, więc jest ignorowany. Wpisz nazwę zmiennej, !name, name=text lub name!=text.",
   "lint.undeclared": "Odczytywane tutaj, ale ani niezadeklarowane, ani bez wartości domyślnej, więc każda karta musi je ustawić: {names}.",
   "lint.translation_unknown": "{placeholder} szuka \"{key}\", którego nie ma żaden język w bloku language: tego szablonu.",

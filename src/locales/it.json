@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} indica type: {type}, che non è un tipo integrato ({types}) né uno di decluttering_types: o dei types: del modello, quindi resta senza tipo.",
   "lint.after_default": "{placeholder}: \"{step}\" non viene mai eseguito, perché il default: prima di esso riempie sempre il vuoto. Metti or: per primo e default: per ultimo.",
   "lint.target_unknown": "{placeholder} legge \"{name}\", che questo modello non dichiara mai, né gli dà un predefinito, né lo usa altrove.",
+  "lint.condition_reads_itself": "{placeholder} è il valore di «{name}», e il suo «{step}» legge anche «{name}». Mentre quel valore viene calcolato, «{name}» non ne ha ancora uno, quindi la condizione non lo vede mai come impostato. Controlla il nome nella condizione.",
   "lint.condition_malformed": "{key}: \"{condition}\" non è una condizione che questa scheda sa leggere, quindi viene ignorata. Scrivi il nome di una variabile, !name, name=text o name!=text.",
   "lint.undeclared": "Lette qui ma né dichiarate né con un predefinito, quindi ogni scheda deve impostarle: {names}.",
   "lint.translation_unknown": "{placeholder} cerca \"{key}\", che nessuna lingua nel blocco language: di questo modello contiene.",

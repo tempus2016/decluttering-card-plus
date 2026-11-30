@@ -548,6 +548,7 @@
   "lint.unknown_type": "{name} 設定了 type: {type}，它既不是內建類型（{types}），也不在 decluttering_types: 或模板的 types: 中，因此維持無類型。",
   "lint.after_default": "{placeholder}：「{step}」永遠不會執行，因為前面的 default: 總會補上空缺。請將 or: 放前面，default: 放最後。",
   "lint.target_unknown": "{placeholder} 讀取「{name}」，但此模板從未宣告、給予預設值或在其他地方使用它。",
+  "lint.condition_reads_itself": "{placeholder} 是「{name}」的值，而其中的「{step}」也讀取「{name}」。在計算這個值時，「{name}」還沒有值，所以條件永遠不會認為它已設定。請檢查條件中的名稱。",
   "lint.condition_malformed": "{key}：「{condition}」不是此面板能讀取的條件，因此會被忽略。請寫變數名稱、!name、name=text 或 name!=text。",
   "lint.undeclared": "此處讀取了但既未宣告也無預設值，因此每個面板都必須設定：{names}。",
   "lint.translation_unknown": "{placeholder} 查詢「{key}」，但此模板 language: 區塊中沒有任何語言有它。",
