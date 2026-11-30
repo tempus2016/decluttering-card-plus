@@ -4291,21 +4291,38 @@ const MAX_PATTERN_STEPS = 1e7;
 // A `{n}` or `{n,m}` this small repeats a fixed handful of times, which shares nothing out.
 const SMALL_REPEAT = 10;
 
-/** What a `{` at `at` is: nothing (a literal brace), a small fixed repeat, or an open-ended one. */
-function braceQuantifier(pattern: string, at: number): 'none' | 'small' | 'open' {
+/**
+ * What a `{` at `at` is: nothing (a literal brace), a small repeat or an open-ended one -
+ * with the most times it repeats, and whether it may repeat fewer (`{1,2}`, not `{2}`).
+ */
+function braceQuantifier(
+  pattern: string,
+  at: number,
+): { kind: 'none' | 'small' | 'open'; most: number; varies: boolean } {
   const written = /^\{(\d+)(,(\d*))?\}/.exec(pattern.slice(at, at + 24));
-  if (!written) return 'none';
-  const most = written[2] === undefined ? Number(written[1]) : written[3] === '' ? Infinity : Number(written[3]);
-  return most <= SMALL_REPEAT ? 'small' : 'open';
+  if (!written) return { kind: 'none', most: 1, varies: false };
+  const least = Number(written[1]);
+  const most = written[2] === undefined ? least : written[3] === '' ? Infinity : Number(written[3]);
+  return { kind: most <= SMALL_REPEAT ? 'small' : 'open', most, varies: most !== least };
 }
 
 export function patternIsSafe(pattern: string, textLength?: number): boolean {
   if (pattern.length > MAX_PATTERN_LENGTH) return false;
-  // One flag per open group: whether a quantifier or a bar has been seen inside it.
-  const groups: boolean[] = [];
+  /*
+   * One entry per open group. `busy`: a quantifier or a bar has been seen inside it. `ways`:
+   * how many things inside it can each match the text more than one way - a quantifier, a
+   * `{1,2}`, a bar. A group repeated a small fixed number of times is that many copies of
+   * what is inside it, so `(.*a){10}` is ten `.*` and `(a{1,2}){10}` ten choices of length:
+   * both were read as safe and held the editor for seconds (review 2026-11-29).
+   */
+  const groups: { busy: boolean; ways: number }[] = [];
   let inClass = false;
-  // How many quantifiers can each take any amount of the text.
+  // How many of them there are in the pattern as a whole, a repeated group's counted each time.
   let open = 0;
+  const way = (count: number): void => {
+    open += count;
+    if (groups.length) groups[groups.length - 1].ways += count;
+  };
   for (let i = 0; i < pattern.length; i += 1) {
     const char = pattern[i];
     if (char === '\\') {
@@ -4321,24 +4338,29 @@ export function patternIsSafe(pattern: string, textLength?: number): boolean {
       continue;
     }
     if (char === '(') {
-      groups.push(false);
+      groups.push({ busy: false, ways: 0 });
       // The `?` of `(?:`, `(?=`, `(?!` and a named group says what kind of group it is; it repeats nothing.
       if (pattern[i + 1] === '?') i += 1;
       continue;
     }
-    const brace = char === '{' ? braceQuantifier(pattern, i) : 'none';
-    if (char === '+' || char === '*' || brace === 'open') open += 1;
-    const quantifier = char === '+' || char === '*' || brace === 'open' || char === '?';
     if (char === ')') {
-      const busy = groups.pop() ?? false;
+      const group = groups.pop() ?? { busy: false, ways: 0 };
       const next = pattern[i + 1];
-      const quantified = next === '+' || next === '*' || (next === '{' && braceQuantifier(pattern, i + 1) === 'open');
-      if (busy && quantified) return false;
+      const brace = next === '{' ? braceQuantifier(pattern, i + 1) : { kind: 'none' as const, most: 1, varies: false };
+      const quantified = next === '+' || next === '*' || brace.kind === 'open';
+      if (group.busy && quantified) return false;
+      // Already counted once as it was read; a small repeat is the rest of its copies.
+      open -= group.ways;
+      way(group.ways * (brace.kind === 'small' ? Math.max(brace.most, 1) : 1));
       // A quantified group counts as busy for the group around it.
-      if (quantified && groups.length) groups[groups.length - 1] = true;
+      if ((quantified || group.busy) && groups.length) groups[groups.length - 1].busy = true;
       continue;
     }
-    if ((quantifier || char === '|') && groups.length) groups[groups.length - 1] = true;
+    const brace = char === '{' ? braceQuantifier(pattern, i) : undefined;
+    const unbounded = char === '+' || char === '*' || brace?.kind === 'open';
+    const choice = unbounded || char === '|' || (brace?.kind === 'small' && brace.varies);
+    if (choice) way(1);
+    if ((choice || char === '?') && groups.length) groups[groups.length - 1].busy = true;
   }
   if (textLength === undefined || open < 2) return true;
   return Math.pow(Math.max(textLength, 2), open) <= MAX_PATTERN_STEPS;

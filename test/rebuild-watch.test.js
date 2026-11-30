@@ -208,3 +208,122 @@ check('nothing read', stateReads({ card: { type: 'markdown', content: '[[a|state
   lastUpdated: false,
   unknown: false,
 });
+
+/*
+ * #528: `watch: none` keeps an entity readable without it ever rebuilding the card - a camera
+ * whose attributes clear when its integration drops should not rebuild into a half-filled card.
+ */
+check('none', parseWatch('none'), { read: false, parts: [], none: true });
+check('none in a list', parseWatch(['none']), { read: false, parts: [], none: true });
+check('none beside parts gives way to them', parseWatch(['none', 'state']), { read: false, parts: ['state'] });
+check('none beside read gives way to it', parseWatch(['read', 'none']), { read: true, parts: [] });
+check('all still beats none', parseWatch(['none', 'all']), undefined);
+check(
+  'none merges as the narrowest',
+  mergeWatch({ read: false, parts: [], none: true }, { read: false, parts: ['state'] }),
+  {
+    read: false,
+    parts: ['state'],
+  },
+);
+check('the other way round too', mergeWatch({ read: true, parts: [] }, { read: false, parts: [], none: true }), {
+  read: true,
+  parts: [],
+});
+check(
+  'none with none is none',
+  mergeWatch({ read: false, parts: [], none: true }, { read: false, parts: [], none: true }),
+  {
+    read: false,
+    parts: [],
+    none: true,
+  },
+);
+check('default still beats none', mergeWatch(undefined, { read: false, parts: [], none: true }), undefined);
+check('none watches no part', watchedParts({ read: false, parts: [], none: true }, reads), []);
+check('none watches no part, reads unknown', watchedParts({ read: false, parts: [], none: true }, undefined), []);
+{
+  const none = (hass) => stateSnapshot(hass, ids, true, [[]]);
+  check(
+    'none: a watched attribute clearing is no change',
+    statesMoved(none(hassWith(camera())), none(hassWith(renamed))),
+    false,
+  );
+  check(
+    'none: going unavailable is no change',
+    statesMoved(
+      none(hassWith(camera())),
+      none(hassWith(camera({ state: 'unavailable', attributes: { camera_name: undefined } }))),
+    ),
+    false,
+  );
+  check('none: the entity going away is no change', statesMoved(none(hassWith(camera())), none({ states: {} })), false);
+  check('none: nor coming back', statesMoved(none({ states: {} }), none(hassWith(camera()))), false);
+  check(
+    'none: next to a watched entity, that one still counts',
+    statesMoved(
+      stateSnapshot(
+        { states: { 'camera.front': camera(), 'sun.sun': { state: 'above_horizon' } } },
+        ['camera.front', 'sun.sun'],
+        false,
+        [[], undefined],
+      ),
+      stateSnapshot(
+        { states: { 'camera.front': camera(), 'sun.sun': { state: 'below_horizon' } } },
+        ['camera.front', 'sun.sun'],
+        false,
+        [[], undefined],
+      ),
+    ),
+    true,
+  );
+}
+check(
+  'an entry with watch: none stays an entity the card may read',
+  rebuildOnFor(
+    { rebuild_on: [{ entity: '[[camera]]', watch: 'none' }], variables: [{ camera: 'camera.front' }] },
+    template(),
+    hass,
+  ),
+  { entities: ['camera.front'], rejects: [], watch: [{ read: false, parts: [], none: true }] },
+);
+check(
+  'rebuild_on_watch: none covers every entry',
+  rebuildOnFor({ rebuild_on: ['camera.front', 'sun.sun'], rebuild_on_watch: 'none' }, template(), hass).watch,
+  [
+    { read: false, parts: [], none: true },
+    { read: false, parts: [], none: true },
+  ],
+);
+{
+  const deepReplace = require('../.test-build/deep-replace.js').default;
+  const { withStateScope } = require('../.test-build/variables.js');
+  const card = { type: 'markdown', content: '[[cam|attr:camera_name]]' };
+  const up = withStateScope(hassWith(camera()), ['camera.front']);
+  check(
+    'watch: none still reads the attribute',
+    deepReplace([{ cam: 'camera.front' }], { card }, card, undefined, up).content,
+    'Front_Door',
+  );
+  // The fallback the issue can use today: object_id comes off the entity id, not its state.
+  const fallback = { type: 'markdown', content: '[[cam|attr:camera_name|or:[[cam|object_id]]]]' };
+  const down = withStateScope(hassWith(camera({ state: 'unavailable', attributes: { camera_name: undefined } })), [
+    'camera.front',
+  ]);
+  check(
+    'or: object_id fills while the attribute is gone',
+    deepReplace([{ cam: 'camera.front' }], { card: fallback }, fallback, undefined, down).content,
+    'front',
+  );
+  const gone = withStateScope({ states: {} }, ['camera.front']);
+  check(
+    'or: object_id fills while the entity is gone',
+    deepReplace([{ cam: 'camera.front' }], { card: fallback }, fallback, undefined, gone).content,
+    'front',
+  );
+  check(
+    'and the attribute wins while it is there',
+    deepReplace([{ cam: 'camera.front' }], { card: fallback }, fallback, undefined, up).content,
+    'Front_Door',
+  );
+}

@@ -516,6 +516,31 @@ check(
   check('a secret among them is taken out', text.includes('swordfish'), false);
 }
 
+/* ------------------------------------------- #526: nested fills keep a readable heading */
+{
+  const trace = newTrace();
+  const middle = newTrace();
+  const inner = newTrace();
+  middle.items = [{ placeholder: '[[b|with:x=1]]', trace: inner }];
+  const deepest = newTrace();
+  inner.items = [{ placeholder: '[[c|with:x=1]]', trace: deepest }];
+  trace.items = [{ placeholder: '[[a|with:x=1]]', trace: middle }];
+  const text = formatReport({
+    context: { version: '1' },
+    reports: [{ label: '"t"', chain: [], ms: 1, sections: [{ variables: [], trace, built: {} }] }],
+  });
+  check('#526: no h5 or h6', /^#{5,} /m.test(text), false);
+  check(
+    '#526: depth shown with ›',
+    [
+      text.includes('#### Item template \\[\\[a\\|with:x=1\\]\\]'),
+      text.includes('#### › Item template \\[\\[b\\|with:x=1\\]\\]'),
+      text.includes('#### › › Item template \\[\\[c\\|with:x=1\\]\\]'),
+    ],
+    [true, true, true],
+  );
+}
+
 /* ------------------------------------------------- the taken-out list's heading */
 {
   // A repeat's if: leaving entries out is listed with the rest; no variable was empty for it.

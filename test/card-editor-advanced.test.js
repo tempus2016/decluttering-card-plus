@@ -397,12 +397,28 @@ const watchSchema = (config, template) =>
 check(
   'the watch options',
   watchSchema(base).map((option) => option.value),
-  ['default', 'read', 'all'],
+  ['default', 'read', 'all', 'none'],
 );
 check(
   'a written list adds its own option',
   watchSchema({ ...base, rebuild_on_watch: ['state'] }).map((o) => o.value),
-  ['default', 'read', 'all', 'custom'],
+  ['default', 'read', 'all', 'none', 'custom'],
+);
+// #528: none is a word the form writes, not a custom list.
+check(
+  'none is picked as none',
+  watchSchema({ ...base, rebuild_on_watch: 'none' }).map((o) => o.value),
+  ['default', 'read', 'all', 'none'],
+);
+check(
+  'picking none writes it',
+  applyAdvanced(base, { ...advancedData(base), rebuild_on_watch: 'none' }).rebuild_on_watch,
+  'none',
+);
+check(
+  'a card with none reads back as none',
+  advancedData({ ...base, rebuild_on_watch: 'none' }).rebuild_on_watch,
+  'none',
 );
 check(
   'the default says what the template says',

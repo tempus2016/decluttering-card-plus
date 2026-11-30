@@ -61,6 +61,32 @@ export class DeclutteringExampleStrip extends LitElement {
     `;
   }
 
+  /*
+   * The examples that fail, checked against the house as it is now - but not again for every
+   * state the house reports. Checking builds every example, and this strip is drawn again on
+   * each state change: a shared template with a thousand examples took a second each time and
+   * the dialog never came back (review 2026-11-29). The same template is checked again only
+   * once the last check is a second old, or twenty times as old as it took, whichever is longer.
+   */
+  private _checked?: {
+    name: string;
+    resolved: TemplateConfig;
+    failed: ReturnType<typeof checkExamples>;
+    at: number;
+    took: number;
+  };
+
+  private _failed(name: string, resolved: TemplateConfig): ReturnType<typeof checkExamples> {
+    const now = Date.now();
+    const last = this._checked;
+    if (last && last.name === name && last.resolved === resolved && now - last.at < Math.max(1000, last.took * 20)) {
+      return last.failed;
+    }
+    const failed = checkExamples({ [name]: resolved }, [], this.hass);
+    this._checked = { name, resolved, failed, at: now, took: Date.now() - now };
+    return failed;
+  }
+
   protected render(): TemplateResult {
     const config = this.config;
     const name = config?.template;
@@ -75,7 +101,7 @@ export class DeclutteringExampleStrip extends LitElement {
       [ll, borrowedEpoch(ll), config],
       () => collectTemplates(ll, undefined, config)[name] ?? config,
     );
-    const failed = sets.length ? checkExamples({ [name]: resolved }, [], this.hass) : [];
+    const failed = sets.length ? this._failed(name, resolved) : [];
     const passes = sets.length - failed.length;
     const failing = current === '' ? undefined : failed.find((each) => each.example === Number(current) + 1);
     const schema: FormSchemaEntry[] = [

@@ -531,7 +531,11 @@ function buildSection(
   const items = (list: ItemTables[], level: number, base: string): void => {
     for (const [i, item] of list.entries()) {
       lines.push(...anchor(`${base}-i${i}`));
-      lines.push(`${'#'.repeat(Math.min(level, 6))} ${line(item.title)}`, '');
+      /*
+       * #526: a heading one level deeper per fill came out as h5/h6, smaller than the text
+       * under it. Every fill is an h4, and one inside another says how deep it is with a ›.
+       */
+      lines.push(`#### ${'› '.repeat(level - 4)}${line(item.title)}`, '');
       lines.push(`**${t('trace.item_values')}**`, '');
       lines.push(...(item.values.length ? table(item.values, line) : [t('trace.none')]), '');
       lines.push(`**${t('trace.placeholders')}**`, '');
@@ -711,7 +715,15 @@ export function formatReport(input: ReportInput, hass?: any): string {
   }
   // A card the template built that refused its config (#463): the dashboard only says why in edit mode.
   if (input.cardErrors?.length) {
-    body.push(`## ${t('report.card_errors')}`, '', ...input.cardErrors.map((each) => `- ${line(each)}`), '');
+    // #526: the message is the other card's own words, not this card's, so the heading says so.
+    body.push(
+      `## ${t('report.card_errors')}`,
+      '',
+      line(t('report.card_errors_note')),
+      '',
+      ...input.cardErrors.map((each) => `- ${line(each)}`),
+      '',
+    );
   }
   const warnings = allWarnings(input.reports);
   if (warnings.length) {

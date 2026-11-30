@@ -3,14 +3,17 @@ import { VariableDeclaration, VariableGroupSettings, VariableNote } from './vari
 import { StrictConfig } from './strict';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/** What counts as a change of a rebuild_on entity (#411): `all`, `read`, or the parts named. */
-export type RebuildWatch = 'all' | 'read' | string | string[];
+/** What counts as a change of a rebuild_on entity (#411): `all`, `read`, `none` (#528), or the parts named. */
+export type RebuildWatch = 'all' | 'read' | 'none' | string | string[];
 
 /** One rebuild_on entity that says which parts of its state count as a change (#411). */
 export interface RebuildOnEntity {
   /** The entity id, or a placeholder that fills to one. */
   entity: string;
-  /** `read`, `all`, or a list of `state`, `last_changed`, `last_updated` and attribute names. */
+  /**
+   * `read`, `all`, `none` - readable, but never rebuilds the card (#528) - or a list of `state`,
+   * `last_changed`, `last_updated` and attribute names.
+   */
   watch?: RebuildWatch;
 }
 
@@ -72,8 +75,9 @@ export interface DeclutteringCardConfig extends LovelaceCardConfig {
   rebuild_on?: RebuildOnValue;
   /**
    * Which parts of a rebuild_on entity's state count as a change, for every entry that does
-   * not say (#411): `read` - the state and the attributes the template reads - or a list of
-   * `state`, `last_changed`, `last_updated` and attribute names. Left out, all of it counts.
+   * not say (#411): `read` - the state and the attributes the template reads - `none` - nothing,
+   * so the entities are read but never rebuild the card (#528) - or a list of `state`,
+   * `last_changed`, `last_updated` and attribute names. Left out, all of it counts.
    */
   rebuild_on_watch?: RebuildWatch;
   /** Cards of the card's own, by slot name, put where the template left a `[[name|slot]]`. */

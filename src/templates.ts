@@ -1,3 +1,4 @@
+import { setKey } from './placeholder-text';
 import { HomeAssistant, LovelaceConfig } from 'custom-card-helpers';
 import { TEMPLATE_KEYS, unknownTemplateKeys, UnknownTemplateKey } from './template-keys';
 import { DeclutteringTemplateConfig, TemplateConfig, VariablesConfig } from './types';
@@ -344,7 +345,7 @@ export function replaceCard(ll: any, original: Record<string, any>, replacement:
       return replacement;
     }
     const out: any = {};
-    for (const [key, value] of Object.entries(node)) out[key] = walk(value);
+    for (const [key, value] of Object.entries(node)) setKey(out, key, walk(value));
     return out;
   };
   const swapped = { ...ll, views: walk((ll as any)?.views) };
@@ -708,6 +709,30 @@ function mergeGroups(parent: any, child: any): any {
   return { ...merged };
 }
 
+/*
+ * A folded list of defaults without the entries that say again, word for word, what an
+ * earlier one said. The first of a name wins downstream either way, so a repeat tells
+ * nobody anything - and a template reached through two parents brought every one of its
+ * entries twice, which doubled the list at each level: twenty-five levels were sixteen
+ * million entries and twenty seconds of a dashboard's load (review 2026-11-29). An entry
+ * that gives a name another value is kept, for the tools that show what was overridden.
+ */
+function withoutRepeats(entries: VariablesConfig[]): VariablesConfig[] {
+  if (entries.length < 2) return entries;
+  const seen = new Set<string>();
+  return entries.filter((entry) => {
+    let key: string;
+    try {
+      key = JSON.stringify(entry);
+    } catch {
+      return true;
+    }
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function mergeTemplates(parent: TemplateConfig, child: TemplateConfig): TemplateConfig {
   const merged: any = { ...parent, ...child };
   // An item template's body merges the same way (#233); it is kept out of the content keys
@@ -730,10 +755,13 @@ function mergeTemplates(parent: TemplateConfig, child: TemplateConfig): Template
   if (sharedTypes) merged[SHARED_TYPES] = sharedTypes;
   // The child comes first in both lists, which is what makes its values win downstream. Either
   // may have spelled it `defaults:`; the folded list is written back under the one name.
-  const defaults = [...normaliseVariables(templateDefaults(child)), ...normaliseVariables(templateDefaults(parent))];
+  const defaults = withoutRepeats([
+    ...normaliseVariables(templateDefaults(child)),
+    ...normaliseVariables(templateDefaults(parent)),
+  ]);
   delete merged.defaults;
   if (defaults.length) merged.default = defaults;
-  const lets = [...normaliseVariables(child.let), ...normaliseVariables(parent.let)];
+  const lets = withoutRepeats([...normaliseVariables(child.let), ...normaliseVariables(parent.let)]);
   if (lets.length) merged.let = lets;
   return merged as TemplateConfig;
 }
@@ -789,7 +817,8 @@ function resolveExtends(templates: Record<string, TemplateConfig>): Record<strin
   const walking = new Set<string>();
   const resolve = (name: string): TemplateConfig => {
     const template = out[name];
-    const parentNames = parentsOf(template);
+    // A parent named twice is folded once: the second fold put nothing new underneath.
+    const parentNames = [...new Set(parentsOf(template))];
     if (!parentNames.length || walking.has(name)) return template;
     if (parentNames.some((parent) => out[parent] === undefined)) return template;
     walking.add(name);
@@ -1818,7 +1847,7 @@ export function renameTemplate(ll: any, from: string, to: string): any {
     if (!node || typeof node !== 'object') return node;
 
     const out: any = {};
-    for (const [key, value] of Object.entries(node)) out[key] = rewrite(value);
+    for (const [key, value] of Object.entries(node)) setKey(out, key, rewrite(value));
 
     // Both the card that defines the template and the cards that use it name it in the
     // same key, and both have to move. A bare string elsewhere is somebody's content.
@@ -1892,7 +1921,7 @@ export function moderniseTypes(ll: any): any {
     if (Array.isArray(node)) return node.map(rewrite);
     if (!node || typeof node !== 'object') return node;
     const out: any = {};
-    for (const [key, value] of Object.entries(node)) out[key] = rewrite(value);
+    for (const [key, value] of Object.entries(node)) setKey(out, key, rewrite(value));
     if (typeof node.type === 'string' && moved[node.type]) out.type = moved[node.type];
     return out;
   };
@@ -1977,12 +2006,12 @@ export function replaceTemplate(ll: any, name: string, template: Record<string, 
       const kept: Record<string, any> = {};
       for (const [key, value] of Object.entries(node)) {
         if (key !== 'type' && key !== 'template' && !TEMPLATE_KEYS.includes(key) && !(key in content))
-          kept[key] = value;
+          setKey(kept, key, value);
       }
       return { type: node.type, template: name, ...content, ...kept };
     }
     const out: any = {};
-    for (const [key, value] of Object.entries(node)) out[key] = rewrite(value);
+    for (const [key, value] of Object.entries(node)) setKey(out, key, rewrite(value));
     return out;
   };
 

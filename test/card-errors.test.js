@@ -100,12 +100,8 @@ const cardErrors = ["custom:advanced-camera-card: invalid configuration: ['view.
 const text = formatReport({ context: { version: '9.9.9' }, reports, cardErrors });
 check(
   'report: refused cards get a section',
-  text.includes(
-    "## Cards that refused their config\n\n- custom:advanced-camera-card: invalid configuration: \\['view.actions'\\]",
-  ) ||
-    text.includes(
-      "## Cards that refused their config\n\n- custom:advanced-camera-card: invalid configuration: ['view.actions']",
-    ),
+  text.includes("\n\n- custom:advanced-camera-card: invalid configuration: \\['view.actions'\\]") ||
+    text.includes("\n\n- custom:advanced-camera-card: invalid configuration: ['view.actions']"),
   true,
 );
 check(
@@ -117,8 +113,21 @@ const tree = reportTree({ reports, neverBuilt: [], cardErrors });
 const node = tree.find((each) => each.id === 'card-errors');
 check(
   'tree: refused cards node',
-  [node?.title, node?.meta, node?.children?.[0]?.title],
-  ['Cards that refused their config', '1', cardErrors[0]],
+  [node?.title, node?.meta, node?.children?.[1]?.title, node?.children?.[1]?.warn],
+  ['Cards that refused their config', '1', cardErrors[0], true],
+);
+// #526: both views say the messages are the other card's, ahead of them.
+const note =
+  'These messages come from the cards themselves, not from Decluttering Card Plus: each card said this about the config the template built for it.';
+check(
+  'tree: the note comes first, not as a warning',
+  [node?.children?.[0]?.title, node?.children?.[0]?.warn],
+  [note, undefined],
+);
+check(
+  'report: the note sits under the heading',
+  text.includes(`## Cards that refused their config\n\n${note}\n\n- custom:advanced-camera-card`),
+  true,
 );
 check(
   'tree: no node without any',

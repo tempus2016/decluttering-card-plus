@@ -76,6 +76,7 @@ import {
   splitCopyConditions,
   yieldsMapping,
   dottedEntries,
+  KNOWN_PARAM_STEPS,
 } from './variables';
 import { closestStep, knownStep } from './closest';
 import { FUNCTION_KEY, functionTemplatesOf, makeFunctionHost } from './functions';
@@ -1488,37 +1489,112 @@ let building = 0;
 
 const NAME_IN_PLACEHOLDER = /[A-Za-z_][\w.-]*/g;
 
-// The text inside a value's placeholders, nested ones and all: the only place a name is read.
-function placeholderText(text: string): string {
-  let out = '';
+/*
+ * The built-in steps whose argument is text, not a variable (#527): `is:icon` compares with
+ * the word icon, whatever a variable called icon holds. Only `or:`, `if:`, `unless:`,
+ * `merge:`, `with:` and `repeat:` read a variable by the name after their colon; a function
+ * template's step is not built in, so its argument still counts.
+ */
+const NAME_ARG_STEPS = new Set(['or', 'if', 'unless', 'merge', 'with', 'repeat']);
+const TEXT_ARG_STEPS = new Set(KNOWN_PARAM_STEPS.filter((step) => !NAME_ARG_STEPS.has(step)));
+
+// Where the `]]` closing the `[[` at `open` is, nested pairs skipped; -1 when it never closes.
+function closingAt(text: string, open: number): number {
   let depth = 0;
-  for (let at = 0; at < text.length; at += 1) {
+  for (let at = open; at < text.length; at += 1) {
     if (text.startsWith('[[', at)) {
       depth += 1;
       at += 1;
-      out += ' ';
-    } else if (depth && text.startsWith(']]', at)) {
+    } else if (text.startsWith(']]', at)) {
       depth -= 1;
+      if (!depth) return at;
       at += 1;
-      out += ' ';
-    } else if (depth) out += text[at];
+    }
+  }
+  return -1;
+}
+
+// The text of a value's placeholders that can name a variable: the only place a name is read.
+function placeholderText(text: string): string {
+  let out = '';
+  for (let at = text.indexOf('[['); at !== -1; at = text.indexOf('[[', at)) {
+    const close = closingAt(text, at);
+    // One that never closes is read whole, rather than risk missing a name in it.
+    if (close === -1) return `${out} ${text.slice(at + 2).replace(/\[\[|\]\]/g, ' ')}`;
+    out += ` ${readableInside(text.slice(at + 2, close))} `;
+    at = close + 2;
   }
   return out;
+}
+
+// One placeholder's inside: its head and steps, a text-taking step's argument left out but
+// any placeholder inside that argument kept.
+function readableInside(inside: string): string {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let at = 0; at < inside.length; at += 1) {
+    if (inside.startsWith('[[', at)) {
+      depth += 1;
+      at += 1;
+    } else if (depth && inside.startsWith(']]', at)) {
+      depth -= 1;
+      at += 1;
+    } else if (!depth && inside[at] === '|') {
+      parts.push(inside.slice(start, at));
+      start = at + 1;
+    }
+  }
+  parts.push(inside.slice(start));
+  return parts
+    .map((part, index) => {
+      const colon = part.indexOf(':');
+      if (index && colon > 0 && TEXT_ARG_STEPS.has(part.slice(0, colon))) return placeholderText(part.slice(colon + 1));
+      if (!part.includes('[[')) return part;
+      // The words outside the placeholders inside this part, and what those placeholders read.
+      let plain = '';
+      for (let at = 0, nested = 0; at < part.length; at += 1) {
+        if (part.startsWith('[[', at)) {
+          nested += 1;
+          at += 1;
+          plain += ' ';
+        } else if (nested && part.startsWith(']]', at)) {
+          nested -= 1;
+          at += 1;
+          plain += ' ';
+        } else if (!nested) plain += part[at];
+      }
+      return `${plain} ${placeholderText(part)}`;
+    })
+    .join(' ');
 }
 
 /*
  * The names written in a value's placeholders, steps and all, and the values they had - and
  * the names those values read in turn: with `m: '[[a]]'` and `a: '[[b]]'`, what `m` fills to
  * depends on `b`, and a copy that sets its own `b` must not be handed the last copy's.
+ *
+ * Not into an item template's body, though (#527): the names a body uses are the template's
+ * own - `return`, `enabled`, a `repeat:` entry's keys - and every copy sets them for itself,
+ * so following them, no copy ever matched the last fill and each filled the variable in
+ * again. Nor the variable's own dotted names: they are there only once it is filled in, nor
+ * the text a step takes - `is:icon` - which no copy's `icon` changes.
  */
-function readsOf(raw: string, values: Record<string, any>): Map<string, unknown> {
+function readsOf(
+  own: string,
+  raw: string,
+  values: Record<string, any>,
+  itemTemplates: Record<string, TemplateConfig>,
+): Map<string, unknown> {
   const reads = new Map<string, unknown>();
   const follow = (text: string): void => {
     for (const word of placeholderText(text).match(NAME_IN_PLACEHOLDER) ?? []) {
       for (const name of word.includes('.') ? [word, word.split('.')[0]] : [word]) {
-        if (reads.has(name)) continue;
+        if (reads.has(name) || name === own || name.startsWith(`${own}.`)) continue;
         const value = values[name];
         reads.set(name, value);
+        const template = Object.prototype.hasOwnProperty.call(itemTemplates, name) ? itemTemplates[name] : undefined;
+        if (template && typeof template === 'object' && value === (template as any).item) continue;
         if (typeof value === 'string') {
           if (value.includes('[[')) follow(value);
         } else if (value && typeof value === 'object') {
@@ -1583,7 +1659,7 @@ function exposeSettledMappings(
         SETTLING.delete(settling);
       }
       entries = dottedEntries(name, filled);
-      const fill = { entries, reads: readsOf(raw, values) };
+      const fill = { entries, reads: readsOf(name, raw, values, itemTemplates) };
       if (!kept) FILLED.set(settling, [fill]);
       else if (kept.length < MAX_FILLS_KEPT) kept.push(fill);
     }

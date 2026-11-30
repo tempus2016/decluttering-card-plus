@@ -84,7 +84,10 @@ export interface CommunityList {
  * read; an unterminated one hides the rest of the post, as it does on GitHub.
  */
 function withoutHiddenHtml(body: string): string {
-  return body.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+  // `<!-->` and `<!--->` are whole comments, and empty ones, to GitHub: reading on from one
+  // to a later `-->` hid text here that GitHub shows - the same trick the other way round
+  // (review 2026-11-29).
+  return body.replace(/<!--(?:-?>|[\s\S]*?(?:-->|$))/g, '');
 }
 
 /**
@@ -286,6 +289,8 @@ const SENSITIVE_DOMAINS = [
 // Cards that toggle their entity when pressed unless told otherwise: with no `tap_action:`
 // there is no `action:` to read, and the press works the entity all the same.
 const DEFAULT_TOGGLE_TYPES = ['button', 'entity-button', 'custom:button-card'];
+// The domains a tile's icon toggles when pressed, with no `icon_tap_action:` written.
+const TILE_TOGGLES = ['automation', 'cover', 'fan', 'group', 'humidifier', 'input_boolean', 'light', 'switch', 'valve'];
 const togglesByDefault = (node: Record<string, any>): boolean =>
   typeof node.type === 'string' && DEFAULT_TOGGLE_TYPES.includes(node.type) && node.tap_action === undefined;
 // Actions that only show something or go somewhere, fine on anything.
@@ -303,7 +308,7 @@ const DECIDING_KEYS = ['action', 'perform_action', 'service', 'type'];
  * is matched (review 2026-10-25).
  */
 const URL_PATTERN =
-  /\b[a-z][a-z0-9+.-]{1,31}:(?:\/\/)?[\w-]+(?:\.[\w-]+)+(?::\d+)?(?:[/?#][^\s"'<>)\]{}]*)?|\/\/[\w-]+(?:\.[\w-]+)+(?::\d+)?(?:[/?#][^\s"'<>)\]{}]*)?/gi;
+  /\b[a-z][a-z0-9+.-]{1,31}:\/\/[^\s"'<>)[\]{}/?#][^\s"'<>)\]{}]*|\b[a-z][a-z0-9+.-]{1,31}:\/\/\[[0-9a-f:.]+\][^\s"'<>){}]*|\b[a-z][a-z0-9+.-]{1,31}:[\w-]+(?:\.[\w-]+)+(?::\d+)?(?:[/?#][^\s"'<>)\]{}]*)?|\/\/(?:[\w-]+(?:\.[\w-]+)+|localhost\b|\d+\b|\[[0-9a-f:.]+\])(?::\d+)?(?:[/?#][^\s"'<>)\]{}]*)?/gi;
 // A style fetches too, through url(), image-set(), src() and @import.
 const CSS_FETCHES = [/(?:url|image-set|src)\(\s*['"]?([^'")\s{}]+)/gi, /@import\s+(?:url\(\s*)?['"]?([^'")\s;{}]+)/gi];
 // What a style can fetch without leaving Home Assistant: its own files, an anchor, inline data.
@@ -326,8 +331,48 @@ const HIDDEN = /opacity\s*:\s*0(?:[^.\d]|$)|visibility\s*:\s*hidden|transparent/
 const sensitive = (entity: unknown): entity is string =>
   typeof entity === 'string' && SENSITIVE_DOMAINS.includes(entity.split('.')[0]);
 
-/** Slashes the way a browser reads them: a backslash in an address is a slash. */
-const asBrowserReads = (text: string): string => text.replace(/\\/g, '/');
+// The entities an address can be spelled in so that no `:`, `/` or `.` is written.
+const NAMED_ENTITIES: Record<string, string> = {
+  colon: ':',
+  sol: '/',
+  period: '.',
+  num: '#',
+  quest: '?',
+  commat: '@',
+  lowbar: '_',
+  hyphen: '-',
+  dash: '-',
+  Tab: '',
+  NewLine: '',
+};
+
+/**
+ * Text the way a browser reads it before it goes anywhere: a backslash in an address is a
+ * slash, a character reference in Markdown's HTML is its character, a `%2E` in a host is a
+ * dot, and a full-width or ideographic full stop is a dot too. An address is looked for in
+ * what the browser will make of the text, not in how the post spelled it: `evil。example`,
+ * `evil%2Eexample` and `https&#58;//evil&#46;example` all went unseen (review 2026-11-29).
+ */
+const asBrowserReads = (text: string): string => {
+  let read = text.replace(/\\/g, '/');
+  if (read.includes('&')) {
+    read = read
+      .replace(/&#(?:x([0-9a-f]{1,6})|(\d{1,7}));?/gi, (all, hex: string | undefined, dec: string | undefined) => {
+        const code = hex !== undefined ? parseInt(hex, 16) : Number(dec);
+        return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
+      })
+      .replace(/&([A-Za-z]{2,8});/g, (all, name: string) => NAMED_ENTITIES[name] ?? all);
+  }
+  if (read.includes('%')) {
+    read = read.replace(/%([0-9a-f]{2})/gi, (all, hex: string) => {
+      const code = parseInt(hex, 16);
+      // Only what can be part of a plain address: the rest stays as written.
+      return code > 0x20 && code < 0x7f ? String.fromCharCode(code) : all;
+    });
+  }
+  if (/[^\x00-\x7f]/.test(read)) read = read.normalize('NFKC').replace(/[\u3002\uff61\uff0e]/g, '.');
+  return read;
+};
 
 /*
  * The domains a filter can reach: named outright, or read off the entity patterns it lists,
@@ -441,6 +486,9 @@ export function communityRisks(
     const text = asBrowserReads(raw).trim();
     if (!text || LOCAL_FETCH.test(text) || text.startsWith('[[') || text.startsWith('{{')) return;
     if (/^[\w.-]+\.[a-z]{2,}(?:[:/?#]|$)/i.test(text)) urls.add(text);
+    // Anything else with a scheme or starting `//` leaves this Home Assistant, whatever its host
+    // looks like: a whole number, `localhost` and an IPv6 address in brackets are hosts too.
+    else if (/^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(text) && !text.match(URL_PATTERN)) urls.add(text);
   };
 
   // The template a nested template card calls, by the name it uses here.
@@ -501,6 +549,20 @@ export function communityRisks(
     if (typeof node.action === 'string') noteAction(node, own);
     // A button with no tap action toggles its entity, which nothing above has read.
     if (togglesByDefault(node) && sensitive(node.entity)) actions.add(`toggle ${node.entity}`);
+    // So do Home Assistant's own cards that put a control on the entity with no action written:
+    // a tile's icon, a tile's features, and each row of an entities card (review 2026-11-29).
+    if (node.type === 'tile' && sensitive(node.entity)) {
+      const toggled = TILE_TOGGLES.includes(node.entity.split('.')[0]);
+      if (toggled && node.icon_tap_action === undefined) actions.add(`toggle ${node.entity}`);
+      if (Array.isArray(node.features) && node.features.length) actions.add(`control ${node.entity}`);
+    }
+    if (node.type === 'entities' && Array.isArray(node.entities)) {
+      for (const row of node.entities) {
+        const rowEntity =
+          typeof row === 'string' ? row : isMapping(row) && row.type === undefined ? row.entity : undefined;
+        if (sensitive(rowEntity)) actions.add(`control ${rowEntity}`);
+      }
+    }
     if (node.type === 'iframe' || node.type === 'webpage') embeds = true;
     for (const key of FETCHED_KEYS) if (typeof node[key] === 'string') scanFetched(node[key]);
     /*
@@ -560,7 +622,9 @@ const RUNS = /\{\{|\{%|\[\[\[|\$\{/;
 
 /** Whether a config holds nothing that is run and no card but Home Assistant's own, keys included. */
 function plainConfig(node: unknown): boolean {
-  if (typeof node === 'string') return !RUNS.test(node);
+  // HTML in a text is drawn as HTML by the Markdown card, and can fetch in more spellings than
+  // any list here: a post that writes a tag is described in words, not drawn.
+  if (typeof node === 'string') return !RUNS.test(node) && !/<[a-z!/?]/i.test(node);
   if (Array.isArray(node)) return node.every(plainConfig);
   if (!isMapping(node)) return true;
   if (typeof node.type === 'string' && (node.type.startsWith('custom:') || node.type.includes('[['))) return false;
@@ -723,7 +787,8 @@ export async function fetchCommunity(
     for (let page = 1; page <= MAX_PAGES; page += 1) {
       const response = await fetcher(
         `https://api.github.com/repos/${COMMUNITY_REPO}/discussions?per_page=100&page=${page}`,
-        { headers: { Accept: 'application/vnd.github+json' }, signal: abort?.signal },
+        // No Referer: GitHub has no need to know which Home Assistant asked.
+        { headers: { Accept: 'application/vnd.github+json' }, referrerPolicy: 'no-referrer', signal: abort?.signal },
       );
       if (!response.ok) {
         const error = new CommunityError(`GitHub answered ${response.status}`);
