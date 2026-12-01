@@ -4,7 +4,13 @@
  * hui-root or hui-view inside ha-embed-dashboard / ha-embed-view, and must not treat that
  * dashboard's do-nothing saveConfig as somewhere to save.
  */
-const { getLovelaceConfig, getLovelaceEmbed, getLovelacePanel } = require('../.test-build/utils.js');
+const {
+  asDashboardConfig,
+  getLovelaceConfig,
+  hasOwnTemplates,
+  getLovelaceEmbed,
+  getLovelacePanel,
+} = require('../.test-build/utils.js');
 const { check } = require('./check');
 
 /** A page with these elements at the top level, each with a shadow root holding `inner`. */
@@ -71,3 +77,25 @@ check(
 
 delete global.document;
 check('without a document at all there is nothing, and no throw', getLovelaceEmbed(), null);
+
+/*
+ * Some container cards (Bubble Card pop-ups) hand a nested card editor the dashboard object
+ * rather than its config. The editor takes the config out of it, and passes over anything
+ * that is neither, so it falls back to the dashboard on the page.
+ */
+for (const config of [{ views: [] }, { strategy: { type: 'x' } }, { decluttering_templates: {} }]) {
+  check(
+    `a dashboard config is kept as the same object: ${JSON.stringify(config)}`,
+    asDashboardConfig(config) === config,
+    true,
+  );
+}
+const inner = { views: [] };
+check('the dashboard object gives its config', asDashboardConfig({ config: inner, editMode: false }) === inner, true);
+for (const value of [undefined, null, {}, { config: {} }, 'lovelace']) {
+  check(`nothing usable gives undefined: ${JSON.stringify(value)}`, asDashboardConfig(value), undefined);
+}
+
+check('a config with templates has its own', hasOwnTemplates({ decluttering_templates: {}, views: [] }), true);
+check('a config that borrows has its own', hasOwnTemplates({ decluttering_templates_from: ['lib'], views: [] }), true);
+check('a stand-in config has none', hasOwnTemplates({ views: [{ path: 'bubble-card-standalone' }] }), false);

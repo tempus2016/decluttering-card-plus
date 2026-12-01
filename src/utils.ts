@@ -48,6 +48,33 @@ function currentLovelace(): any {
   return getLovelace() || getLovelaceCast() || getLovelaceEmbed();
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const looksLikeDashboardConfig = (value: any): boolean =>
+  !!value &&
+  typeof value === 'object' &&
+  !Array.isArray(value) &&
+  (Array.isArray(value.views) ||
+    (!!value.strategy && typeof value.strategy === 'object') ||
+    'decluttering_templates' in value);
+
+/**
+ * The dashboard config in what a host editor set as `lovelace`. Some container cards (Bubble
+ * Card pop-ups) hand nested editors the dashboard object rather than its config, so the config
+ * is taken out of `.config`. A config itself is returned as the same object; anything else
+ * gives undefined, and the editor falls back to the dashboard on the page.
+ */
+export function asDashboardConfig(value: unknown): LovelaceConfig | undefined {
+  if (looksLikeDashboardConfig(value)) return value as LovelaceConfig;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const inner = (value as any)?.config;
+  return looksLikeDashboardConfig(inner) ? inner : undefined;
+}
+
+/** Whether a dashboard config has templates of its own, or names dashboards to borrow them from. */
+export function hasOwnTemplates(config: LovelaceConfig): boolean {
+  return 'decluttering_templates' in config || 'decluttering_templates_from' in config;
+}
+
 export function getLovelaceConfig(): LovelaceConfig | null {
   const ll = currentLovelace();
   return ll?.config;

@@ -70,7 +70,7 @@ import { copyLabel, entitiesLeftOut, isRegistrySource, registryNames, resolveReg
 import { categoryRegistry, loadCategories, wantsCategories } from './categories';
 import { renderTemplateOnce, sourceTemplate, TemplateRender, templateList } from './template-source';
 import { findRepeatingCard, sectionPerCopy } from './strategy';
-import { copyText, getLovelaceConfig, getLovelacePanel } from './utils';
+import { asDashboardConfig, copyText, getLovelaceConfig, getLovelacePanel, hasOwnTemplates } from './utils';
 import { toYaml } from './yaml';
 import { localize, onLanguageLoaded } from './localize';
 import { isRebuildPlaceholder, rebuildOnEach, RebuildOnEntry, rebuildOnFor } from './rebuild-resolve';
@@ -985,7 +985,16 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
   private _openedWith?: DeclutteringCardConfig;
 
   set lovelace(lovelace: LovelaceConfig) {
-    this._lovelace = lovelace;
+    const given = asDashboardConfig(lovelace);
+    /*
+     * Some container cards (Bubble Card pop-ups) open a nested card's editor on a stand-in
+     * dashboard of their own, holding only their cards. With no templates of its own, nor
+     * dashboards to borrow from, the templates come from the dashboard on the page, which is
+     * the one the card itself is drawn from. Saving never goes through this, so nothing else
+     * changes.
+     */
+    const page = given && !hasOwnTemplates(given) ? getLovelaceConfig() : null;
+    this._lovelace = page && page !== given ? page : given;
     this._templates = undefined;
   }
 

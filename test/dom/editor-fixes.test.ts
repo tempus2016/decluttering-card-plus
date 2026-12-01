@@ -694,6 +694,74 @@ describe('a card added from the picker', () => {
     }
   });
 
+  it('a host that hands over the dashboard object rather than its config still finds the template', async () => {
+    const config = {
+      decluttering_templates: {
+        foo: { default: [{ name: 'Kitchen' }], card: { type: 'markdown', content: '[[name]]' } },
+      },
+      views: [{ cards: [] }],
+    };
+    stubLovelace(config);
+    const editor = document.createElement('decluttering-card-plus-editor') as any;
+    editor.hass = stubHass({});
+    // What a Bubble Card pop-up sets: the dashboard object, with the config under .config.
+    editor.lovelace = { config, editMode: true };
+    editor.setConfig({ type: STUB_TYPE, template: 'foo' });
+    document.body.appendChild(editor);
+    try {
+      await settle(6);
+      expect(editor._lovelace === config, 'the config taken out of it').to.equal(true);
+      expect(Object.keys(editor._templates ?? {}), 'the template found').to.include('foo');
+      expect(editor.shadowRoot.textContent).not.to.include('No template exists');
+    } finally {
+      editor.remove();
+    }
+  });
+
+  it('a stand-in dashboard with no templates of its own (a Bubble Card pop-up) reads the page', async () => {
+    const lovelace = stubLovelace({
+      decluttering_templates: {
+        foo: { default: [{ room: 'Kitchen' }], card: { type: 'markdown', content: '[[room]]' } },
+      },
+      views: [{ cards: [] }],
+    });
+    const card = { type: STUB_TYPE, template: 'foo' };
+    const editor = document.createElement('decluttering-card-plus-editor') as any;
+    editor.hass = stubHass({});
+    editor.lovelace = {
+      views: [{ path: 'bubble-card-standalone', title: 'Bubble Card', sections: [{ type: 'grid', cards: [card] }] }],
+    };
+    editor.setConfig(card);
+    document.body.appendChild(editor);
+    try {
+      await settle(6);
+      expect(editor._lovelace === lovelace.config, 'the page dashboard').to.equal(true);
+      expect(Object.keys(editor._templates ?? {}), 'the template found').to.include('foo');
+      expect(editor.shadowRoot.textContent).not.to.include('No template exists');
+    } finally {
+      editor.remove();
+    }
+  });
+
+  it('a host that hands over something that is not a dashboard falls back to the page', async () => {
+    const lovelace = stubLovelace({
+      decluttering_templates: { foo: { card: { type: 'markdown', content: 'x' } } },
+      views: [{ cards: [] }],
+    });
+    const editor = document.createElement('decluttering-card-plus-editor') as any;
+    editor.hass = stubHass({});
+    editor.lovelace = { editMode: true };
+    editor.setConfig({ type: STUB_TYPE, template: 'foo' });
+    document.body.appendChild(editor);
+    try {
+      await settle(6);
+      expect(editor._lovelace === lovelace.config, 'the page dashboard').to.equal(true);
+      expect(editor.shadowRoot.textContent).not.to.include('No template exists');
+    } finally {
+      editor.remove();
+    }
+  });
+
   it('Browse templates opens the gallery without the shared store', async () => {
     const editor = editorFor({ type: STUB_TYPE });
     try {
