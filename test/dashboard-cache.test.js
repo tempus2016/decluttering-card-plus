@@ -9,6 +9,7 @@ const {
   findTemplateAnywhere,
   itemTemplatesOf,
   borrowedKnown,
+  unreadDashboards,
 } = require('../.test-build/templates.js');
 
 const { check } = require('./check');
@@ -40,6 +41,11 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
   check('nor a list of dashboards', await fetchDashboardPaths(hass), []);
   await settle();
   check('a card is not left waiting on a read that failed', [borrowedKnown(ll), borrowedKnown(star)], [true, true]);
+  // #545: the editor can say which borrowed dashboard failed, and why.
+  check('a failed read is remembered with its message', unreadDashboards(ll), [
+    { dashboard: 'lender', message: 'Connection lost' },
+  ]);
+  check('only for the dashboards this one borrows from', unreadDashboards({ views: [] }), []);
 
   down = false;
   check('once the connection is back the dashboard is read again', await findTemplateAnywhere(hass, ll, 'borrowed'), {
@@ -47,6 +53,15 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
   });
   check('and so is the list of dashboards', await fetchDashboardPaths(hass), ['lender', 'lovelace']);
   await settle();
+  check('a read that works clears the failure', unreadDashboards(ll), []);
+
+  await fetchDashboardConfig(hass, 'nowhere');
+  await settle();
+  check(
+    'a dashboard that is not there is not a failure',
+    unreadDashboards({ decluttering_templates_from: ['nowhere'] }),
+    [],
+  );
 
   const before = asked.length;
   await fetchDashboardConfig(hass, 'lender');

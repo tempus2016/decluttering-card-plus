@@ -27,6 +27,7 @@ import {
   collectDefaults,
   libraryShares,
   libraryRead,
+  unreadDashboards,
 } from './templates';
 import { BuildCache, buildKey } from './card-editor/build-cache';
 import { registryKey, sameRegistry } from './registry-index';
@@ -374,6 +375,18 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
           transition: none !important;
           animation: none !important;
         }
+      }
+      .unread-dashboard {
+        display: block;
+        margin-bottom: 8px;
+      }
+      .unread-message {
+        margin: 4px 0 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 0.85em;
+        direction: ltr;
+        unicode-bidi: isolate;
       }
       .description {
         margin: 0 0 8px;
@@ -1328,7 +1341,8 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
 
     // The picker's stub as it came: choosing a template is all there is to do yet.
     if (choosing && isBareStub(this._config)) {
-      return html`${this._renderResume()} ${this._renderTemplatePicker(undefined)} ${this._renderFirstRun()}`;
+      return html`${this._renderResume()} ${this._renderTemplatePicker(undefined)} ${this._renderUnreadDashboards()}
+      ${this._renderFirstRun()}`;
     }
 
     const retired = deprecationOf(template);
@@ -1345,7 +1359,7 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
     ${this._renderLayout(data, repeatable && !hidden.repeat, hidden)} ${this._renderEmptySlot(repeatable)}`;
     return html`
       ${this._renderHeld()} ${this._renderResume()} ${this._renderTemplatePicker(error.template)}
-      ${choosing ? this._renderFirstRun() : html``} ${this._renderSource(template)}
+      ${this._renderUnreadDashboards()} ${choosing ? this._renderFirstRun() : html``} ${this._renderSource(template)}
       ${template?.description ? html`<p class="description">${template.description}</p>` : html``}
       ${
         retired === undefined
@@ -4157,6 +4171,24 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
   private _enterSends(ev: KeyboardEvent): void {
     if (ev.key !== 'Enter' || (ev.composedPath()[0] as Element | undefined)?.tagName === 'TEXTAREA') return;
     this._sendUnsent();
+  }
+
+  /*
+   * #545: a dashboard this one borrows from that Home Assistant could not read - a YAML
+   * dashboard with a typo, say. Its templates are missing from the dropdown, and the reason
+   * used to be only in the console.
+   */
+  private _renderUnreadDashboards(): TemplateResult {
+    if (this._loadingTemplates || !mayBorrowTemplates(this._lovelace)) return html``;
+    const unread = unreadDashboards(this._lovelace);
+    if (!unread.length) return html``;
+    return html`${unread.map(
+      (each) =>
+        html`<ha-alert alert-type="error" class="unread-dashboard">
+          ${localize('editor.dashboard_unreadable', { dashboard: each.dashboard }, this.hass)}
+          <pre class="unread-message">${each.message}</pre>
+        </ha-alert>`,
+    )}`;
   }
 
   // The dropdown starts with this dashboard's templates and gains the borrowed ones once
