@@ -1349,6 +1349,12 @@ const configCache = new Map<string, Promise<LovelaceConfig | null>>();
  */
 const readConfigs = new Map<string, LovelaceConfig | null>();
 let readVersion = 0;
+/*
+ * Dashboards whose last read failed, with what Home Assistant said (#545). A YAML dashboard
+ * with a typo in it cannot be read at all, and its templates used to vanish with only a line
+ * in the console to say why; the card editor shows this instead. Cleared when a read works.
+ */
+const failedReads = new Map<string, string>();
 // Every dashboard's url path once the list has come back, for expanding `'*'` without waiting.
 let dashboardPaths: string[] | undefined;
 
@@ -1357,6 +1363,14 @@ function borrowedSources(ll: LovelaceConfig | null | undefined): string[] {
   let sources = getTemplateSources(ll);
   if (sources.includes('*')) sources = expandSources(sources, dashboardPaths ?? []);
   return withLibrary(sources);
+}
+
+/** The dashboards this one borrows from whose last read failed, with Home Assistant's message (#545). */
+export function unreadDashboards(ll: LovelaceConfig | null | undefined): { dashboard: string; message: string }[] {
+  if (!failedReads.size) return [];
+  return borrowedSources(ll)
+    .filter((source) => failedReads.has(source))
+    .map((source) => ({ dashboard: source, message: failedReads.get(source) as string }));
 }
 
 /** Whether every dashboard this one borrows from has been read yet on this page. */
@@ -1489,6 +1503,7 @@ export function fetchDashboardConfig(hass: HomeAssistant, urlPath: string): Prom
     passing = true;
     // The library is looked for by every page, so its failing is not worth a line in the console.
     if (urlPath === LIBRARY_DASHBOARD) return null;
+    failedReads.set(urlPath, String(err?.message ?? err));
     warn({
       kind: 'other',
       message: `decluttering-card-plus: could not read the dashboard "${urlPath}": ${err?.message ?? err}`,
@@ -1496,6 +1511,7 @@ export function fetchDashboardConfig(hass: HomeAssistant, urlPath: string): Prom
     return null;
   }) as Promise<LovelaceConfig | null>;
   void request.then((config) => {
+    if (!passing) failedReads.delete(urlPath);
     if (passing) {
       // Asked for again by the next card to want it; what was read before, if anything, stands meanwhile.
       if (configCache.get(urlPath) === request) configCache.delete(urlPath);

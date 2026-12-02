@@ -21,6 +21,7 @@ import {
   replaceCard,
   replaceTemplate,
   templateSourcePath,
+  unreadDashboards,
 } from './templates';
 import {
   forEachVariables,
@@ -2884,6 +2885,15 @@ ${this._debug === 'yaml' ? toYaml(withoutStamps(this._thingConfig)) : JSON.strin
             : ''
         }
         ${suggestion ? html`<p>${suggestion}</p>` : ''}
+        ${
+          detail.kind === 'missing_template'
+            ? unreadDashboards(getLovelaceConfig()).map(
+                (each) =>
+                  html`<p>${localize('errorcard.dashboard_unreadable', { dashboard: each.dashboard }, hass)}</p>
+                    <code class="line">${each.message}</code>`,
+              )
+            : ''
+        }
         ${detail.kind === 'custom_missing' ? html`<p>${localize('errorcard.install_hint', undefined, hass)}</p>` : ''}
         ${
           admin
