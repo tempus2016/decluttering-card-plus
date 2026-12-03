@@ -110,8 +110,8 @@ check('lighten:0 is the colour, written out', step('#f00', 'lighten:0'), '#ff000
 
 const formatted = (number_format, language = 'en') =>
   step('1234.5', 'format_number', { locale: { language, number_format } });
-check('quote_decimal groups with an apostrophe', formatted('quote_decimal').replace(/[’']/, "'"), "1'234.5");
-check('whatever the language', formatted('quote_decimal', 'de').replace(/[’']/, "'"), "1'234.5");
+check('quote_decimal groups with an apostrophe', formatted('quote_decimal').replace(/[’']/g, "'"), "1'234.5");
+check('whatever the language', formatted('quote_decimal', 'de').replace(/[’']/g, "'"), "1'234.5");
 check(
   "system is the browser's own, not the language's",
   formatted('system', 'de'),
@@ -143,7 +143,7 @@ const en = { language: 'en' };
 check(
   'a value holding another name is not filled again',
   localize('trace.built', { label: 'x {ms}', ms: '1.0' }, en),
-  localize('trace.built', { label: 'x {m' + 's}', ms: '1.0' }, en).replace('{m' + 's}', '{ms}'),
+  localize('trace.built', { label: 'x @@', ms: '1.0' }, en).replace('@@', '{ms}'),
 );
 check(
   'it says the label as given',
