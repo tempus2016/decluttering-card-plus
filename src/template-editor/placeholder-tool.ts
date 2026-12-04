@@ -1,4 +1,4 @@
-import { LitElement, html, TemplateResult, css, CSSResult, nothing } from 'lit';
+import { LitElement, html, TemplateResult, css, CSSResult, nothing, PropertyValues } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { HomeAssistant, LovelaceConfig } from 'custom-card-helpers';
 import { DeclutteringTemplateConfig, FormSchemaEntry, TemplateConfig } from '../types';
@@ -11,7 +11,7 @@ import { knownFunctionNames } from '../closest';
 import { localize } from '../localize';
 import { previewExamples, sourceContext } from '../shared';
 import { borrowedEpoch } from './common';
-import { memoLast } from './pure';
+import { isBlockValue, memoLast, stepValueText } from './pure';
 
 /*
  * Try a placeholder, inside the editor (idea 28): the docs site's playground fed by the
@@ -64,10 +64,18 @@ export class DeclutteringPlaceholderTool extends LitElement {
       .chip:hover {
         border-color: var(--primary-color);
       }
+      /* Fixed columns, so a long line in a value scrolls in its block instead of widening the card (#551). */
       table {
         width: 100%;
+        table-layout: fixed;
         border-collapse: collapse;
         font-size: 0.9em;
+      }
+      th:first-child {
+        width: 28%;
+      }
+      th:last-child {
+        width: 22%;
       }
       th {
         text-align: start;
@@ -91,6 +99,18 @@ export class DeclutteringPlaceholderTool extends LitElement {
         /* Code reads left to right in a right-to-left dashboard too. */
         direction: ltr;
         text-align: left;
+      }
+      /* A list or mapping, as YAML: its indent kept, scrolling on its own past a few lines. */
+      td.code pre.value {
+        margin: 0;
+        max-width: 100%;
+        max-height: 300px;
+        overflow: auto;
+        white-space: pre;
+        word-break: normal;
+        font-family: var(--ha-font-family-code, monospace);
+        -webkit-user-select: text;
+        user-select: text;
       }
       td.gap {
         color: var(--secondary-text-color);
@@ -219,7 +239,7 @@ export class DeclutteringPlaceholderTool extends LitElement {
           <tr class=${result.whole.kind === 'unresolved' ? 'bad' : ''}>
             <td class="code">${localize('placeholder_tool.result', undefined, this.hass)}</td>
             <td class="code ${result.whole.kind === 'unresolved' ? 'bad' : ''}">
-              <span class="value">${this._shown(result.whole.value, result.whole.kind)}</span>
+              ${this._renderValue(result.whole.value, result.whole.kind)}
             </td>
             <td class="from">${localize(`placeholder_tool.kind_${result.whole.kind}`, undefined, this.hass)}</td>
           </tr>
@@ -243,9 +263,11 @@ export class DeclutteringPlaceholderTool extends LitElement {
     return html`<tr class=${bad ? 'bad' : ''}>
       <td class="code">${row.step}</td>
       <td class="code ${bad ? 'bad' : gap ? 'gap' : ''}">
-        <span class="value"
-          >${gap && !bad ? localize('placeholder_tool.nothing', undefined, this.hass) : this._shown(row.value, row.kind)}</span
-        >
+        ${
+          gap && !bad
+            ? html`<span class="value">${localize('placeholder_tool.nothing', undefined, this.hass)}</span>`
+            : this._renderValue(row.value, row.kind)
+        }
       </td>
       <td class="from">${from}</td>
     </tr>`;
@@ -253,9 +275,41 @@ export class DeclutteringPlaceholderTool extends LitElement {
 
   protected _shown(value: unknown, kind: string): string {
     if (kind === 'removed') return localize('placeholder_tool.removed', undefined, this.hass);
-    if (value === undefined) return '';
-    if (typeof value === 'string') return value;
-    return JSON.stringify(value);
+    return stepValueText(value);
+  }
+
+  /* A list or mapping in a block of its own, anything else inline in the cell (#551). */
+  protected _renderValue(value: unknown, kind: string): TemplateResult {
+    const text = this._shown(value, kind);
+    return kind !== 'removed' && isBlockValue(value)
+      ? html`<pre class="value" tabindex="0">${text}</pre>`
+      : html`<span class="value">${text}</span>`;
+  }
+
+  protected firstUpdated(changed: PropertyValues): void {
+    super.firstUpdated(changed);
+    // Once the panel has had its time to open or close, look again: see _settlePanel.
+    this.shadowRoot?.addEventListener('expanded-changed', () => setTimeout(() => this._settlePanel(), 400));
+  }
+
+  protected updated(changed: PropertyValues): void {
+    super.updated(changed);
+    this._settlePanel();
+  }
+
+  /*
+   * Home Assistant's expansion panel holds a pixel height while it opens and lets it go when
+   * the opening transition ends. When that transition never ends - the card hidden or laid
+   * out again part way through - the height stays, the panel stops growing with its content,
+   * and a bigger result is drawn over the report below it (#551). Only this tool's own panel
+   * is touched, and only when it is open and nothing on it is moving.
+   */
+  protected _settlePanel(): void {
+    const panel = this.shadowRoot?.querySelector('ha-expansion-panel') as (HTMLElement & { expanded?: boolean }) | null;
+    const container = panel?.shadowRoot?.querySelector<HTMLElement>('.container');
+    if (!panel?.expanded || !container?.style.height) return;
+    if (typeof container.getAnimations === 'function' && container.getAnimations().length) return;
+    container.style.removeProperty('height');
   }
 
   protected _picked(ev: CustomEvent): void {

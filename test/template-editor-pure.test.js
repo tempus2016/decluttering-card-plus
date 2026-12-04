@@ -13,7 +13,10 @@ const {
   badMessageFor,
   redoingRewrites,
   addsOneNode,
+  stepValueText,
+  isBlockValue,
 } = require('../.test-build/template-editor/pure.js');
+const { toYaml } = require('../.test-build/yaml.js');
 const { collectTemplates, addTemplateToRoot, renameTemplate, replaceCard } = require('../.test-build/templates.js');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -336,3 +339,29 @@ test('the dashboard an import leaves behind can still be checked', () => {
   const saved = wanted.reduce((built, [name, template]) => addTemplateToRoot(built, name, template), { views: [] });
   assert.doesNotThrow(() => checkDashboard(saved));
 });
+
+/* ------------------------------------------------------------------ Try a placeholder values (#551) */
+
+{
+  const nested = { name: 'Den', lights: ['light.a', 'light.b'], climate: { target: 21, mode: 'heat' } };
+  check('a mapping shows as the YAML a dashboard would hold', stepValueText(nested), toYaml(nested));
+  check(
+    'a nested mapping keeps its indent',
+    stepValueText(nested),
+    'name: Den\nlights:\n  - light.a\n  - light.b\nclimate:\n  target: 21\n  mode: heat',
+  );
+  check('a list shows as YAML list lines', stepValueText(['a', 2, true]), '- a\n- 2\n- true');
+  check('an empty mapping and list stay short', [stepValueText({}), stepValueText([])], ['{}', '[]']);
+  check('text is shown as it is', stepValueText('line one\n  [[x]]: "y"'), 'line one\n  [[x]]: "y"');
+  check(
+    'numbers, yes/no and null keep their old look',
+    [stepValueText(5), stepValueText(2.5), stepValueText(true), stepValueText(false), stepValueText(null)],
+    ['5', '2.5', 'true', 'false', 'null'],
+  );
+  check('nothing at all shows as empty', stepValueText(undefined), '');
+  check(
+    'only a list or mapping with something in it is drawn as a block',
+    [nested, ['a'], {}, [], 'a\nb', 5, null, undefined].map(isBlockValue),
+    [true, true, false, false, false, false, false, false],
+  );
+}
