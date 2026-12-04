@@ -599,6 +599,58 @@ export function allWarnings(reports: TraceReport[]): { where: string; warning: s
   return found;
 }
 
+/** One origin's placeholders with no value (#553): where and whose, then each placeholder and why. */
+export interface UnsetGroup {
+  where: string;
+  whose: string;
+  placeholders: { text: string; reason: string }[];
+}
+
+/*
+ * The warnings as the report shows them (#553): the placeholders nothing gives a value to,
+ * which can be many in one long sentence, taken out and grouped by where they come from and
+ * whose they are, each placeholder once with why it has no value; every other warning as
+ * allWarnings has it, in its order. `count` is allWarnings' count, the number of messages.
+ */
+export function groupedWarnings(reports: TraceReport[]): {
+  flat: { where: string; warning: string }[];
+  unset: UnsetGroup[];
+  count: number;
+} {
+  const covered = new Set<string>();
+  const groups = new Map<string, UnsetGroup>();
+  const seen = new Set<string>();
+  const add = (where: string, trace: BuildTrace): void => {
+    for (const entry of trace.unset ?? []) {
+      covered.add(`${where}\n${entry.message}`);
+      const key = `${where}\n${entry.whose}`;
+      let group = groups.get(key);
+      if (!group) {
+        group = { where, whose: entry.whose, placeholders: [] };
+        groups.set(key, group);
+      }
+      for (const placeholder of entry.placeholders) {
+        const one = `${key}\n${placeholder.text}`;
+        if (seen.has(one)) continue;
+        seen.add(one);
+        group.placeholders.push(placeholder);
+      }
+    }
+    for (const item of trace.items ?? []) add(where, item.trace);
+  };
+  for (const report of reports) {
+    for (const section of report.sections) {
+      add(section.label ? `${report.label} › ${section.label}` : report.label, section.trace);
+    }
+  }
+  const all = allWarnings(reports);
+  return {
+    flat: all.filter(({ where, warning }) => !covered.has(`${where}\n${warning}`)),
+    unset: [...groups.values()],
+    count: all.length,
+  };
+}
+
 /*
  * The checks that failed (#389), from this card and every card inside it, each with the build
  * it came from. An `info` check is said in the console and nowhere else (see checks.ts), so it
@@ -725,15 +777,25 @@ export function formatReport(input: ReportInput, hass?: any): string {
       '',
     );
   }
-  const warnings = allWarnings(input.reports);
-  if (warnings.length) {
+  const warnings = groupedWarnings(input.reports);
+  if (warnings.count) {
     const one = oneBuild(input.reports);
     body.push(
       `## ${t('report.warnings')}`,
       '',
-      ...warnings.map(({ where, warning }) => `- ${one ? '' : `${line(where)}: `}${line(warning)}`),
-      '',
+      ...warnings.flat.map(({ where, warning }) => `- ${one ? '' : `${line(where)}: `}${line(warning)}`),
     );
+    // #553: the placeholders with no value as one list, by where they are, after the other warnings.
+    if (warnings.unset.length) {
+      body.push(`- **${line(t('report.unset_title'))}**: ${line(t('report.unset_note'))}`);
+      for (const { where, whose, placeholders } of warnings.unset) {
+        body.push(
+          `  - ${one ? '' : `${line(where)}: `}${line(whose)}`,
+          ...placeholders.map(({ text, reason }) => `    - ${line(text)} — ${line(reason)}`),
+        );
+      }
+    }
+    body.push('');
   }
   // What the card ended up as comes first: it is what somebody looks at to see what went wrong.
   if (input.full !== undefined) {

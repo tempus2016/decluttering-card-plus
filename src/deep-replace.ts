@@ -2751,8 +2751,20 @@ function deepReplaceBody(
   if (unset.length) {
     const which = unset.map((name) => `[[${shown(name)}]]`).join(', ');
     const whose = whoseText(templateName, extras?.itemTemplate);
-    say(localize('warn.unresolved', { whose, which, escape: `${ESCAPE}${shown(unset[0])}` }), 'unset', true);
+    const said = localize('warn.unresolved', { whose, which, escape: `${ESCAPE}${shown(unset[0])}` });
+    say(said, 'unset', true);
     tell(unset);
+    // The same warning taken apart for the report (#553): each placeholder with why it has no value.
+    if (trace && quiet !== true) {
+      (trace.unset ??= []).push({
+        whose,
+        message: restoreInlineBodies(said).replace(CLEAN_NAME, '__this__'),
+        placeholders: unset.map((inside) => ({
+          text: restoreInlineBodies(`[[${shown(inside)}]]`).replace(CLEAN_NAME, '__this__'),
+          reason: unsetReason(withoutOptional(inside).split('|')[0], values),
+        })),
+      });
+    }
   }
 
   // Escapes are unwrapped only once every substitution is done, so `[[!name]]` cannot be
@@ -2782,6 +2794,23 @@ function deepReplaceBody(
   const pruned = listEdits ? applyListEdits(spliced) : spliced;
   if (keepEscapes || (!hasEscape(jsonConfig) && !marked)) return keepEscapes ? pruned : shownAsWritten(pruned);
   return shownAsWritten(unescapeOutsideConsumers(pruned));
+}
+
+/*
+ * Why a placeholder has no value, for the report (#553), from the same values that left it
+ * unset: a dotted name whose mapping is there says which key the mapping has not got, and
+ * anything else is said as not set.
+ */
+function unsetReason(head: string, values: Record<string, unknown>): string {
+  const name = restoreInlineBodies(shown(head)).replace(CLEAN_NAME, '__this__');
+  const parts = name.split('.');
+  for (let at = parts.length - 1; at > 0; at--) {
+    const root = parts.slice(0, at).join('.');
+    if (Object.prototype.hasOwnProperty.call(values, root) && values[root] !== undefined) {
+      return localize('report.unset_no_key', { name: root, key: parts.slice(at).join('.') });
+    }
+  }
+  return localize('report.unset_not_set', { name });
 }
 
 // A quoted body that could not be filled (#498) is left in the card as its author wrote it.

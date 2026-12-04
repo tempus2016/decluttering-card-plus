@@ -44,6 +44,22 @@ export interface BuildTrace {
   values?: Map<string, unknown>;
   /** Each `with:` or `repeat:` that built nothing, and why, for the report's outline (#428). */
   skipped?: SkipTrace[];
+  /**
+   * The placeholders a build left without a value (#553), one entry per warning that said so:
+   * `message` is that warning as it went into `warnings`, so the report can show the entry in
+   * its place, and each placeholder comes with why it has no value.
+   */
+  unset?: UnsetTrace[];
+}
+
+/** One `warn.unresolved` warning, taken apart for the report (#553). */
+export interface UnsetTrace {
+  /** Whose placeholders they are - `item template "x" in template "y"`. */
+  whose: string;
+  /** The warning exactly as it went into the trace's `warnings`. */
+  message: string;
+  /** Each placeholder as written, and why it has no value. */
+  placeholders: { text: string; reason: string }[];
 }
 
 /*
