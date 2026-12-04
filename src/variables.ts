@@ -1140,6 +1140,8 @@ export function takesStructure(step: string, value: unknown): boolean {
   if (stepName(step) === PICK_STEP) return !!value && typeof value === 'object';
   // A mapping becomes a list, or a list a mapping (#429).
   if (isConvertStep(step)) return !!value && typeof value === 'object';
+  // A template used as a step is handed a list or a mapping as it is (#548).
+  if (isFunctionStep(step)) return true;
   // Two lists or two mappings are joined (#454); an unset value takes the other's whole.
   if (stepName(step) === MERGE_STEP) return true;
   // The [r, g, b] list a color_rgb selector gives is a colour to the colour steps (#508).
@@ -2750,7 +2752,10 @@ export function applyTransform(
         }
         continue;
       }
-      const input = firstHand === undefined || (firstHand !== null && typeof firstHand === 'object') ? text : firstHand;
+      // A mapping or a list goes in as itself (#548) - the one a `merge:` just made, else the
+      // value first in the chain - so the function can read `[[value.key]]`, fill a `with:`
+      // or a `repeat:` from it. Text and numbers go in as they always did.
+      const input = carried ?? (firstHand === undefined ? text : firstHand);
       text = called(input);
       if (text !== undefined && isHaMarked(text)) haText = true;
       empty = text === undefined || text === '';
