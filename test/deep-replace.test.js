@@ -3218,6 +3218,78 @@ console.warn = realWarn;
   console.warn = before;
 }
 
+/*
+ * #548: a `with:` over a variable that is itself a placeholder making a mapping - a `merge:`,
+ * a `to_map`, or another fill - lays that mapping over, the way a `repeat:` source is filled
+ * in first (#430). One that fills to text or a list is still not a mapping.
+ */
+{
+  const extras = {
+    itemTemplates: {
+      row: { default: { x: '[[a]]+[[b]]' }, item: '[[a]]-[[b]]' },
+      pair: { item: { a: 'p', b: 'q' } },
+    },
+  };
+  const before = console.warn;
+  const said = [];
+  console.warn = (...args) => said.push(args.join(' '));
+  const run = (variables, content) =>
+    deepReplace(variables, {}, content, 'tpl', undefined, false, undefined, 0, undefined, undefined, false, extras);
+  const base = [{ base: { a: 1 } }, { extra: { b: 2 } }];
+  check(
+    'a with: over a variable that merges two mappings fills from both (#548)',
+    run([...base, { both: '[[base|merge:extra]]' }], { text: '[[row|with:both]]' }),
+    { text: '1-2' },
+  );
+  check(
+    'a with: over a variable that makes a mapping with to_map fills from it',
+    run(
+      [
+        {
+          pairs: [
+            { key: 'a', value: 'x' },
+            { key: 'b', value: 'y' },
+          ],
+        },
+        { both: '[[pairs|to_map:value=value]]' },
+      ],
+      { text: '[[row|with:both]]' },
+    ),
+    { text: 'x-y' },
+  );
+  check(
+    'a with: over a variable that is another fill making a mapping fills from it',
+    run([{ both: '[[pair|with]]' }], { text: '[[row|with:both]]' }),
+    { text: 'p-q' },
+  );
+  check('a written-out mapping still fills as before', run([{ both: { a: 5, b: 6 } }], { text: '[[row|with:both]]' }), {
+    text: '5-6',
+  });
+  check(
+    'a dotted read of a with: over a merged variable gives what the fill makes',
+    run([...base, { both: '[[base|merge:extra]]' }, { r: '[[row|with:both]]' }], {
+      x: '[[r.x]]',
+      a: '[[r.a]]',
+      all: '[[r]]',
+    }),
+    { x: '1+2', a: 1, all: '1-2' },
+  );
+  check(
+    'and says nothing about any of them not being a mapping',
+    said.filter((s) => s.includes('not a mapping')),
+    [],
+  );
+  said.length = 0;
+  run([{ words: 'plain' }, { txt: '[[words]]' }], { text: '[[row|with:txt]]' });
+  run([{ items: [1, 2] }, { lst: '[[items]]' }], { text: '[[row|with:lst]]' });
+  check(
+    'a variable whose placeholder fills to text or a list is still not a mapping',
+    said.filter((s) => s.includes('not a mapping')).length,
+    2,
+  );
+  console.warn = before;
+}
+
 // An `if:` reading a variable whose own placeholder was never filled reads it as not set (#429).
 {
   const x = {

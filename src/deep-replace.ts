@@ -1442,7 +1442,12 @@ function exposeFillValues(
     if (!fill || !Object.prototype.hasOwnProperty.call(itemTemplates, fill[1])) continue;
     const arg = fill[2].includes('[[') ? settleText(fill[2]) : fill[2];
     if (typeof arg !== 'string' || arg.includes('[[')) continue;
-    const overlay = fillOverlay(arg, values, (_name, value) => settleText(value));
+    const overlay = fillOverlay(
+      arg,
+      values,
+      (_name, value) => settleText(value),
+      (name) => settleText(values[name]),
+    );
     if (!overlay) continue;
     const value = build([...overlay, ...variableArray], itemTemplates[fill[1]], key);
     // Nothing in the fill sets it: left alone, so it reads as unset like any other name.
@@ -1698,6 +1703,8 @@ function fillOverlay(
   values: Record<string, any>,
   // An entry's own value worked out from the variables out here.
   fromOutside: (name: string, value: string) => unknown,
+  // A whole variable filled in, for one written as a placeholder that makes a mapping (#548).
+  settleWhole: (name: string) => unknown,
 ): VariablesConfig[] | undefined {
   if (!arg) return [];
   if (arg.includes('=')) {
@@ -1709,7 +1716,12 @@ function fillOverlay(
     }
     return pairs;
   }
-  const mapping = values[arg];
+  /*
+   * A variable written as a placeholder - `'[[a|merge:b]]'`, `'[[x|to_map]]'`, another fill - is
+   * a mapping only once it is filled in, the way a `repeat:` source is (#430).
+   */
+  const written = values[arg];
+  const mapping = typeof written === 'string' && PLACEHOLDER.test(written) ? settleWhole(arg) : written;
   if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) return undefined;
   /*
    * An entry that names itself - `ent_exists: '[[ent_exists]]'` - can only mean the value
@@ -2059,24 +2071,29 @@ function deepReplaceBody(
   };
   // What a `with:` lays over the variables: `a=1,b=2` pairs read as text, or a mapping variable.
   const overlayOf = (arg: string): VariablesConfig[] | undefined =>
-    fillOverlay(arg, values, (name, value) => {
-      const below = deeper(name, value);
-      if (!below) return value;
-      return deepReplace(
-        variableArray,
-        {},
-        value,
-        templateName,
-        hass,
-        true,
-        undefined,
-        depth,
-        undefined,
-        shield,
-        true,
-        below,
-      );
-    });
+    fillOverlay(
+      arg,
+      values,
+      (name, value) => {
+        const below = deeper(name, value);
+        if (!below) return value;
+        return deepReplace(
+          variableArray,
+          {},
+          value,
+          templateName,
+          hass,
+          true,
+          undefined,
+          depth,
+          undefined,
+          shield,
+          true,
+          below,
+        );
+      },
+      settle,
+    );
   /*
    * Whether a copy's own conditions hold (#429): `if:enabled` after a `repeat:` or `with:` reads
    * the copy's values - its entry's fields, the item template's defaults, then the card's - each
