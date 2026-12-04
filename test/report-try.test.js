@@ -185,6 +185,30 @@ check(
   '8642',
 );
 
+{
+  // A mapping with nothing secret in it comes back as itself, so the box can lay it out as YAML (#551).
+  const room = { name: 'Den', lights: ['light.a', 'light.b'] };
+  const scope = tryScopes([
+    { label: '"room"', chain: [], ms: 1, sections: [section(undefined, [{ room }, { pin_code: '8642' }], {})] },
+  ])[0];
+  check('a mapping without secrets comes back as a mapping', tryInReport(scope, '[[room]]', reports, true).whole, {
+    value: room,
+    kind: 'mapping',
+  });
+  const locked = tryInReport(scope, '[[room|merge:pin_code]]', reports, true).whole.value;
+  check('a mapping that reads a secret is still hidden', locked, '<redacted>');
+  const holding = { name: 'Den', code: '8642' };
+  const holdingScope = tryScopes([
+    { label: '"room"', chain: [], ms: 1, sections: [section(undefined, [{ room: holding }], {})] },
+  ])[0];
+  const shown = tryInReport(holdingScope, '[[room]]', reports, true).whole.value;
+  check(
+    'a known secret inside a mapping is still taken out',
+    [typeof shown, shown.includes('8642')],
+    ['string', false],
+  );
+}
+
 check(
   'the build kept for the box is not written into the report',
   formatReport({ context: { version: '0' }, reports }).includes('evaluate'),

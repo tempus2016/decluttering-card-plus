@@ -2,6 +2,7 @@ import { getThingType } from '../build';
 import { isFunctionTemplate } from '../functions';
 import { setOrDelete } from '../shared';
 import { sameConfig } from '../undo';
+import { toYaml } from '../yaml';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -246,4 +247,22 @@ export function redoingRewrites(
   wrapped.dcpSave = original;
   wrapped.dcpBase = opened;
   return wrapped;
+}
+
+/** A list or mapping with something in it: drawn as a block of YAML rather than inline text. */
+export function isBlockValue(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length > 0;
+  return typeof value === 'object' && value !== null && Object.keys(value).length > 0;
+}
+
+/*
+ * What Try a placeholder shows for one step's value (#551). A list or mapping is laid out as
+ * the YAML a dashboard would hold - one long line of JSON was hard to read - and text is
+ * shown as it is; numbers, yes/no and null keep the look they always had.
+ */
+export function stepValueText(value: unknown): string {
+  if (value === undefined) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'object' && value !== null) return toYaml(value);
+  return JSON.stringify(value) ?? String(value);
 }
