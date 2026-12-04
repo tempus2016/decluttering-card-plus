@@ -9,9 +9,9 @@
 import { BuildTrace, ExpansionResult, TraceReport, TraceSection, asText, headline } from './trace';
 import {
   ItemTables,
-  allWarnings,
   checkWhere,
   failedChecks,
+  groupedWarnings,
   oneBuild,
   passedChecks,
   passedText,
@@ -291,22 +291,50 @@ export function reportTree(input: TreeInput, hass?: any): ReportNode[] {
       ],
     });
   }
-  const warnings = allWarnings(input.reports);
-  if (warnings.length) {
+  const warnings = groupedWarnings(input.reports);
+  if (warnings.count) {
     const one = oneBuild(input.reports);
+    const children: ReportNode[] = warnings.flat.map(({ where, warning }, i) => ({
+      id: `warnings-${i}`,
+      kind: 'leaf' as const,
+      title: keep(warning),
+      ...(one ? {} : { meta: keep(where) }),
+      warn: true,
+    }));
+    // #553: the placeholders with no value as one group, by where they are, after the other warnings.
+    if (warnings.unset.length) {
+      children.push({
+        id: 'warnings-unset',
+        kind: 'group',
+        title: t('report.unset_title'),
+        meta: String(warnings.unset.reduce((sum, group) => sum + group.placeholders.length, 0)),
+        open: true,
+        children: [
+          { id: 'warnings-unset-note', kind: 'leaf', title: t('report.unset_note') },
+          ...warnings.unset.map(({ where, whose, placeholders }, i) => ({
+            id: `warnings-unset-${i}`,
+            kind: 'group' as const,
+            title: keep(whose),
+            ...(one ? {} : { meta: keep(where) }),
+            open: true,
+            children: placeholders.map(({ text, reason }, j) => ({
+              id: `warnings-unset-${i}-${j}`,
+              kind: 'leaf' as const,
+              title: keep(text),
+              meta: keep(reason),
+              warn: true,
+            })),
+          })),
+        ],
+      });
+    }
     nodes.push({
       id: 'warnings',
       kind: 'group',
       title: headingTitle(t('report.warnings')),
-      meta: String(warnings.length),
+      meta: String(warnings.count),
       open: true,
-      children: warnings.map(({ where, warning }, i) => ({
-        id: `warnings-${i}`,
-        kind: 'leaf' as const,
-        title: keep(warning),
-        ...(one ? {} : { meta: keep(where) }),
-        warn: true,
-      })),
+      children,
     });
   }
   const label = input.reports[0]?.label ?? '';
