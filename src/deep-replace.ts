@@ -693,7 +693,11 @@ function substitutePass(
           return refuse(
             match,
             written,
-            localize('warn.function_nothing', { name: stepName(steps[upTo - 1]), value: brief(given) }),
+            // A mapping or a list goes in whole (#548), so it is named by its JSON.
+            localize('warn.function_nothing', {
+              name: stepName(steps[upTo - 1]),
+              value: brief(given !== null && typeof given === 'object' ? JSON.stringify(given) : given),
+            }),
             'function',
           );
         }

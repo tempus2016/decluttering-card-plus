@@ -164,6 +164,97 @@ warnings.length = 0;
 check('a mapping result is refused', build({ a: '[[n|mapping]]' }, [{ n: 'x' }]), { a: '[[n|mapping]]' });
 check('saying so', said('gave a mapping or a list'), true);
 
+/*
+ * A mapping or a list goes in as itself (#548), so the function can read [[value.key]], fill a
+ * with: or a repeat: from it, or join it - the way an item template filled with with: can.
+ */
+{
+  const more = {
+    ...templates,
+    table: { function: '[[value.a]]-[[value.b]]' },
+    cell: { item: '[[a]]/[[b]]' },
+    filled: { function: '[[cell|with:value]]' },
+    repeated: { function: 'x[[cell|repeat:value]]' },
+    nothing: { function: '[[value.c]]' },
+    joined: { function: '[[value|join:+]]' },
+    whole: { function: 'x[[value]]' },
+  };
+  const run = (content, variables) => build(content, variables, { itemTemplates: more });
+  const m = [{ m: { a: 1, b: 2 } }];
+  const xy = [{ x: { a: 1 } }, { y: { b: 2 } }];
+  check('a mapping goes into a function as a mapping (#548)', run({ t: '[[m|table]]' }, m), { t: '1-2' });
+  check('inside text too', run({ t: 'is [[m|table]]' }, m), { t: 'is 1-2' });
+  check('a function can fill a with: from it', run({ t: '[[m|filled]]' }, m), { t: '1/2' });
+  check(
+    'and a repeat: over a list of mappings',
+    run({ t: '[[rows|repeated]]' }, [
+      {
+        rows: [
+          { a: 1, b: 2 },
+          { a: 3, b: 4 },
+        ],
+      },
+    ]),
+    { t: 'x["1/2","3/4"]' },
+  );
+  check('a merge: before the function hands it the merged mapping', run({ t: '[[x|merge:y|table]]' }, xy), {
+    t: '1-2',
+  });
+  check(
+    'a variable that is a merge: is filled in before the function gets it',
+    run({ t: '[[both|table]]' }, [...xy, { both: '[[x|merge:y]]' }]),
+    { t: '1-2' },
+  );
+  check(
+    'and one that is a to_map',
+    run({ t: '[[both|table]]' }, [
+      {
+        pairs: [
+          { key: 'a', value: 'p' },
+          { key: 'b', value: 'q' },
+        ],
+      },
+      { both: '[[pairs|to_map:value=value]]' },
+    ]),
+    { t: 'p-q' },
+  );
+  warnings.length = 0;
+  run({ t: '[[m|nothing]]' }, m);
+  check('one that gives nothing names the mapping by its JSON', said('nothing gave nothing for "{"a":1,"b":2}"'), true);
+  const tables = {
+    itemTemplates: {
+      table_row: { item: '<tr><th>[[key]]</th><td>[[value]]</td></tr>' },
+      html_table: {
+        let: { entries: '[[value|to_list]]', rows: '[[table_row|repeat:entries]]' },
+        function: '<table>[[rows|join:]]</table>',
+      },
+    },
+  };
+  check(
+    'a function that turns any mapping into an HTML table, on a merged variable',
+    build(
+      { t: '[[both|html_table]]' },
+      [{ lamp: { name: 'Desk', room: 'Study' } }, { extra: { power: '40 W' } }, { both: '[[lamp|merge:extra]]' }],
+      tables,
+    ),
+    {
+      t: '<table><tr><th>name</th><td>Desk</td></tr><tr><th>room</th><td>Study</td></tr><tr><th>power</th><td>40 W</td></tr></table>',
+    },
+  );
+  check('a list goes in as a list', run({ t: '[[l|joined]]' }, [{ l: ['a', 'b', 'c'] }]), { t: 'a+b+c' });
+  check('after split each item still goes in on its own', run({ t: '[[l|split|shout|join:+]]' }, [{ l: 'a,b' }]), {
+    t: 'A!+B!',
+  });
+  check('a number still goes in as a number', run({ t: '[[n|double]]' }, [{ n: 4 }]), { t: 8 });
+  check('a mapping written into text is still its JSON', run({ t: '[[m|whole]]' }, m), { t: 'x{"a":1,"b":2}' });
+  warnings.length = 0;
+  check('a mapping result is still refused', run({ t: '[[m|mapping]]' }, m), { t: '[[m|mapping]]' });
+  check('saying so', said('gave a mapping or a list'), true);
+  check('the same mapping twice is asked once and answered the same', run({ t: '[[m|table]] [[m|table]]' }, m), {
+    t: '1-2 1-2',
+  });
+}
+
 // Built-in steps always win.
 warnings.length = 0;
 const shadowed = functionTemplatesOf({ lower: { function: 'x' }, mine: { function: 'y' } });
