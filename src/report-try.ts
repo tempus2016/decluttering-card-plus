@@ -66,6 +66,19 @@ function asksForSecret(expression: string): boolean {
   return names.some((name) => name.split('.').some((part) => SECRET_NAME.test(part.trim())));
 }
 
+// The known secrets of a report, worked out once: they only change with a rebuild, which hands over new reports (#555).
+const SECRETS = new WeakMap<TraceReport[], string[]>();
+
+/** The report's known secrets, as secretValues gives them, kept for as long as the report is. */
+export function reportSecrets(reports: TraceReport[]): string[] {
+  let secrets = SECRETS.get(reports);
+  if (!secrets) {
+    secrets = secretValues(reports);
+    SECRETS.set(reports, secrets);
+  }
+  return secrets;
+}
+
 /*
  * What the box shows for one placeholder in one scope, redacted as the report is: a secret
  * named in it hides every value outright - a step that only changes its case would still say
@@ -84,7 +97,7 @@ export function tryInReport(
   );
   if (!redacting) return result;
   const secret = asksForSecret(expression);
-  const secrets = secret ? [] : secretValues(reports);
+  const secrets = secret ? [] : reportSecrets(reports);
   const hide = (value: unknown): unknown => {
     if (value === undefined) return value;
     if (secret) return '<redacted>';
@@ -100,5 +113,34 @@ export function tryInReport(
     steps: result.steps.map((step) => ({ ...step, value: hide(step.value) })),
     whole: { ...result.whole, value: hide(result.whole.value) },
     inText: result.inText === undefined ? undefined : (hide(result.inText) as string),
+  };
+}
+
+/*
+ * tryInReport, remembering its last answer (#555). The box draws on every state change in the
+ * house, and building the placeholder again each time kept a big card's page busy. The answer
+ * is kept until the scope, the expression, the report (a rebuild), `redact:` or `opened` - a
+ * count the box moves on each time it is opened, so opening reads the states afresh - changes.
+ * One that could not be built at all gives undefined, and that is remembered too.
+ */
+export function tryMemo(): (
+  scope: TryScope,
+  expression: string,
+  reports: TraceReport[],
+  redacting: boolean,
+  opened: number,
+) => PlaygroundResult | undefined {
+  let last: { keys: unknown[]; result: PlaygroundResult | undefined } | undefined;
+  return (scope, expression, reports, redacting, opened) => {
+    const keys = [scope, expression, reports, redacting, opened];
+    if (last && last.keys.every((key, index) => key === keys[index])) return last.result;
+    let result: PlaygroundResult | undefined;
+    try {
+      result = tryInReport(scope, expression, reports, redacting);
+    } catch {
+      result = undefined;
+    }
+    last = { keys, result };
+    return result;
   };
 }

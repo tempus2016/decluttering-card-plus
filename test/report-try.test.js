@@ -214,3 +214,56 @@ check(
   formatReport({ context: { version: '0' }, reports }).includes('evaluate'),
   false,
 );
+
+/* ------------------------------------------------ remembered results (#555) */
+
+{
+  // A state change re-renders the box: the same question against the same report is not built again.
+  const { tryMemo, reportSecrets } = require('../.test-build/report-try.js');
+  let calls = 0;
+  const counted = (scope) => ({
+    ...scope,
+    evaluate: (...args) => {
+      calls += 1;
+      return scope.evaluate(...args);
+    },
+  });
+  // One build runs evaluate once per step, so count builds in what one build takes.
+  const per = (scope, expression) => {
+    const before = calls;
+    tryMemo()(scope, expression, reports, true, 0);
+    const took = calls - before;
+    calls = before;
+    return took;
+  };
+  const memo = tryMemo();
+  const scope = counted(tryScopes(reports)[0]);
+  const pin = per(scope, '[[pin_code|upper]]');
+  const cam = per(scope, '[[cam]]');
+  check('a build asks evaluate at least once', pin > 0 && cam > 0, true);
+  const first = memo(scope, '[[pin_code|upper]]', reports, true, 0);
+  memo(scope, '[[pin_code|upper]]', reports, true, 0);
+  memo(scope, '[[pin_code|upper]]', reports, true, 0);
+  check('the same scope, expression and report build once', calls, pin);
+  check(
+    'and redact as before',
+    first.whole.value,
+    tryInReport(scopes[0], '[[pin_code|upper]]', reports, true).whole.value,
+  );
+  memo(scope, '[[cam]]', reports, true, 0);
+  check('another expression builds again', calls, pin + cam);
+  const rebuilt = [...reports];
+  memo(scope, '[[cam]]', rebuilt, true, 0);
+  check('a new report builds again', calls, pin + 2 * cam);
+  memo(scope, '[[cam]]', rebuilt, false, 0);
+  check('redact: false builds again', calls, pin + 3 * cam);
+  memo(scope, '[[cam]]', rebuilt, false, 1);
+  check('opening the box again builds again', calls, pin + 4 * cam);
+  const other = counted(tryScopes(reports)[2]);
+  memo(other, '[[cam]]', rebuilt, false, 1);
+  check('another scope builds again', calls, pin + 4 * cam + per(other, '[[cam]]'));
+
+  check('the known secrets are worked out once per report', reportSecrets(reports) === reportSecrets(reports), true);
+  check('and again for a new one', reportSecrets(reports) === reportSecrets(rebuilt), false);
+  check('the known secrets are the same', reportSecrets(rebuilt), reportSecrets(reports));
+}

@@ -3,7 +3,7 @@ import { property, state } from 'lit/decorators.js';
 import { FormSchemaEntry } from './types';
 import { PlaygroundResult } from './playground';
 import { DeclutteringPlaceholderTool } from './template-editor/placeholder-tool';
-import { TryScope, tryInReport, tryScopes } from './report-try';
+import { TryScope, tryMemo, tryScopes } from './report-try';
 import { TraceReport } from './trace';
 import { localize } from './localize';
 
@@ -20,6 +20,14 @@ export class DeclutteringReportTry extends DeclutteringPlaceholderTool {
   @property({ attribute: false }) public unredacted = false;
 
   @state() private _scope = 0;
+  /*
+   * Whether the panel is open, and how many times it has been (#555). Closed, nothing is built:
+   * the card draws on every state change in the house. Each opening builds afresh, so what
+   * reads a state shows it as it is now; while open, a state change alone builds nothing.
+   */
+  @state() private _open = false;
+  private _opened = 0;
+  private readonly _memo = tryMemo();
 
   private _scopesFor?: { reports: TraceReport[]; scopes: TryScope[] };
 
@@ -65,7 +73,7 @@ export class DeclutteringReportTry extends DeclutteringPlaceholderTool {
       },
     ];
     return html`
-      <ha-expansion-panel outlined>
+      <ha-expansion-panel outlined .expanded=${this._open} @expanded-changed=${this._expandedChanged}>
         <span slot="header">${t('placeholder_tool.header')}</span>
         <div style="padding: 12px 4px 4px">
           <p class="hint">${t('report_try.hint')}</p>
@@ -76,7 +84,7 @@ export class DeclutteringReportTry extends DeclutteringPlaceholderTool {
             .computeLabel=${(s: FormSchemaEntry): string => s.label ?? s.name}
             @value-changed=${this._picked}
           ></ha-form>
-          ${this._renderChips(value)} ${value ? this._renderResult(value) : nothing}
+          ${this._renderChips(value)} ${value && this._open ? this._renderResult(value) : nothing}
         </div>
       </ha-expansion-panel>
     `;
@@ -85,11 +93,15 @@ export class DeclutteringReportTry extends DeclutteringPlaceholderTool {
   protected _result(expression: string): PlaygroundResult | undefined {
     const scope = this._current;
     if (!scope) return undefined;
-    try {
-      return tryInReport(scope, expression, this.reports, !this.unredacted);
-    } catch {
-      return undefined;
-    }
+    return this._memo(scope, expression, this.reports, !this.unredacted, this._opened);
+  }
+
+  private _expandedChanged(ev: CustomEvent<{ expanded?: boolean }>): void {
+    // Only this box's own panel: an event from something inside it bubbles up here too.
+    if (ev.target !== ev.currentTarget) return;
+    const open = ev.detail?.expanded === true;
+    if (open && !this._open) this._opened += 1;
+    this._open = open;
   }
 
   protected _picked(ev: CustomEvent): void {
