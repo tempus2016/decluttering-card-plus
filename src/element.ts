@@ -1,5 +1,6 @@
 import { LitElement, html, TemplateResult, css, CSSResult, PropertyValues } from 'lit';
 import { property, state } from 'lit/decorators.js';
+import { guard } from 'lit/directives/guard.js';
 import { HomeAssistant, createThing, LovelaceCard } from 'custom-card-helpers';
 import {
   DeclutteringCardConfig,
@@ -1585,6 +1586,29 @@ export abstract class DeclutteringElement extends LitElement {
     this._reportFolded = !this._reportFolded;
   }
 
+  /*
+   * What the report's body is drawn from, hass aside (#555). Home Assistant hands over a new
+   * hass on every state change in the house; nothing in the body reads a state, so the tree,
+   * the outline and the formatted view are written out again only when one of these moves.
+   */
+  // Counts the language chunks that arrived, so the report body is written again in one that came late.
+  private _languagesLoaded = 0;
+
+  private _reportBodyKeys(text: string): unknown[] {
+    const hass = this._hass as unknown as { locale?: { language?: string }; language?: string } | undefined;
+    return [
+      text,
+      this._reportCache,
+      this._reportView,
+      this._reportQuery,
+      this._reportUnredacted,
+      hass?.locale?.language ?? hass?.language,
+      this._languagesLoaded,
+      // The formatted view shows its source until Home Assistant's Markdown element is defined.
+      typeof customElements !== 'undefined' && !!customElements.get('ha-markdown'),
+    ];
+  }
+
   private _renderReport(): TemplateResult | string {
     if (!this._reportShown) return '';
     // Folded, the report is not written out: nothing below reads _reportText until it opens.
@@ -1651,13 +1675,13 @@ export abstract class DeclutteringElement extends LitElement {
                         : ''
                   }
                 </p>
-                ${
+                ${guard(this._reportBodyKeys(text), () =>
                   this._reportView === 'tree'
                     ? this._renderTree()
                     : this._reportView === 'markdown'
                       ? html`<pre tabindex="0">${text}</pre>`
-                      : this._renderFormatted(text)
-                }
+                      : this._renderFormatted(text),
+                )}
               </details>`
             : ''
         }
@@ -2443,7 +2467,10 @@ export abstract class DeclutteringElement extends LitElement {
   public connectedCallback(): void {
     super.connectedCallback();
     this._chipPlace = undefined;
-    this._stopLanguageListener ??= onLanguageLoaded(() => this.requestUpdate());
+    this._stopLanguageListener ??= onLanguageLoaded(() => {
+      this._languagesLoaded += 1;
+      this.requestUpdate();
+    });
     // A card inside that rebuilt - a custom card that loaded late - may have refused its config (#463).
     this.addEventListener('card-updated', this._onCardUpdated);
     // Home Assistant moves cards between views rather than rebuilding them, so a card
