@@ -950,6 +950,40 @@ export function toMap(source: unknown, arg?: string): Record<string, unknown> | 
 }
 
 /*
+ * `log` (#557) writes the value as it stands at that point in the chain to the console and
+ * hands it on untouched, so `[[x|log]]` builds exactly what `[[x]]` does. It only writes while
+ * the build is traced (see withLogContext). Everything that reads a chain's shape - its first
+ * step, its last, whether it ends in a number - reads it as though the `log` steps were not there.
+ */
+export const LOG_STEP = 'log';
+
+/** Whether a step is a `log`, bare or with its label and level. */
+export function isLogStep(step: string | undefined): boolean {
+  return step === LOG_STEP || (!!step && step.startsWith(`${LOG_STEP}:`));
+}
+
+/** The chain with its `log` steps taken out: the chain whose shape decides what a build makes. */
+export function withoutLogSteps<T extends string | undefined>(chain: T): T {
+  if (!chain || !chain.includes(LOG_STEP)) return chain;
+  return chain
+    .split('|')
+    .filter((step) => !isLogStep(step))
+    .join('|') as T;
+}
+
+/** The first step of a chain that is not a `log`, or the empty string when there is none. */
+export function firstStep(chain: string | undefined): string {
+  if (!chain) return '';
+  for (const step of chain.split('|')) if (!isLogStep(step)) return step;
+  return '';
+}
+
+/** Whether a chain is nothing but `log` steps, so the value goes in as it would with no chain at all. */
+export function onlyLogSteps(chain: string | undefined): boolean {
+  return !!chain && chain.split('|').every(isLogStep);
+}
+
+/*
  * `merge:other` (#454) joins another variable onto this one: two lists one after the other, or two
  * mappings key by key, the other's value winning where both have a key. Only the top level is
  * merged - a key both hold as a mapping takes the other's whole. Anything else is no merge: an
@@ -1024,6 +1058,7 @@ function isYesNoStep(step: string): boolean {
 
 /** Whether a chain ends in a yes or a no, so a whole value should become a real true or false. */
 export function yieldsBoolean(chain: string | undefined): boolean {
+  chain = withoutLogSteps(chain);
   if (!chain) return false;
   const last = chain.split('|').pop() as string;
   // A function's true or false goes in bare too (#307); its other answers are text.
@@ -1131,6 +1166,8 @@ function itemText(item: unknown): string {
 
 /** Whether a chain starting with this step takes a mapping or a list whole, rather than as text. */
 export function takesStructure(step: string, value: unknown): boolean {
+  // A `log` (#557) takes nothing itself: callers hand the first step that is not one (firstStep).
+  if (isLogStep(step)) return false;
   if (writesWhole(step) || step === RAW_STEP || step === BOOL_STEP || step === NOT_STEP) return true;
   // A list or a mapping is read whole, so `is:` can say it is no text rather than match its JSON.
   if (stepName(step) === IS_STEP) return !!value && typeof value === 'object';
@@ -1556,6 +1593,7 @@ export function stepName(step: string): string {
  * after it only stands in when there was nothing, and the text it gives is checked anyway.
  */
 export function yieldsNumber(chain: string | undefined): boolean {
+  chain = withoutLogSteps(chain);
   if (!chain) return false;
   const doing = chain.split('|').filter((step) => !isFallback(step) && !isCondition(step));
   const last = doing[doing.length - 1];
@@ -1568,6 +1606,7 @@ export function yieldsNumber(chain: string | undefined): boolean {
  * so a whole value it shapes goes in as a real list rather than its text.
  */
 export function yieldsList(chain: string | undefined): boolean {
+  chain = withoutLogSteps(chain);
   if (!chain) return false;
   let list = false;
   for (const step of chain.split('|')) {
@@ -1597,6 +1636,7 @@ export function yieldsList(chain: string | undefined): boolean {
  * as a real mapping.
  */
 export function yieldsMapping(chain: string | undefined): boolean {
+  chain = withoutLogSteps(chain);
   if (!chain) return false;
   const doing = chain.split('|').filter((step) => !isFallback(step) && !isCondition(step));
   const last = doing[doing.length - 1];
@@ -1634,6 +1674,7 @@ const TRANSFORM_NAMES = [
   REGISTRY_STEP,
   ...CONVERT_STEPS,
   ...EXTRA_BARE_STEPS,
+  LOG_STEP,
 ].join('|');
 
 /*
@@ -2025,7 +2066,7 @@ export function gateOpen(chain: string, read: (name: string) => unknown): boolea
  */
 export function splitCopyConditions(chain: string): { gate: string; rest: string } {
   const steps = chain.split('|');
-  const at = steps.findIndex((step) => !isCondition(step));
+  const at = steps.findIndex((step) => !isCondition(step) && !isLogStep(step));
   if (at === -1 || !STRUCTURE_PARAM_STEPS.includes(stepName(steps[at]))) {
     return { gate: steps.filter(isCondition).join('|'), rest: withoutConditions(chain) };
   }
@@ -2201,6 +2242,7 @@ const PARAM_PREFIXES = [
   PICK_STEP,
   ...CONVERT_STEPS,
   MERGE_STEP,
+  LOG_STEP,
   ...EXTRA_PARAM_STEPS,
 ];
 
@@ -2262,6 +2304,7 @@ export const KNOWN_STEPS: string[] = [
     REGISTRY_STEP,
     ...CONVERT_STEPS,
     ...EXTRA_BARE_STEPS,
+    LOG_STEP,
     ...Object.keys(RESOLVERS),
   ]),
 ];
@@ -2276,6 +2319,7 @@ export const KNOWN_PARAM_STEPS: string[] = [
   PICK_STEP,
   ...CONVERT_STEPS,
   MERGE_STEP,
+  LOG_STEP,
   ...STRUCTURE_PARAM_STEPS,
   ...EXTRA_PARAM_STEPS,
   ATTRIBUTE_PREFIX.slice(0, -1),
@@ -2354,6 +2398,82 @@ export function withFunctionHost<T>(host: FunctionHost | undefined, run: () => T
   }
 }
 
+/*
+ * Whether a `log` step writes anything (#557), and under which card's name. A traced build sets
+ * it for as long as it runs, the way a build sets its function host; a nested build with no
+ * trace of its own keeps the one around it, so a function template's body logs for the card
+ * that called it. A quiet build with no card name - the editor's checks - sets it off for its own length.
+ */
+export interface LogContext {
+  /** The card's name in the console, as traceLabel gives it. */
+  card: string;
+}
+
+let logContext: LogContext | undefined;
+
+/** Where the build in hand logs to, or undefined when its `log` steps say nothing. */
+export function activeLogContext(): LogContext | undefined {
+  return logContext;
+}
+
+/** Runs a build with `log` steps writing under this card's name (or not at all), putting back what was there before. */
+export function withLogContext<T>(context: LogContext | undefined, run: () => T): T {
+  if (context === logContext) return run();
+  const before = logContext;
+  logContext = context;
+  try {
+    return run();
+  } finally {
+    logContext = before;
+  }
+}
+
+const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const;
+type LogLevel = (typeof LOG_LEVELS)[number];
+
+/*
+ * `log:label,level`. The label may be quoted, commas and all (`log:"a, b",warn`); unquoted it runs
+ * to the first comma. A level that is not one of the four, or none, is info - and a single
+ * argument is always the label, so `log:error` is a line labelled error.
+ */
+function logArgs(step: string): { label?: string; level: LogLevel } {
+  const arg = step.length > LOG_STEP.length ? step.slice(LOG_STEP.length + 1) : '';
+  if (!arg) return { level: 'info' };
+  const quoted = new RegExp(`^(${QUOTED_ARG})(?:,([\\s\\S]*))?$`).exec(arg);
+  const comma = arg.indexOf(',');
+  const label = quoted ? argText(quoted[1]) : comma === -1 ? arg : arg.slice(0, comma);
+  const rest = quoted ? quoted[2] : comma === -1 ? undefined : arg.slice(comma + 1);
+  const wanted = rest?.trim().toLowerCase() as LogLevel | undefined;
+  return { ...(label ? { label } : {}), level: wanted && LOG_LEVELS.includes(wanted) ? wanted : 'info' };
+}
+
+// The local time to the millisecond, HH:MM:SS.mmm, so lines from one build can be told from the next.
+function logClock(): string {
+  const now = new Date();
+  const two = (n: number): string => String(n).padStart(2, '0');
+  return `${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}.${String(now.getMilliseconds()).padStart(3, '0')}`;
+}
+
+/** One `log` step's line: the value handed to the console as it is, so a mapping or a list can be opened up. */
+function writeLog(step: string, value: unknown, hass?: any): void {
+  const context = logContext;
+  if (!context) return;
+  const { label, level } = logArgs(step);
+  const prefix = localize(
+    label === undefined ? 'log.prefix' : 'log.prefix_label',
+    { time: logClock(), card: context.card, label: label ?? '' },
+    hass,
+  );
+  const shown =
+    value === undefined || value === null || value === ''
+      ? localize('log.no_value', undefined, hass)
+      : typeof value === 'string'
+        ? stripHaMarks(value)
+        : value;
+  // The prefix goes through %s, so a label with a % in it is never read as a format of its own.
+  console[level]('%s', prefix, shown);
+}
+
 /** Whether a step is a template used as a step, in the build in hand (#307). Built-in steps always win. */
 export function isFunctionStep(step: string): boolean {
   return !!functionHost && !isBuiltinStep(step) && functionHost.has(stepName(step));
@@ -2379,6 +2499,9 @@ export function applyTransform(
   fromHa = false,
 ): string | undefined {
   const steps = transform ? transform.split('|') : [];
+  // The first step that is not a `log` (#557): a `log` in front reads the value and changes nothing.
+  const lead = steps.findIndex((step) => !isLogStep(step));
+  const head = lead === -1 ? undefined : steps[lead];
   /*
    * Whether what comes out is Home Assistant's words. Marked on the way in, a name is still
    * marked after most steps - but a `replace:` or a `join:` can take a marker off, or put two
@@ -2390,20 +2513,22 @@ export function applyTransform(
 
   // `json`, `yaml` and `raw` want the value as it was rather than as text, so they are read
   // off the front before anything turns a mapping into "[object Object]".
-  const takesJson = writesWhole(steps[0]) || steps[0] === RAW_STEP;
+  const takesJson = writesWhole(head) || head === RAW_STEP;
   // A mapping or a list that reaches a text step anyway is its JSON, never "[object Object]".
   // A null is empty text, as it is inside text, unless `json` or `yaml` asked for it as it was.
   let text: string | undefined =
     value === undefined
       ? undefined
-      : value === null && !writesWhole(steps[0])
+      : value === null && !writesWhole(head)
         ? ''
-        : steps[0] === YAML_STEP
+        : head === YAML_STEP
           ? toYaml(value)
-          : (takesJson && steps[0] !== RAW_STEP) || (!!value && typeof value === 'object')
+          : (takesJson && head !== RAW_STEP) || (!!value && typeof value === 'object')
             ? JSON.stringify(value)
             : String(value);
-  if (steps[0] === RAW_STEP && text !== undefined) text = escapeAll(text);
+  if (head === RAW_STEP && text !== undefined) text = escapeAll(text);
+  // What the value was as text before any step, so a `log` that finds it untouched shows the value itself.
+  const startText = text;
 
   /*
    * Whether there is anything to show, which is not the same as whether there is a value.
@@ -2460,7 +2585,26 @@ export function applyTransform(
    * whichever entity it ends up with.
    */
   let keptOwn = false;
-  for (const [index, name] of steps.slice(takesJson ? 1 : 0).entries()) {
+  // Counts only the steps that do something: a `log` is never first in the chain to the step after it.
+  let index = -1;
+  for (const [at, name] of steps.entries()) {
+    if (isLogStep(name)) {
+      // Only while the build is traced (#557); otherwise it costs this test and nothing more.
+      if (logContext) {
+        const now =
+          at < lead || lead === -1
+            ? value
+            : empty
+              ? undefined
+              : (list ??
+                merged ??
+                (text === startText && !takesJson && !!value && typeof value === 'object' ? value : text));
+        writeLog(name, now, hass);
+      }
+      continue;
+    }
+    if (takesJson && at === lead) continue;
+    index += 1;
     // First in the chain, a step reads the value itself rather than the text of it.
     const firstHand = index === 0 && !takesJson ? value : undefined;
     const carried = merged;
@@ -2863,7 +3007,7 @@ export function resolveFallback(
   if (isOptional(inside) && isEmptyMapping(value)) {
     return applyTransform(steps.join('|'), undefined, hass, values, read, shield);
   }
-  if (value && typeof value === 'object' && !takesStructure(steps[0], value)) return undefined;
+  if (value && typeof value === 'object' && !takesStructure(firstStep(steps.join('|')), value)) return undefined;
   return applyTransform(steps.join('|'), values[name], hass, values, read, shield);
 }
 

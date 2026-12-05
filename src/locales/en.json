@@ -1224,5 +1224,8 @@
   "report.checks_passed": "Checks that passed",
   "rebuild.console": "decluttering-card-plus: {label} rebuilt because {changes} changed",
   "rebuild.appeared": "appeared",
-  "rebuild.gone": "gone"
+  "rebuild.gone": "gone",
+  "log.prefix": "decluttering-card-plus {time} {card}:",
+  "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
+  "log.no_value": "(no value)"
 }

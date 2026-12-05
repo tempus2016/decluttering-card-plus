@@ -1224,5 +1224,8 @@
   "report.checks_passed": "Úspěšné kontroly",
   "rebuild.console": "decluttering-card-plus: {label} se znovu sestavila, protože se změnilo {changes}",
   "rebuild.appeared": "objevila se",
-  "rebuild.gone": "zmizela"
+  "rebuild.gone": "zmizela",
+  "log.prefix": "decluttering-card-plus {time} {card}:",
+  "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
+  "log.no_value": "(no value)"
 }

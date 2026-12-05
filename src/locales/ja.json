@@ -1224,5 +1224,8 @@
   "report.checks_passed": "合格したチェック",
   "rebuild.console": "decluttering-card-plus: {changes} が変わったため {label} を再構築しました",
   "rebuild.appeared": "出現",
-  "rebuild.gone": "消失"
+  "rebuild.gone": "消失",
+  "log.prefix": "decluttering-card-plus {time} {card}:",
+  "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
+  "log.no_value": "(no value)"
 }

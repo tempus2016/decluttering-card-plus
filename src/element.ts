@@ -997,6 +997,8 @@ export abstract class DeclutteringElement extends LitElement {
         templateName ?? '',
         this._traceName(variables, templateConfig, templateName, instance),
       );
+    // `log` steps write only for a card with `debug:` on (#557), never for a report a failed check forced.
+    if (trace && this._logsSteps()) trace.logAs = this._traceLabel;
     const started = performance.now();
     const built = buildThing({
       variables,
@@ -1757,6 +1759,11 @@ export abstract class DeclutteringElement extends LitElement {
    * unless the template has an `alert:` to show instead, which is its own way of saying it.
    * The report needs the build traced, so this comes before the build.
    */
+  // Whether the card itself asked to be traced (#557): `debug:` set, or handed down from a card around it.
+  private _logsSteps(): boolean {
+    return this._reportForced ? this._reportForced.trace : this._trace;
+  }
+
   private _forceReport(alerts: Alert[], templateConfig: TemplateConfig): void {
     const wanted =
       alerts.some((alert) => alert.level === 'error') && alertContent(templateConfig, alerts) === undefined;
@@ -2166,7 +2173,13 @@ export abstract class DeclutteringElement extends LitElement {
     let missed = false;
     const cards = shown.map(({ item, name, template }, index) => {
       const { variables, content } = copies[index];
-      const trace = tracing ? { ...newTrace(), expansion: this._traceRoot?.id } : undefined;
+      const trace = tracing
+        ? {
+            ...newTrace(),
+            expansion: this._traceRoot?.id,
+            ...(this._logsSteps() && this._traceLabel ? { logAs: this._traceLabel } : {}),
+          }
+        : undefined;
       // What the item and its position set, as opposed to what the card set for every copy.
       // The item beats the card, and the card beats the position, as forEachVariables orders them.
       const names = (list: unknown): string[] => ownVariables(list).map((entry) => Object.keys(entry)[0]);

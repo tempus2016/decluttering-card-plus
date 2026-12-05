@@ -184,6 +184,8 @@ export function argumentValues(step: string): string[] {
       return ['key=name,value=icon'];
     case 'merge':
       return ['other'];
+    case 'log':
+      return ['label', 'label,warn', 'label,debug'];
     default:
       return [];
   }

@@ -1224,5 +1224,8 @@
   "report.checks_passed": "Пройденные проверки",
   "rebuild.console": "decluttering-card-plus: {label} пересобрана, потому что изменилось {changes}",
   "rebuild.appeared": "появилась",
-  "rebuild.gone": "исчезла"
+  "rebuild.gone": "исчезла",
+  "log.prefix": "decluttering-card-plus {time} {card}:",
+  "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
+  "log.no_value": "(no value)"
 }

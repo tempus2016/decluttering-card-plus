@@ -77,6 +77,12 @@ import {
   yieldsMapping,
   dottedEntries,
   KNOWN_PARAM_STEPS,
+  firstStep,
+  isLogStep,
+  onlyLogSteps,
+  withoutLogSteps,
+  activeLogContext,
+  withLogContext,
 } from './variables';
 import { closestStep, knownStep } from './closest';
 import { FUNCTION_KEY, functionTemplatesOf, makeFunctionHost } from './functions';
@@ -595,8 +601,7 @@ function substitutePass(
       const settled = settle(name);
       return settled !== null && typeof settled === 'object';
     };
-    const transformable = (transform?: string): boolean =>
-      isScalar || takesStructure((transform ?? '').split('|')[0], value);
+    const transformable = (transform?: string): boolean => isScalar || takesStructure(firstStep(transform), value);
     // A placeholder left visible is the deliberate signal that something is wrong, but on
     // its own it does not say what - so each refusal is noted, to be reported once at the
     // end rather than on every pass over the same text.
@@ -629,13 +634,14 @@ function substitutePass(
        * it finds no such entity, and `exists` says no.
        */
       // `raw` is the one that wants the value exactly as written, placeholders and all (#391).
-      const head = transform.split('|')[0];
+      const head = firstStep(transform);
       const input =
         head !== RAW_STEP &&
         ((typeof value === 'string' && PLACEHOLDER.test(value)) || (head === YAML_STEP && holdsPlaceholder(value)))
           ? settle(name)
           : value;
-      const unlisted = unlistedState(transform, input, hass, values, read);
+      // Asked again a step at a time below; a `log` (#557) says its piece once, in the build itself.
+      const unlisted = withLogContext(undefined, () => unlistedState(transform, input, hass, values, read));
       if (unlisted !== undefined) {
         return refuse(match, written, localize('warn.state_unlisted', { entity: brief(unlisted) }), 'unlisted');
       }
@@ -644,6 +650,17 @@ function substitutePass(
       // A gap that an `or:` could not fill is still just a gap - nothing gives it a value -
       // so it is left to be reported as unset rather than blamed on Home Assistant.
       if (gap && transform.split('|').some(isFallback)) return match;
+      return withLogContext(undefined, () => gaveUp(match, transform, written, optional, input));
+    };
+
+    // Which step of a chain gave nothing, run again a step at a time - without its `log` lines.
+    const gaveUp = (
+      match: string,
+      transform: string,
+      written: string,
+      optional: string | undefined,
+      input: unknown,
+    ): string => {
       /*
        * A `map:` with no pair for the value gives nothing too, and that is not Home
        * Assistant's doing. Which step gave up is found by running the chain a step at a
@@ -790,7 +807,7 @@ function substitutePass(
     };
     // A `with:` or `repeat:` an `if:` closed is one the outline lists as not built (#428).
     const closedStructure = (chain: string, gate: string): void => {
-      const step = withoutConditions(chain).split('|')[0];
+      const step = firstStep(withoutConditions(chain));
       if (!trace || !isStructureStep(step) || stepName(step) === SLOT_STEP) return;
       const condition = gate;
       const placeholder = `[[${name}|${chain}]]`;
@@ -823,18 +840,34 @@ function substitutePass(
       // A value that only points at one - `one: '[[obj]]'` - is the mapping too, once it is
       // settled, so the same goes for it rather than `or:` turning it into its JSON (#346).
       if (transform && (!isScalar || pointsAtStructure())) {
-        const steps = transform.split('|');
-        while (steps.length && isFallback(steps[0])) steps.shift();
-        transform = steps.join('|');
+        // A `log` in front of them (#557) leaves them in front all the same.
+        let leading = true;
+        transform = transform
+          .split('|')
+          .filter((step) => {
+            if (isLogStep(step)) return true;
+            if (leading && isFallback(step)) return false;
+            leading = false;
+            return true;
+          })
+          .join('|');
       }
-      if (!transform) {
+      if (!transform || onlyLogSteps(transform)) {
         const plain = fromHa && shield && typeof value === 'string' ? shield(value) : value;
-        return whole ? asWholeValue(plain, match) : asPartOfString(plain);
+        const out = whole ? asWholeValue(plain, match) : asPartOfString(plain);
+        // Nothing but `log` steps (#557): the value goes in as it would bare, and each says it once -
+        // when it goes in, not when a whole value turns it down for the reading in quotes.
+        if (transform && activeLogContext() && (!whole || out !== match)) {
+          const input = typeof value === 'string' && PLACEHOLDER.test(value) ? settle(name) : value;
+          applyTransform(transform, input, hass, values, read, shield, fromHa);
+        }
+        return out;
       }
       // `with:` and `repeat:` build their answer from the variables rather than shaping
       // text, so they are settled here, before the chain machinery would refuse a mapping.
-      if (expand && isStructureStep(transform.split('|')[0])) {
-        const outcome = expand(name, transform);
+      if (expand && isStructureStep(firstStep(transform))) {
+        // A `log` in a `with:` or `repeat:` chain (#557) has nothing of its own to show, and comes off.
+        const outcome = expand(name, withoutLogSteps(transform));
         if (outcome === undefined) return match;
         if ('refused' in outcome) return refuse(match, written as string, outcome.refused, 'structure');
         // A `with:` its own condition closed is a gap, as one an outer `if:` closed is.
@@ -864,21 +897,21 @@ function substitutePass(
           'shape',
         );
       }
-      if (chain.split('|').lastIndexOf(JSON_STEP) > 0) {
+      // A `log` in front of `json` (#557) leaves it first.
+      const shape = withoutLogSteps(chain).split('|');
+      if (shape.lastIndexOf(JSON_STEP) > 0) {
         return refuse(match, written as string, localize('warn.json_not_first'), 'json');
       }
-      if (chain.split('|').lastIndexOf(RAW_STEP) > 0) {
+      if (shape.lastIndexOf(RAW_STEP) > 0) {
         return refuse(match, written as string, localize('warn.raw_not_first'), 'raw');
       }
-      if (chain.split('|').lastIndexOf(YAML_STEP) > 0) {
+      if (shape.lastIndexOf(YAML_STEP) > 0) {
         return refuse(match, written as string, localize('warn.yaml_not_first'), 'yaml');
       }
       if (!transformable(chain)) return refuse(match, written as string);
       if (whole) {
         const input =
-          typeof value === 'string' && PLACEHOLDER.test(value) && chain.split('|')[0] !== RAW_STEP
-            ? settle(name)
-            : value;
+          typeof value === 'string' && PLACEHOLDER.test(value) && firstStep(chain) !== RAW_STEP ? settle(name) : value;
         const standIn = structureStandIn(chain, input, values, hass, read, shield);
         if (standIn !== undefined) return standIn;
       }
@@ -1079,7 +1112,7 @@ function structureStandIn(
   read?: (name: string) => unknown,
   shield?: (text: string) => string,
 ): string | undefined {
-  const steps = chain.split('|');
+  const steps = withoutLogSteps(chain).split('|');
   const or = orTarget(steps[steps.length - 1]);
   if (or === undefined) return undefined;
   const target = values[or];
@@ -2822,6 +2855,9 @@ function shownAsWritten(value: any): any {
   return JSON.parse(restoreInlineBodies(json, true));
 }
 
+// Set just before a function template's body is built (#557), and read and cleared by that build alone.
+let bodyOfCall = false;
+
 /*
  * A build with the dashboard's function templates to hand (#307). The host is set for as long
  * as the build runs, so every chain in it - in a value, a condition, a fallback - can call one.
@@ -2862,8 +2898,19 @@ function deepReplace(
   // The fills remembered for builds further in go when the outermost one is done.
   building += 1;
   if (building === 1) growthLeft = GROWTH_SHARE * MAX_OUTPUT_LENGTH;
+  /*
+   * Where its `log` steps write (#557): a card with `debug:` set hands its name in on the trace -
+   * even for a build it keeps quiet while the dashboard's library loads, which is still the card's
+   * own build. A quiet build with no name of its own - the editor checking a template, a lint, a
+   * health check, a value settled ahead of the build - says nothing. Any other build keeps the
+   * one around it, and so does a function's body, quiet or not: it logs for the card that called it.
+   */
+  const call = bodyOfCall;
+  bodyOfCall = false;
+  const logging =
+    trace?.logAs !== undefined ? { card: trace.logAs } : quiet === true && !call ? undefined : activeLogContext();
   try {
-    return hostedBuild(body, depth, hass, quiet, trace, templateName, extras, content);
+    return withLogContext(logging, () => hostedBuild(body, depth, hass, quiet, trace, templateName, extras, content));
   } finally {
     building -= 1;
     if (!building) FILLED.clear();
@@ -2899,8 +2946,10 @@ function hostedBuild(
     functions,
     // Only the value, the arguments and the function's own default: and let: - none of the
     // card's variables - and the dashboard's templates, so one function can call another.
-    (name, template, own) =>
-      deepReplace(
+    (name, template, own) => {
+      // The body is part of the chain that called it, so its `log` steps (#557) speak when that chain's do.
+      bodyOfCall = true;
+      return deepReplace(
         own,
         template,
         (template as any)[FUNCTION_KEY],
@@ -2919,7 +2968,8 @@ function hostedBuild(
           onWarning: extras?.onWarning,
           templateChain: extras?.templateChain,
         },
-      ),
+      );
+    },
     say,
   );
   return withFunctionHost(host, body);

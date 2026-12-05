@@ -1224,5 +1224,8 @@
   "report.checks_passed": "통과한 검사",
   "rebuild.console": "decluttering-card-plus: {changes}이(가) 바뀌어 {label}을(를) 다시 빌드했습니다",
   "rebuild.appeared": "나타남",
-  "rebuild.gone": "사라짐"
+  "rebuild.gone": "사라짐",
+  "log.prefix": "decluttering-card-plus {time} {card}:",
+  "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
+  "log.no_value": "(no value)"
 }

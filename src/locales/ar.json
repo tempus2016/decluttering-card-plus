@@ -1224,5 +1224,8 @@
   "report.checks_passed": "الفحوص الناجحة",
   "rebuild.console": "decluttering-card-plus: أُعيد بناء {label} لأن {changes} تغيّر",
   "rebuild.appeared": "ظهر",
-  "rebuild.gone": "اختفى"
+  "rebuild.gone": "اختفى",
+  "log.prefix": "decluttering-card-plus {time} {card}:",
+  "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
+  "log.no_value": "(no value)"
 }
