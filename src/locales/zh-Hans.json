@@ -1224,5 +1224,8 @@
   "report.checks_passed": "通过的检查",
   "rebuild.console": "decluttering-card-plus: 因 {changes} 发生变化,{label} 已重建",
   "rebuild.appeared": "出现",
-  "rebuild.gone": "消失"
+  "rebuild.gone": "消失",
+  "log.prefix": "decluttering-card-plus {time} {card}:",
+  "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
+  "log.no_value": "(no value)"
 }

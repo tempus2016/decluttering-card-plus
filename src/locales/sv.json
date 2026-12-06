@@ -1224,5 +1224,8 @@
   "report.checks_passed": "Godkända kontroller",
   "rebuild.console": "decluttering-card-plus: {label} byggdes om eftersom {changes} ändrades",
   "rebuild.appeared": "dök upp",
-  "rebuild.gone": "försvann"
+  "rebuild.gone": "försvann",
+  "log.prefix": "decluttering-card-plus {time} {card}:",
+  "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
+  "log.no_value": "(no value)"
 }

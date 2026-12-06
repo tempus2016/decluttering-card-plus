@@ -1224,5 +1224,8 @@
   "report.checks_passed": "Comprobaciones superadas",
   "rebuild.console": "decluttering-card-plus: {label} se reconstruyó porque cambió {changes}",
   "rebuild.appeared": "apareció",
-  "rebuild.gone": "desapareció"
+  "rebuild.gone": "desapareció",
+  "log.prefix": "decluttering-card-plus {time} {card}:",
+  "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
+  "log.no_value": "(no value)"
 }

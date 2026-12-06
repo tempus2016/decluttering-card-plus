@@ -1224,5 +1224,8 @@
   "report.checks_passed": "Pemeriksaan yang lolos",
   "rebuild.console": "decluttering-card-plus: {label} dibangun ulang karena {changes} berubah",
   "rebuild.appeared": "muncul",
-  "rebuild.gone": "hilang"
+  "rebuild.gone": "hilang",
+  "log.prefix": "decluttering-card-plus {time} {card}:",
+  "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
+  "log.no_value": "(no value)"
 }

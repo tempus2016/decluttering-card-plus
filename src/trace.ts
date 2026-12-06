@@ -50,6 +50,8 @@ export interface BuildTrace {
    * its place, and each placeholder comes with why it has no value.
    */
   unset?: UnsetTrace[];
+  /** The card's name its `log` steps write under (#557); set only when the card has `debug:` on. */
+  logAs?: string;
 }
 
 /** One `warn.unresolved` warning, taken apart for the report (#553). */
