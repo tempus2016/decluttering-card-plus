@@ -39,6 +39,7 @@ import {
   OPTIONAL,
   hasEscape,
   isFallback,
+  neverFilled,
   orTarget,
   quotedText,
   isJsonNumber,
@@ -774,7 +775,41 @@ function substitutePass(
      * as it does for a blank text field (#346).
      */
     const gap = value === undefined || value === null || value === '';
-    const emptyOptional = (optional?: string): boolean => !!optional && (gap || isEmptyMapping(value));
+    /*
+     * A value that is only a placeholder of its own, which nothing could fill (#560): a default
+     * of `'[[camera|object_id]]'` with no camera. Put in as it is, it lost the `?` it was asked
+     * for with and never let an `or:` or `default:` stand in, so it is a gap to both, as it is to
+     * `if:` (#429). Asked only of a placeholder that has one of those, and once per site.
+     */
+    let hollowFound: boolean | undefined;
+    const hollow = (): boolean => {
+      if (hollowFound === undefined) {
+        hollowFound = typeof value === 'string' && value.includes('[[') && neverFilled(settle(name));
+      }
+      return hollowFound;
+    };
+    // A hollow value whose chain has a stand-in waits for hollowStandIn, which gives it its turn.
+    const emptyOptional = (optional?: string, chain?: string): boolean =>
+      !!optional && (gap || isEmptyMapping(value) || (!(chain && chain.split('|').some(isFallback)) && hollow()));
+    // The stand-in a chain with a `default:` or `or:` gives a hollow value, or undefined to carry on as ever.
+    const hollowStandIn = (chain: string, optional: string | undefined, whole: boolean): string | undefined => {
+      if (!chain.split('|').some(isFallback) || isStructureStep(firstStep(withoutLogSteps(chain)))) return undefined;
+      if (!hollow()) return undefined;
+      const structure = whole ? structureStandIn(chain, undefined, values, hass, read, shield) : undefined;
+      if (structure !== undefined) return structure;
+      const text = applyTransform(chain, undefined, hass, values, read, shield, fromHa);
+      /*
+       * Nothing stood in: anything but an optional one goes on as before. An optional one is
+       * left as the bare optional placeholder, for pruning to take out - left as written, the
+       * fallback pass would read the value's text again and put that in.
+       */
+      if (text === undefined || text === '') {
+        if (!optional) return undefined;
+        const bare = `[[${name}${OPTIONAL}]]`;
+        return whole ? JSON.stringify(bare) : bare;
+      }
+      return whole ? asShapedWholeValue(text, chain) : escapeForJsonString(text);
+    };
 
     /*
      * A transform argument runs to the closing brackets, so it swallows a trailing `?`
@@ -821,7 +856,7 @@ function substitutePass(
       whole: boolean,
     ) => {
       const [written, optional] = marked(rawTransform, rawOptional);
-      if (emptyOptional(optional)) return match;
+      if (emptyOptional(optional, written)) return match;
       // A condition decides whether there is a value at all, and once it holds it has
       // nothing more to say - so it comes out of the chain, and a mapping gated by nothing
       // but conditions goes in whole like any other.
@@ -834,6 +869,10 @@ function substitutePass(
           return closed(match, written, optional, whole);
         }
         transform = rest;
+      }
+      if (transform) {
+        const standIn = hollowStandIn(transform, optional, whole);
+        if (standIn !== undefined) return standIn;
       }
       // A mapping or list is a value, so a `default:` or `or:` before anything else has
       // nothing to fill and comes off: `[[room|default:x]]` is the room, as `[[room]]` is.

@@ -2030,6 +2030,22 @@ function unfilled(value: unknown): boolean {
   return !text.startsWith('[[[') && WHOLE_PLACEHOLDER.test(text);
 }
 
+/*
+ * The same question for `?`, `or:` and `default:` (#560), asked of a variable's value as it
+ * settled - escapes still on. A default such as `'[[camera|object_id]]'` whose camera nothing
+ * sets settles to that text, and read as text it was a value: `[[name?]]` put the brackets in
+ * and `[[name|or:other]]` never fell back. Settled, an escaped `[[!name]]` still wears its bang
+ * and is text written on purpose, as is Home Assistant's own (shielded the same way). A state
+ * left for the card to list in `rebuild_on` keeps its brackets on purpose too, as it does when
+ * written straight into the card, rather than a stand-in showing in its place for good.
+ */
+export function neverFilled(value: unknown): boolean {
+  if (!unfilled(value)) return false;
+  const inside = (value as string).trim().slice(2, -2);
+  if (inside.startsWith(ESCAPE)) return false;
+  return !withoutOptional(inside).split('|').slice(1).some(readsState);
+}
+
 /** Whether one `if:` step holds, given a way to read a variable's value. */
 export function conditionHolds(step: string, read: (name: string) => unknown): boolean {
   const { name, text, negated } = parseCondition(step);
