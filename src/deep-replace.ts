@@ -70,6 +70,7 @@ import {
   MERGE_STEP,
   pickArgs,
   AFTER_REPEAT_STEPS,
+  EMPTY_STEP,
   ENTRIES_STEP,
   REGISTRY_STEP,
   conditionHolds,
@@ -944,6 +945,9 @@ function substitutePass(
       // work on - and without this it would be blamed on Home Assistant.
       if (chain.split('|').includes(FLAT_STEP)) {
         return refuse(match, written as string, localize('warn.flat_after_repeat'), 'shape');
+      }
+      if (chain.split('|').some((step) => stepName(step) === EMPTY_STEP)) {
+        return refuse(match, written as string, localize('warn.empty_after_repeat'), 'shape');
       }
       const sourceStep = chain.split('|').find((step) => step === ENTRIES_STEP || step === REGISTRY_STEP);
       if (sourceStep) {
@@ -2286,7 +2290,14 @@ function deepReplaceBody(
       if (others.includes(ENTRIES_STEP) && others.includes(REGISTRY_STEP)) {
         return { refused: localize('warn.entries_or_registry') };
       }
-      if (others.some((part) => !AFTER_REPEAT_STEPS.includes(part)) || (conditions.length && !structural)) {
+      // `|empty:name` (#563): the item template a repeat with no copies gives instead, once.
+      const fallbacks = others.filter((part) => stepName(part) === EMPTY_STEP);
+      if (fallbacks.length && stepName(step) !== REPEAT_STEP) return { refused: localize('warn.empty_after_repeat') };
+      if (fallbacks.length > 1) return { refused: localize('warn.empty_twice') };
+      if (
+        others.some((part) => !AFTER_REPEAT_STEPS.includes(part) && stepName(part) !== EMPTY_STEP) ||
+        (conditions.length && !structural)
+      ) {
         // with: takes only a condition after it; flat, entries and registry belong to repeat:.
         if (stepName(step) === WITH_STEP) return { refused: localize('warn.with_not_alone') };
         return { refused: localize('warn.step_not_alone', { step: `${stepName(step)}:` }) };
@@ -2325,6 +2336,32 @@ function deepReplaceBody(
       const kind = stepName(step);
       const arg = step.slice(kind.length + 1);
       if (kind === REPEAT_STEP) {
+        const emptyName = fallbacks.length ? fallbacks[0].slice(EMPTY_STEP.length + 1).trim() : undefined;
+        const fallback = emptyName === undefined ? undefined : bodyOf(emptyName);
+        if (emptyName !== undefined && !fallback) {
+          return { refused: localize('warn.empty_not_found', { name: emptyName || '""' }) };
+        }
+        // A copy whose body dropped out - an item template gated on its own `if:...?` - leaves
+        // the list rather than putting "" in its place, so a repeat can decide copy by copy (#235).
+        const kept = (copy: unknown) => copy !== undefined && copy !== null && copy !== '';
+        /*
+         * No copies at all - nothing in the list, nothing its conditions kept, nothing a copy
+         * gave - and an `|empty:` names what goes in instead (#563): filled once, from the
+         * card's own values, with no entry and no place of its own.
+         */
+        const orFallback = (copies: unknown[]): Expansion => {
+          if (copies.length || !fallback || emptyName === undefined) return { value: copies, splice: true };
+          if (budget.fills >= MAX_FILLS) return { refused: localize('warn.too_many_fills', { max: MAX_FILLS }) };
+          trace?.dropped.push(localize('trace.repeat_empty_used', { placeholder: `[[${key}]]`, name: emptyName }));
+          const filled = fill(fallback, [], undefined, { placeholder: `[[${key}]]`, name: emptyName, step: 'with' });
+          // A stand-in that fills itself in again is stopped here, as a `with:` that does is.
+          if (placeholderJson(filled)?.includes(`[[${emptyName}|`)) {
+            return { refused: localize('warn.fills_itself', { name: emptyName }) };
+          }
+          if (!kept(filled)) return { value: [], splice: true };
+          if (flat && Array.isArray(filled)) return { value: filled.filter(kept), splice: true };
+          return { value: [filled], splice: true };
+        };
         // `|registry` on a mapping with none of a registry source's keys would ask Home
         // Assistant for nothing and quietly give no copies: say so instead.
         if (reading === 'registry' && arg) {
@@ -2341,7 +2378,7 @@ function deepReplaceBody(
          */
         if (arg && depth > 0 && values[arg] === undefined) {
           trace?.dropped.push(localize('trace.repeat_missing', { placeholder: `[[${key}]]`, arg }));
-          return { value: [], splice: true };
+          return orFallback([]);
         }
         const listed = arg ? itemsOf(arg, reading) : ownItemsOf(name, found.template, reading);
         if (!listed) return { refused: localize('warn.not_a_list_source', { arg: arg || '""' }) };
@@ -2384,9 +2421,6 @@ function deepReplaceBody(
             }
           }
         }
-        // A copy whose body dropped out - an item template gated on its own `if:...?` - leaves
-        // the list rather than putting "" in its place, so a repeat can decide copy by copy (#235).
-        const kept = (copy: unknown) => copy !== undefined && copy !== null && copy !== '';
         const copies = repeatOver(found, items, listed.fromHa, `[[${key}]]`, name).filter(kept);
         // `|flat` lays a copy that is a list out in the outer list, one level deep (#311).
         if (flat) {
@@ -2395,9 +2429,9 @@ function deepReplaceBody(
             if (Array.isArray(copy)) laid.push(...copy.filter(kept));
             else laid.push(copy);
           }
-          return { value: laid, splice: true };
+          return orFallback(laid);
         }
-        return { value: copies, splice: true };
+        return orFallback(copies);
       }
       if (budget.fills >= MAX_FILLS) return { refused: localize('warn.too_many_fills', { max: MAX_FILLS }) };
       const overlay = overlayOf(arg);

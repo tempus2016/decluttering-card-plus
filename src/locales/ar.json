@@ -1229,5 +1229,10 @@
   "rebuild.gone": "اختفى",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: يعمل فقط بعد repeat:",
+  "warn.empty_twice": "يقبل repeat: خطوة empty: واحدة، وهذا فيه أكثر من واحدة",
+  "warn.empty_not_found": "يسمي empty: القالب {name}، لكن لا يوجد هنا قالب عنصر بهذا الاسم",
+  "warn.where_not_list": "{step} يحتفظ بإدخالات قائمة أو تعيين، و\"{value}\" ليس أيًا منهما، لذلك لم يحتفظ بشيء",
+  "trace.repeat_empty_used": "لم ينتج {placeholder} أي نسخ، لذلك وُضع {name} من empty: الخاص به بدلًا منها"
 }

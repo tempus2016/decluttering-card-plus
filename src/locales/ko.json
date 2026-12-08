@@ -1229,5 +1229,10 @@
   "rebuild.gone": "사라짐",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: 는 repeat: 뒤에서만 작동합니다",
+  "warn.empty_twice": "repeat: 에는 empty: 를 하나만 쓸 수 있는데, 여기에는 둘 이상 있습니다",
+  "warn.empty_not_found": "empty: 가 {name} 을(를) 가리키지만 여기에 그 이름의 항목 템플릿이 없습니다",
+  "warn.where_not_list": "{step} 는 목록이나 매핑의 항목을 남기는데, \"{value}\" 는 둘 다 아니므로 아무것도 남지 않았습니다",
+  "trace.repeat_empty_used": "{placeholder} 가 복사본을 만들지 않아 대신 empty: 의 {name} 을(를) 넣었습니다"
 }

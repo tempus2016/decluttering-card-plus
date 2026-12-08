@@ -12,6 +12,8 @@ import {
   variableValues,
   WITH_STEP,
   mappingItems,
+  EMPTY_STEP,
+  emptyFallbackNames,
 } from './variables';
 import { isRegistrySource, registryNames } from './registry';
 
@@ -26,8 +28,9 @@ import { isRegistrySource, registryNames } from './registry';
 // A `with:` or `repeat:` placeholder: the name it fills in, which step, and the argument -
 // a `repeat:` may end in `|flat` (#311).
 // Either may stand bare (#314), which gives the argument as "".
-// After it may come `|entries` or `|registry`, and the copy's own `if:` and `unless:` (#429).
-const STRUCTURE_PLACEHOLDER = `\\[\\[([^|[\\]?]+)\\|(${WITH_STEP}|${REPEAT_STEP})(?::([^|\\]]*?))?((?:\\|(?:${FLAT_STEP}|${ENTRIES_STEP}|${REGISTRY_STEP}|(?:if|unless):[^|[\\]]*))*)\\??\\]\\]`;
+// After it may come `|entries` or `|registry`, and the copy's own `if:` and `unless:` (#429),
+// and a repeat's `|empty:` stand-in (#563).
+const STRUCTURE_PLACEHOLDER = `\\[\\[([^|[\\]?]+)\\|(${WITH_STEP}|${REPEAT_STEP})(?::([^|\\]]*?))?((?:\\|(?:${FLAT_STEP}|${ENTRIES_STEP}|${REGISTRY_STEP}|${EMPTY_STEP}:[A-Za-z0-9_.-]+|(?:if|unless):[^|[\\]]*))*)\\??\\]\\]`;
 
 /** The names the items of a written-out list set: a mapping's keys, or `item` and `entity`. */
 function itemNames(items: unknown[]): string[] {
@@ -122,6 +125,8 @@ export function placeholderHeads(node: unknown): Set<string> {
   if (typeof json !== 'string') return heads;
   const pattern = /\[\[!?([A-Za-z0-9_.-]+)(?=[|?\]])/g;
   for (let match = pattern.exec(json); match !== null; match = pattern.exec(json)) heads.add(match[1]);
+  // The item template a repeat's `|empty:` names (#563) is filled in by name too.
+  for (const name of emptyFallbackNames(json)) heads.add(name);
   return heads;
 }
 

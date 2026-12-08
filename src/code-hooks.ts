@@ -178,6 +178,8 @@ export function argumentValues(step: string): string[] {
       return ['on=green,off=grey,default=amber'];
     case 'pick':
       return ['name=value,icon'];
+    case 'where':
+      return ['level=low', 'level!=low', 'enabled', '!enabled'];
     case 'to_list':
       return ['key=name,value=entity'];
     case 'to_map':
