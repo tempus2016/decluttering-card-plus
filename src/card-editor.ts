@@ -105,7 +105,7 @@ import {
   withoutVariable,
 } from './card-editor/defaults';
 import { changedNames, leftBehind, nextNotes, stillBehind } from './card-editor/left-behind';
-import { onlyLeaveFieldsChanged } from './card-editor/preview-on';
+import { heldChange } from './card-editor/preview-on';
 import { CARD_SLOT_TAG } from './card-editor/card-slot';
 import { buildTime, previewLines, PreviewLine, previewModes, PreviewMode } from './card-editor/result-preview';
 import {
@@ -970,10 +970,14 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
   private _pendingEdit?: { before: unknown; after: unknown };
   // #510: an edit to a `preview_on: leave` field, kept here until the field is left.
   private _unsent?: DeclutteringCardConfig;
+  // #567: whether the held edit waits for its field to be left, or for its delay to pass.
+  private _unsentOnLeave = false;
+  // #567: the delay a `preview_on: <ms>` hold waits out, restarted by each change.
+  private _unsentTimer?: ReturnType<typeof setTimeout>;
   // Any edit the editor sends carries the held one with it, so the hold ends there.
   private _sentSomething = (ev: Event): void => {
     if (ev.composedPath()[0] !== this) return;
-    this._unsent = undefined;
+    this._dropUnsent();
     // Remembered so setConfig can tell this card's next edit from another card's config.
     this._fired = (ev as CustomEvent).detail?.config;
   };
@@ -1030,6 +1034,10 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
     super.disconnectedCallback();
     this.removeEventListener('config-changed', this._sentSomething);
     window.removeEventListener('pointerdown', this._pressedOutside, true);
+    // A detached editor fires nothing; a press outside or the next edit still sends the held value.
+    clearTimeout(this._unsentTimer);
+    this._unsentTimer = undefined;
+    this._unsentOnLeave = false;
     clearTimeout(this._copiedTimer);
     this._copiedTimer = undefined;
     this._stopLanguageListener?.();
@@ -1112,7 +1120,7 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
 
   public setConfig(config: DeclutteringCardConfig): void {
     // A config from Home Assistant replaces anything held back (#510).
-    this._unsent = undefined;
+    this._dropUnsent();
     const before = this._config;
     // Home Assistant keeps this element for the next card of the same type - a stack's next
     // tab, or what was typed in the code editor - and nothing remembered about the card that
@@ -3668,7 +3676,7 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
         .computeLabel=${this._label}
         .computeHelper=${this._helper}
         @value-changed=${this._valueChanged}
-        @focusout=${this._sendUnsent}
+        @focusout=${this._leftField}
         @keydown=${this._enterSends}
       ></ha-form>`;
     if (!shown.length) return form(schema);
@@ -4150,21 +4158,44 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
       new Set(declarations.filter((declaration) => declaration.allow_empty === true).map((d) => d.name)),
     );
     // #510: a field that waits to be left keeps its value here and tells the preview later.
-    if (declarations.length && onlyLeaveFieldsChanged(this._config, config, declarations)) {
+    // #567: a field with a delay does the same until it has gone that long without a change.
+    const hold = declarations.length ? heldChange(this._config, config, declarations) : undefined;
+    if (hold) {
+      // A hold already waiting to be left goes on waiting for that.
+      const onLeave = hold.mode === 'leave' || (!!this._unsent && this._unsentOnLeave);
       this._fired = config;
       this.setConfig(config);
       this._unsent = config;
+      this._unsentOnLeave = onLeave;
+      if (!onLeave && hold.mode === 'delay') this._unsentTimer = setTimeout(() => this._sendUnsent(), hold.delay);
       return;
     }
     fireEvent(this, 'config-changed', { config });
   }
 
+  // Forgets a held value and whatever was waiting to send it.
+  private _dropUnsent(): void {
+    this._unsent = undefined;
+    this._unsentOnLeave = false;
+    clearTimeout(this._unsentTimer);
+    this._unsentTimer = undefined;
+  }
+
   // Tells the preview about a value held back while its field was typed in (#510).
   private _sendUnsent(): void {
     const config = this._unsent;
+    this._dropUnsent();
     if (!config) return;
-    this._unsent = undefined;
     fireEvent(this, 'config-changed', { config });
+  }
+
+  /*
+   * Focus leaving the form, or moving inside it, sends a hold that waits to be left. A delayed
+   * hold (#567) stays: its field is clicked rather than typed in - each checkbox of a
+   * multi-select, a dropdown's list - and focus moves on every pick.
+   */
+  private _leftField(): void {
+    if (this._unsentOnLeave) this._sendUnsent();
   }
 
   // Enter in a one-line field counts as leaving it; in a box of lines it is a new line.
