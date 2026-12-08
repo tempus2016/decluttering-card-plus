@@ -4,7 +4,12 @@
  * per keystroke. These cover the decision: which edits wait and which go straight through.
  */
 const { check } = require('./check');
-const { onlyLeaveFieldsChanged, updatesOnLeave } = require('../.test-build/card-editor/preview-on');
+const {
+  onlyLeaveFieldsChanged,
+  updatesOnLeave,
+  previewDelay,
+  heldChange,
+} = require('../.test-build/card-editor/preview-on');
 
 const declarations = [
   { name: 'weather_scale', type: 'number', preview_on: 'leave' },
@@ -101,4 +106,76 @@ check(
     declarations,
   ),
   true,
+);
+
+/*
+ * #567: `preview_on: <ms>` holds a field's changes until it has gone that long without
+ * another, for fields clicked rather than typed in - a multi-select's checkboxes, a dropdown,
+ * a slider - where leaving the field happens on every pick.
+ */
+check('previewDelay: a whole number of ms', previewDelay({ preview_on: 800 }), 800);
+check('previewDelay: the smallest', previewDelay({ preview_on: 1 }), 1);
+check('previewDelay: the largest', previewDelay({ preview_on: 10000 }), 10000);
+for (const bad of [0, -5, 1.5, 20000, '800', 'leave', 'typing', null, NaN, Infinity]) {
+  check(`previewDelay: ${String(bad)} is not a delay`, previewDelay({ preview_on: bad }), undefined);
+}
+check('previewDelay: unset', previewDelay({}), undefined);
+check('previewDelay: no declaration', previewDelay(undefined), undefined);
+check('updatesOnLeave: a delay does not wait for leave', updatesOnLeave({ preview_on: 800 }), false);
+
+const timed = [
+  { name: 'rooms', type: 'select', preview_on: 800 },
+  { name: 'zoom', type: 'number', preview_on: 1500 },
+  { name: 'scale', preview_on: 'leave' },
+  { name: 'title', preview_on: 'typing' },
+  { name: 'bad', preview_on: 0 },
+  { name: 'text', preview_on: '800' },
+];
+const start = card([{ rooms: ['a'] }, { zoom: 1 }, { scale: 1 }]);
+
+check(
+  'a delay field alone is held for its delay',
+  heldChange(start, card([{ rooms: ['a', 'b'] }, { zoom: 1 }, { scale: 1 }]), timed),
+  { mode: 'delay', delay: 800 },
+);
+check(
+  'a leave field with a delay field is held until left',
+  heldChange(start, card([{ rooms: ['a', 'b'] }, { zoom: 1 }, { scale: 2 }]), timed),
+  { mode: 'leave' },
+);
+check(
+  'a leave field alone is held until left',
+  heldChange(start, card([{ rooms: ['a'] }, { zoom: 1 }, { scale: 2 }]), timed),
+  { mode: 'leave' },
+);
+check(
+  'a delay field with a typing field goes straight through',
+  heldChange(start, card([{ rooms: ['b'] }, { zoom: 1 }, { scale: 1 }, { title: 'x' }]), timed),
+  undefined,
+);
+check(
+  'several delay fields wait for the longest',
+  heldChange(start, card([{ rooms: ['b'] }, { zoom: 2 }, { scale: 1 }]), timed),
+  { mode: 'delay', delay: 1500 },
+);
+check(
+  'a delay of 0 goes straight through',
+  heldChange(start, card([{ rooms: ['a'] }, { zoom: 1 }, { scale: 1 }, { bad: 'x' }]), timed),
+  undefined,
+);
+check(
+  'a delay written as text goes straight through',
+  heldChange(start, card([{ rooms: ['a'] }, { zoom: 1 }, { scale: 1 }, { text: 'x' }]), timed),
+  undefined,
+);
+check(
+  'a delay field with a layout change goes straight through',
+  heldChange(start, card([{ rooms: ['b'] }, { zoom: 1 }, { scale: 1 }], { columns: 2 }), timed),
+  undefined,
+);
+check('no config yet is not held', heldChange(undefined, start, timed), undefined);
+check(
+  'onlyLeaveFieldsChanged still says no for a delay field',
+  onlyLeaveFieldsChanged(start, card([{ rooms: ['b'] }, { zoom: 1 }, { scale: 1 }]), timed),
+  false,
 );
