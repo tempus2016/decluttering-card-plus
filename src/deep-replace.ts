@@ -151,9 +151,23 @@ export interface BuildExtras {
    */
   budget?: { left: number; fills: number };
   // How many values deep a condition or a step is reading, and the names it gave up on
-  // past MAX_CONDITION_DEPTH, shared by every read of one build so the build can say so (#235).
+  // past MAX_CONDITION_DEPTH, shared by every read of one build so the build can say so (#235) -
+  // each with the path of reads that led to it, outermost first, so the warning can show it (#569).
   readDepth?: number;
-  tooDeep?: Set<string>;
+  tooDeep?: Map<string, string[]>;
+  // The values being read on the way to this one, outermost first (#569).
+  readChain?: string[];
+  /*
+   * The item templates and mapping variables a `with:` or `repeat:` is filling in on the way
+   * to this build, outermost first (#569): a refusal at MAX_EXPAND_DEPTH tells a body that
+   * fills itself in from one that is only nested deep, and shows the path either way.
+   */
+  fillChain?: string[];
+  // The item templates whose `default:` and `let:` a build too deep to fill them in left out,
+  // each with its fill chain, shared so the outermost build says so once (#569).
+  skippedDefaults?: Map<string, string[]>;
+  // The item templates being filled in for their dotted names on the way to this build (#569).
+  exposing?: string[];
   /*
    * The values being worked out right now, by name and text, all the way out. One that reads
    * itself - `n: '[[n|or:other]] x'` - is read as written the second time round: worked out
@@ -191,8 +205,12 @@ const MAX_FILLS = 2000;
 const TEMPLATE_NAME_USE = /\[\[__(?:parent_|root_)?template_(?:name|path)__/;
 
 // How far a `with:` or `repeat:` may nest inside another before it is refused - a body that
-// fills itself in would otherwise never settle.
-const MAX_EXPAND_DEPTH = 6;
+// fills itself in would otherwise never settle. MAX_FILLS and the growth ceilings bound the
+// work long before a real loop reaches it, so it leaves room for libraries that nest (#569).
+const MAX_EXPAND_DEPTH = 8;
+
+// A chain of names as the warnings show it: `a → b → c`.
+const showChain = (chain: string[]): string => chain.join(' → ');
 
 /*
  * A list a `repeat:` built, wrapped so that the pass at the end can splice it into the list
@@ -1497,7 +1515,7 @@ function exposeFillValues(
   variableArray: VariablesConfig[],
   content: unknown,
   itemTemplates: Record<string, TemplateConfig>,
-  build: (variables: VariablesConfig[], template: TemplateConfig, key: string) => unknown,
+  build: (variables: VariablesConfig[], template: TemplateConfig, key: string, name: string) => unknown,
   // The with: arguments filled in here first, as the pass that fills the fill would have.
   settleText: (text: string) => unknown,
   // The list's values when they are already worked out and shared (#471): copied before anything is added.
@@ -1525,7 +1543,7 @@ function exposeFillValues(
       (name) => settleText(values[name]),
     );
     if (!overlay) continue;
-    const value = build([...overlay, ...variableArray], itemTemplates[fill[1]], key);
+    const value = build([...overlay, ...variableArray], itemTemplates[fill[1]], key, fill[1]);
     // Nothing in the fill sets it: left alone, so it reads as unset like any other name.
     if (value === undefined || value === `[[${key}]]`) continue;
     variableArray.push({ [dotted]: value });
@@ -1935,30 +1953,45 @@ function deepReplaceBody(
   }
   // Nothing added to the list since: its values are the ones worked out for it already.
   const shared = bare && variableArray.length === resolvedLength ? bare.values : undefined;
+  // The fills this build sits inside, and the defaults left out for depth, said once (#569).
+  const fillChain = extras?.fillChain ?? [];
+  const skippedDefaults = extras?.skippedDefaults ?? new Map<string, string[]>();
   const exposed = exposeFillValues(
     variableArray,
     content,
     itemTemplates,
-    (vars, template, key) =>
-      depth >= MAX_EXPAND_DEPTH
-        ? undefined
-        : deepReplace(
-            vars,
-            template,
-            `[[${key}]]`,
-            templateName,
-            hass,
-            true,
-            undefined,
-            depth + 1,
-            undefined,
-            shield,
-            true,
-            {
-              ...extras,
-              tooDeep: extras?.tooDeep,
-            },
-          ),
+    (vars, template, key, name) => {
+      if (depth >= MAX_EXPAND_DEPTH) {
+        /*
+         * Said (#569) unless this build is itself one filling the same template in for its
+         * dotted names: that one asks them again inside itself until the limit, and the one
+         * further out has the value already.
+         */
+        if (!extras?.exposing?.includes(name) && !skippedDefaults.has(name)) {
+          skippedDefaults.set(name, [...fillChain, name]);
+        }
+        return undefined;
+      }
+      return deepReplace(
+        vars,
+        template,
+        `[[${key}]]`,
+        templateName,
+        hass,
+        true,
+        undefined,
+        depth + 1,
+        undefined,
+        shield,
+        true,
+        {
+          ...extras,
+          tooDeep: extras?.tooDeep,
+          skippedDefaults,
+          exposing: [...(extras?.exposing ?? []), name],
+        },
+      );
+    },
     (text) =>
       deepReplace(variableArray, {}, text, templateName, hass, true, undefined, depth + 1, undefined, shield, true),
     shared,
@@ -1974,6 +2007,7 @@ function deepReplaceBody(
         deepReplace(variableArray, {}, text, templateName, hass, true, undefined, depth + 1, undefined, shield, true, {
           ...extras,
           tooDeep: extras?.tooDeep,
+          skippedDefaults,
         }),
       !!shared && values === shared(),
     );
@@ -2043,6 +2077,8 @@ function deepReplaceBody(
         ...extras,
         budget,
         tooDeep,
+        skippedDefaults,
+        fillChain: [...fillChain, found.name ?? from?.name ?? '?'],
         haNames: fromHa ? new Set([...(haNames ?? []), ...fromHa]) : haNames,
         unsetSaid,
         ...(found.source === 'item' && found.name ? { itemTemplate: found.name } : {}),
@@ -2255,7 +2291,25 @@ function deepReplaceBody(
         if (stepName(step) === WITH_STEP) return { refused: localize('warn.with_not_alone') };
         return { refused: localize('warn.step_not_alone', { step: `${stepName(step)}:` }) };
       }
-      if (depth >= MAX_EXPAND_DEPTH) return { refused: localize('warn.fills_itself', { name }) };
+      if (depth >= MAX_EXPAND_DEPTH) {
+        /*
+         * Only a name already being filled in further out fills itself in (#569): the loop is
+         * shown from its last start. Anything else is nested deep, and said so with its path.
+         */
+        const start = fillChain.lastIndexOf(name);
+        if (start >= 0) {
+          return {
+            refused: localize('warn.fills_itself', { name, chain: showChain([...fillChain.slice(start), name]) }),
+          };
+        }
+        return {
+          refused: localize('warn.nested_too_deep', {
+            name,
+            depth: MAX_EXPAND_DEPTH,
+            chain: showChain([...fillChain, name]),
+          }),
+        };
+      }
       /*
        * `slot` (idea 35) puts the variable's own value into the list it sits in: a list of
        * cards entry for entry, a mapping as one. Nothing to fill in, so nothing is looked up
@@ -2365,7 +2419,9 @@ function deepReplaceBody(
       // A body still carrying a structural placeholder of its own name is one that fills
       // itself in: refused here, so every level says so rather than inserting another copy
       // of it on every pass until the size ceiling stops it.
-      if (placeholderJson(value)?.includes(`[[${name}|`)) return { refused: localize('warn.fills_itself', { name }) };
+      if (placeholderJson(value)?.includes(`[[${name}|`)) {
+        return { refused: localize('warn.fills_itself', { name, chain: showChain([name, name]) }) };
+      }
       return { value };
     })();
     expansions.set(key, outcome);
@@ -2462,13 +2518,14 @@ function deepReplaceBody(
 
   // What an `if:` reads: a variable's value as it will end up, worked out once per name.
   const readDepth = extras?.readDepth ?? 0;
-  const tooDeep = extras?.tooDeep ?? new Set<string>();
+  const tooDeep = extras?.tooDeep ?? new Map<string, string[]>();
+  const readChain = extras?.readChain ?? [];
   // What a value read below this one is handed: one level further down, and the same note
   // of what was given up on.
   const deeper = (name: string, raw: unknown): BuildExtras | undefined => {
     if (typeof raw !== 'string' || !PLACEHOLDER.test(raw)) return undefined;
     if (readDepth >= MAX_CONDITION_DEPTH) {
-      tooDeep.add(name);
+      if (!tooDeep.has(name)) tooDeep.set(name, [...readChain, name]);
       return undefined;
     }
     // With the dashboard's item templates and context, so a value written as
@@ -2479,6 +2536,9 @@ function deepReplaceBody(
       templateChain: extras?.templateChain,
       readDepth: readDepth + 1,
       tooDeep,
+      readChain: [...readChain, name],
+      fillChain,
+      skippedDefaults,
       reading,
     };
   };
@@ -2650,7 +2710,14 @@ function deepReplaceBody(
 
   // Said once, by the build that started the reading, however many fills and reads met it.
   if (!extras?.tooDeep && tooDeep.size) {
-    say(localize('warn.read_too_deep', { names: [...tooDeep].join(', '), depth: MAX_CONDITION_DEPTH }));
+    const names = [...tooDeep].map(([name, chain]) => `${name} (${showChain(chain)})`).join(', ');
+    say(localize('warn.read_too_deep', { names, depth: MAX_CONDITION_DEPTH }));
+  }
+  // The same for item templates whose defaults a build too deep left out (#569), each on its own.
+  if (!extras?.skippedDefaults) {
+    for (const [name, chain] of skippedDefaults) {
+      say(localize('warn.defaults_too_deep', { name, depth: MAX_EXPAND_DEPTH, chain: showChain(chain) }));
+    }
   }
   const known = (name: string): boolean => Object.prototype.hasOwnProperty.call(values, name);
   if (trace) noteLeftStanding(trace, jsonConfig, refused, known);

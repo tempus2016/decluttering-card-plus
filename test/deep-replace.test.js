@@ -2416,7 +2416,7 @@ check(
   console.warn = warn;
   check(
     'past the limit it says so',
-    warned.some((message) => message.includes('more than 8 deep')),
+    warned.some((message) => message.includes('more than 8 values deep')),
     true,
   );
 
@@ -3389,4 +3389,131 @@ console.warn = realWarn;
   );
   check('findLoop ignores escaped placeholders', findLoop('a', { a: '[[!a]]' }), undefined);
   check('findLoop finds nothing for a chain that ends', findLoop('a', { a: '[[b]]', b: 'end' }), undefined);
+}
+
+/* --------------------- nesting limits name what they stopped and the path to it (#569) */
+{
+  const capture = (fn) => {
+    const said = [];
+    const warn = console.warn;
+    console.warn = (message) => said.push(String(message));
+    try {
+      return { out: fn(), said };
+    } finally {
+      console.warn = warn;
+    }
+  };
+  // l1 fills l2 fills ... lN, each a with: inside the one before, lN holding the leaf.
+  const ladder = (n) => {
+    const templates = {};
+    for (let i = 1; i < n; i += 1) templates[`l${i}`] = { item: { next: `[[l${i + 1}|with:x=1]]` } };
+    templates[`l${n}`] = { item: { leaf: '[[x]]' } };
+    return templates;
+  };
+  const nested = (n, leaf) => {
+    let value = leaf;
+    for (let i = 1; i < n; i += 1) value = { next: value };
+    return value;
+  };
+  const build = (content, itemTemplates, v = []) =>
+    capture(() =>
+      deepReplace(v, {}, content, 'tpl', undefined, false, undefined, 0, undefined, undefined, false, {
+        itemTemplates,
+      }),
+    );
+
+  const seven = build({ c: '[[l1|with:x=1]]' }, ladder(7));
+  check('seven item templates, each a with: inside the last, fill all the way in', seven.out, {
+    c: nested(7, { leaf: '1' }),
+  });
+  check(
+    'and nothing is said to fill itself in',
+    seven.said.filter((m) => m.includes('fills itself in')),
+    [],
+  );
+
+  const self = build({ c: '[[self|with:a=1]]' }, { self: { item: '[[self|with:a=1]]' } });
+  check('a body that fills itself in is still refused', self.out, { c: '[[self|with:a=1]]' });
+  check(
+    'and the warning says so, with the loop',
+    self.said.some((m) => m.includes('fills itself in') && m.includes('self → self')),
+    true,
+  );
+
+  const ten = build({ c: '[[l1|with:x=1]]' }, ladder(10));
+  const tenSaid = ten.said.join('\n');
+  check('ten item templates deep is refused as too deep, not as a loop', tenSaid.includes('fills itself in'), false);
+  check(
+    'and the warning names the path down to it',
+    /l9 sits 8 with:\/repeat: levels deep \(l1 → l2 → l3 → l4 → l5 → l6 → l7 → l8 → l9\)/.test(tenSaid),
+    true,
+  );
+
+  // An item template with a default mapping, reached past the limit.
+  const merging = ladder(8);
+  merging.l8 = { default: [{ m: { a: 1 } }], item: { got: '[[m|merge:other]]' } };
+  const atLimit = build({ c: '[[l1|with:x=1]]' }, merging, [{ other: { b: 2 } }]);
+  check(
+    'one right inside the limit still has its default',
+    JSON.stringify(atLimit.out).includes('"got":{"a":1,"b":2}'),
+    true,
+  );
+  merging.l8.item = { next: '[[l9|with:x=1]]' };
+  merging.l9 = { default: [{ m: { a: 1 } }], item: { got: '[[m|merge:other]]' } };
+  const past = build({ c: '[[l1|with:x=1]]' }, merging, [{ other: { b: 2 } }]);
+  check(
+    'one past it says it is nested too deep, not only that its value is not set',
+    past.said.some((m) => m.includes('l9 sits 8 with:/repeat: levels deep')),
+    true,
+  );
+
+  // A value read through a with: at the deepest build, whose defaults could not be filled in.
+  const holder = { holder: { default: [{ m: 'deep' }], item: { m: '[[m]]' } } };
+  const dottedLadder = { ...ladder(8), ...holder };
+  dottedLadder.l8 = { default: [{ p: '[[holder|with:z=1]]' }], item: { got: '[[p.m]]' } };
+  const dotted = build({ c: '[[l1|with:x=1]]' }, dottedLadder);
+  const shallow = { ...ladder(7), ...holder };
+  shallow.l7 = { default: [{ p: '[[holder|with:z=1]]' }], item: { got: '[[p.m]]' } };
+  const fine = build({ c: '[[l1|with:x=1]]' }, shallow);
+  check('a dotted read of a with: value seven deep is filled in', fine.out, { c: nested(7, { got: 'deep' }) });
+  check(
+    'and nothing is said about defaults',
+    fine.said.filter((m) => m.includes('levels deep')),
+    [],
+  );
+  const top = build({ c: '[[l1|with:x=1]]' }, { ...ladder(8), ...holder, l8: { item: { got: '[[p.m]]' } } }, [
+    { p: '[[holder|with:z=1]]' },
+  ]);
+  check('a dotted read worked out further out reaches the deepest build', top.out, { c: nested(8, { got: 'deep' }) });
+  check(
+    'without a word about defaults',
+    top.said.filter((m) => m.includes('levels deep')),
+    [],
+  );
+  check(
+    "an item template's defaults skipped for depth are said, with the path",
+    dotted.said.some(
+      (m) => m.includes('holder') && m.includes('l1 → l2 → l3 → l4 → l5 → l6 → l7 → l8') && !m.includes('fills itself'),
+    ),
+    true,
+  );
+
+  // A chain of values each made from the next, read through conditions past the limit.
+  const v = [{ v0: 'no' }, { yes: 'yes' }, { x: 'X' }];
+  for (let i = 1; i <= 12; i += 1) v.push({ [`v${i}`]: `[[yes|if:v${i - 1}?]]` });
+  const read = capture(() => deepReplace(v, {}, { a: '[[x|if:v12?]]' }, 't', undefined, false));
+  const tooDeep = read.said.find((m) => m.includes('values deep'));
+  check(
+    'the too-deep read lists the path that ends in the value given up',
+    !!tooDeep &&
+      tooDeep.includes('v4 (v12 → v11 → v10 → v9 → v8 → v7 → v6 → v5 → v4)') &&
+      !/Shorten the chain of values it is made from/.test(tooDeep),
+    true,
+  );
+
+  // Two copies of itself in its own body: refused, and quickly, whatever the depth limit.
+  const started = Date.now();
+  const two = build({ c: '[[two|with:a=1]]' }, { two: { item: { a: '[[two|with:a=1]]', b: '[[two|with:a=1]]' } } });
+  check('a body holding itself twice is refused', two.out, { c: '[[two|with:a=1]]' });
+  check('and refused quickly', Date.now() - started < 1000, true);
 }
