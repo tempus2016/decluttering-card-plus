@@ -316,7 +316,7 @@
   "warn.refused_pick": "pick: non dà nulla quando nessuna voce ha quel valore, o quando la voce trovata non ha quel campo. Aggiungi |default:qualcosa dopo.",
   "warn.unknown_step": "decluttering-card-plus: {which} Il segnaposto resta nella scheda così come è scritto.",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" non è un passaggio che questa scheda conosce.",
-  "warn.step_not_alone": "Dopo {step} sono ammessi solo if:, unless:, flat, entries o registry",
+  "warn.step_not_alone": "Dopo {step} sono ammessi solo if:, unless:, flat, empty:, entries o registry",
   "warn.with_not_alone": "Dopo with: sono ammessi solo if: o unless:",
   "warn.registry_no_keys": "{arg} non ha nessuna delle chiavi di una sorgente del registro (area, domain, entities, label e così via), quindi |registry non vi trova nulla. Usa |entries per scorrerne le voci.",
   "warn.fills_itself": "{name} si compila da solo senza fine ({chain})",

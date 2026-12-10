@@ -316,7 +316,7 @@
   "warn.refused_pick": "pick: ничего не даёт, если нет записи с таким значением или у найденной записи нет такого поля. Добавьте после него |default:что-то.",
   "warn.unknown_step": "decluttering-card-plus: {which} Заполнитель оставлен в карточке как есть.",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" - неизвестный этой карточке шаг.",
-  "warn.step_not_alone": "После {step} допускаются только if:, unless:, flat, entries или registry",
+  "warn.step_not_alone": "После {step} допускаются только if:, unless:, flat, empty:, entries или registry",
   "warn.with_not_alone": "После with: допускаются только if: или unless:",
   "warn.registry_no_keys": "В {arg} нет ни одного ключа источника реестра (area, domain, entities, label и т. д.), поэтому |registry в нём ничего не найдёт. Используйте |entries, чтобы перебрать его записи.",
   "warn.fills_itself": "{name} бесконечно подставляет сам себя ({chain})",

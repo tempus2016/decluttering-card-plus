@@ -316,7 +316,7 @@
   "warn.refused_pick": "pick: tidak memberi apa pun jika tidak ada entri dengan nilai itu, atau entri yang ditemukan tidak punya kolom tersebut. Tambahkan |default:sesuatu setelahnya.",
   "warn.unknown_step": "decluttering-card-plus: {which} Placeholder dibiarkan di kartu apa adanya.",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" bukan langkah yang dikenal kartu ini.",
-  "warn.step_not_alone": "Setelah {step} hanya boleh if:, unless:, flat, entries, atau registry",
+  "warn.step_not_alone": "Setelah {step} hanya boleh if:, unless:, flat, empty:, entries, atau registry",
   "warn.with_not_alone": "Setelah with: hanya boleh if: atau unless:",
   "warn.registry_no_keys": "{arg} tidak punya satu pun kunci sumber registri (area, domain, entities, label, dan sebagainya), jadi |registry tidak menemukan apa pun di dalamnya. Pakai |entries untuk menelusuri entri-entrinya.",
   "warn.fills_itself": "{name} mengisi dirinya sendiri tanpa akhir ({chain})",

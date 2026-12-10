@@ -316,7 +316,7 @@
   "warn.refused_pick": "pick: ne donne rien quand aucune entrée n'a cette valeur ou que l'entrée trouvée n'a pas ce champ. Ajoutez |default:quelque-chose après.",
   "warn.unknown_step": "decluttering-card-plus : {which} Le marqueur reste dans la carte tel qu'il est écrit.",
   "warn.unknown_step_one": "{placeholder} : \"{step}\" n'est pas une étape que cette carte connaît.",
-  "warn.step_not_alone": "Après {step}, seuls if:, unless:, flat, entries ou registry sont permis",
+  "warn.step_not_alone": "Après {step}, seuls if:, unless:, flat, empty:, entries ou registry sont permis",
   "warn.with_not_alone": "Après with:, seuls if: ou unless: sont permis",
   "warn.registry_no_keys": "{arg} n'a aucune des clés d'une source du registre (area, domain, entities, label, etc.), donc |registry n'y trouve rien. Utilise |entries pour parcourir ses entrées.",
   "warn.fills_itself": "{name} se remplit lui-même sans fin ({chain})",

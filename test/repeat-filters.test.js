@@ -232,7 +232,7 @@ check(
 );
 check(
   'with the old warning',
-  said.some((m) => m.includes('repeat: can only be followed by if:, unless:, flat, entries or registry')),
+  said.some((m) => m.includes('repeat: can only be followed by if:, unless:, flat, empty:, entries or registry')),
   true,
 );
 said.length = 0;
