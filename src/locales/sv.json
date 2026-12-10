@@ -319,8 +319,10 @@
   "warn.step_not_alone": "{step} kan bara följas av if:, unless:, flat, entries eller registry",
   "warn.with_not_alone": "with: kan bara följas av if: eller unless:",
   "warn.registry_no_keys": "{arg} har ingen av en registerkällas nycklar (area, domain, entities, label och så vidare), så |registry hittar inget i den. Använd |entries för att gå igenom dess poster.",
-  "warn.fills_itself": "{name} fyller i sig själv i all oändlighet",
-  "warn.read_too_deep": "decluttering-card-plus: {names} byggs av andra värden mer än {depth} nivåer djupt, så den användes halvfärdig. Korta ned kedjan av värden den görs av.",
+  "warn.fills_itself": "{name} fyller i sig själv i all oändlighet ({chain})",
+  "warn.nested_too_deep": "{name} ligger {depth} with:/repeat:-nivåer djupt ({chain}), det mesta som går; gör nästlingen plattare eller flytta en del av den till ett eget kort",
+  "warn.defaults_too_deep": "decluttering-card-plus: {name} ligger {depth} with:/repeat:-nivåer djupt ({chain}), det mesta som går, så dess default:- och let:-värden fylldes inte i. Gör nästlingen plattare eller flytta en del av den till ett eget kort.",
+  "warn.read_too_deep": "decluttering-card-plus: {names} lästes mer än {depth} värden djupt, så den användes halvfärdig. Läs den närmare kortet, eller korta ned vägen.",
   "warn.too_many_fills": "fler än {max} kopior skulle fyllas i över det här kortet, så resten hoppas över",
   "warn.not_a_list_source": "{arg} är inte en lista, en mappning eller en registerkälla",
   "warn.flat_after_repeat": "flat fungerar bara direkt efter en repeat:",
@@ -1227,5 +1229,10 @@
   "rebuild.gone": "försvann",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: fungerar bara efter en repeat:",
+  "warn.empty_twice": "en repeat: tar ett empty:, och den här har fler än ett",
+  "warn.empty_not_found": "empty: anger {name}, men det finns ingen objektmall med det namnet här",
+  "warn.where_not_list": "{step} behåller poster i en lista eller mappning, och \"{value}\" är ingetdera, så inga behölls",
+  "trace.repeat_empty_used": "{placeholder} gav inga kopior, så {name} från dess empty: sattes in i stället"
 }

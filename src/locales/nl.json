@@ -319,8 +319,10 @@
   "warn.step_not_alone": "Na {step} mogen alleen if:, unless:, flat, entries of registry volgen",
   "warn.with_not_alone": "Na with: mogen alleen if: of unless: volgen",
   "warn.registry_no_keys": "{arg} heeft geen van de sleutels van een registerbron (area, domain, entities, label enzovoort), dus |registry vindt er niets in. Gebruik |entries om de items te doorlopen.",
-  "warn.fills_itself": "{name} vult zichzelf eindeloos in",
-  "warn.read_too_deep": "decluttering-card-plus: {names} wordt opgebouwd uit meer dan {depth} niveaus andere waarden en is daarom half opgebouwd gebruikt. Maak de keten van waarden waaruit hij bestaat korter.",
+  "warn.fills_itself": "{name} vult zichzelf eindeloos in ({chain})",
+  "warn.nested_too_deep": "{name} zit {depth} with:/repeat:-niveaus diep ({chain}), het maximum; maak de nesting platter of verplaats een deel naar een eigen kaart",
+  "warn.defaults_too_deep": "decluttering-card-plus: {name} zit {depth} with:/repeat:-niveaus diep ({chain}), het maximum, dus zijn default:- en let:-waarden zijn niet ingevuld. Maak de nesting platter of verplaats een deel naar een eigen kaart.",
+  "warn.read_too_deep": "decluttering-card-plus: {names} werd via meer dan {depth} waarden gelezen en is daarom half opgebouwd gebruikt. Lees hem dichter bij de kaart, of maak het pad korter.",
   "warn.too_many_fills": "er zouden meer dan {max} kopieën in deze kaart worden ingevuld, de rest blijft weg",
   "warn.not_a_list_source": "{arg} is geen lijst, geen mapping en geen registerbron",
   "warn.flat_after_repeat": "flat werkt alleen direct na een repeat:",
@@ -1227,5 +1229,10 @@
   "rebuild.gone": "verdwenen",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: werkt alleen na een repeat:",
+  "warn.empty_twice": "een repeat: neemt één empty:, en deze heeft er meer dan één",
+  "warn.empty_not_found": "empty: noemt {name}, maar er is hier geen itemsjabloon met die naam",
+  "warn.where_not_list": "{step} houdt items van een lijst of mapping over, en \"{value}\" is geen van beide, dus er bleef niets over",
+  "trace.repeat_empty_used": "{placeholder} maakte geen kopieën, dus kwam {name} uit zijn empty: ervoor in de plaats"
 }

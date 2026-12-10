@@ -319,8 +319,10 @@
   "warn.step_not_alone": "Setelah {step} hanya boleh if:, unless:, flat, entries, atau registry",
   "warn.with_not_alone": "Setelah with: hanya boleh if: atau unless:",
   "warn.registry_no_keys": "{arg} tidak punya satu pun kunci sumber registri (area, domain, entities, label, dan sebagainya), jadi |registry tidak menemukan apa pun di dalamnya. Pakai |entries untuk menelusuri entri-entrinya.",
-  "warn.fills_itself": "{name} mengisi dirinya sendiri tanpa akhir",
-  "warn.read_too_deep": "decluttering-card-plus: {names} dibangun dari nilai lain lebih dari {depth} tingkat, jadi dipakai dalam keadaan setengah jadi. Perpendek rantai nilai pembentuknya.",
+  "warn.fills_itself": "{name} mengisi dirinya sendiri tanpa akhir ({chain})",
+  "warn.nested_too_deep": "{name} berada {depth} tingkat with:/repeat: dalamnya ({chain}), batas terbanyak; ratakan susunannya atau pindahkan sebagian ke kartu tersendiri",
+  "warn.defaults_too_deep": "decluttering-card-plus: {name} berada {depth} tingkat with:/repeat: dalamnya ({chain}), batas terbanyak, jadi nilai default: dan let: miliknya tidak diisi. Ratakan susunannya atau pindahkan sebagian ke kartu tersendiri.",
+  "warn.read_too_deep": "decluttering-card-plus: {names} dibaca lebih dari {depth} nilai dalamnya, jadi dipakai dalam keadaan setengah jadi. Baca lebih dekat ke kartu, atau perpendek jalurnya.",
   "warn.too_many_fills": "lebih dari {max} salinan akan diisi di kartu ini, jadi sisanya dibiarkan",
   "warn.not_a_list_source": "{arg} bukan daftar, pemetaan, atau sumber registri",
   "warn.flat_after_repeat": "flat hanya bekerja langsung setelah repeat:",
@@ -1227,5 +1229,10 @@
   "rebuild.gone": "hilang",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: hanya berfungsi setelah repeat:",
+  "warn.empty_twice": "repeat: menerima satu empty:, dan yang ini punya lebih dari satu",
+  "warn.empty_not_found": "empty: menyebut {name}, tetapi di sini tidak ada templat item dengan nama itu",
+  "warn.where_not_list": "{step} menyimpan entri dari daftar atau pemetaan, dan \"{value}\" bukan keduanya, jadi tidak ada yang disimpan",
+  "trace.repeat_empty_used": "{placeholder} tidak membuat salinan, jadi {name} dari empty: miliknya dipakai sebagai gantinya"
 }

@@ -319,8 +319,10 @@
   "warn.step_not_alone": "{step} 뒤에는 if:, unless:, flat, entries, registry만 올 수 있습니다",
   "warn.with_not_alone": "with: 뒤에는 if: 또는 unless:만 올 수 있습니다",
   "warn.registry_no_keys": "{arg}에는 레지스트리 소스의 키(area, domain, entities, label 등)가 없으므로 |registry가 아무것도 찾지 못합니다. 항목을 순회하려면 |entries를 쓰세요.",
-  "warn.fills_itself": "{name}이(가) 끝없이 자기 자신을 채웁니다",
-  "warn.read_too_deep": "decluttering-card-plus: {names}이(가) {depth}단계 넘게 다른 값으로부터 만들어져 일부만 만들어진 상태로 사용했습니다. 값을 만드는 체인을 줄이세요.",
+  "warn.fills_itself": "{name}이(가) 끝없이 자기 자신을 채웁니다 ({chain})",
+  "warn.nested_too_deep": "{name}이(가) with:/repeat: {depth}단계 깊이에 있습니다 ({chain}). 이것이 최대입니다. 중첩을 줄이거나 일부를 별도 카드로 옮기세요",
+  "warn.defaults_too_deep": "decluttering-card-plus: {name}이(가) with:/repeat: {depth}단계 깊이에 있어 ({chain}) 최대에 이르렀으므로 default: 및 let: 값을 채우지 않았습니다. 중첩을 줄이거나 일부를 별도 카드로 옮기세요.",
+  "warn.read_too_deep": "decluttering-card-plus: {names}이(가) {depth}개가 넘는 값을 거쳐 읽혀 일부만 만들어진 상태로 사용했습니다. 카드에 더 가까운 곳에서 읽거나 경로를 줄이세요.",
   "warn.too_many_fills": "이 카드 전체에서 채울 사본이 {max}개를 넘어 나머지는 남겨 두었습니다",
   "warn.not_a_list_source": "{arg}은(는) 목록, 매핑 또는 레지스트리 소스가 아닙니다",
   "warn.flat_after_repeat": "flat은 repeat: 바로 뒤에서만 동작합니다",
@@ -1227,5 +1229,10 @@
   "rebuild.gone": "사라짐",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: 는 repeat: 뒤에서만 작동합니다",
+  "warn.empty_twice": "repeat: 에는 empty: 를 하나만 쓸 수 있는데, 여기에는 둘 이상 있습니다",
+  "warn.empty_not_found": "empty: 가 {name} 을(를) 가리키지만 여기에 그 이름의 항목 템플릿이 없습니다",
+  "warn.where_not_list": "{step} 는 목록이나 매핑의 항목을 남기는데, \"{value}\" 는 둘 다 아니므로 아무것도 남지 않았습니다",
+  "trace.repeat_empty_used": "{placeholder} 가 복사본을 만들지 않아 대신 empty: 의 {name} 을(를) 넣었습니다"
 }

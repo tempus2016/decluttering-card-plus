@@ -319,8 +319,10 @@
   "warn.step_not_alone": "{step} 之后只能跟 if:、unless:、flat、entries 或 registry",
   "warn.with_not_alone": "with: 之后只能跟 if: 或 unless:",
   "warn.registry_no_keys": "{arg} 不含任何注册表来源的键（area、domain、entities、label 等），因此 |registry 在其中找不到任何内容。请使用 |entries 遍历其条目。",
-  "warn.fills_itself": "{name} 无休止地填充自身",
-  "warn.read_too_deep": "decluttering-card-plus：{names} 由其他值构建，嵌套超过 {depth} 层，因此在未构建完成时就被使用。请缩短构成它的值链。",
+  "warn.fills_itself": "{name} 无休止地填充自身（{chain}）",
+  "warn.nested_too_deep": "{name} 位于 with:/repeat: 第 {depth} 层（{chain}），已达上限；请减少嵌套，或将其中一部分移到单独的卡片",
+  "warn.defaults_too_deep": "decluttering-card-plus：{name} 位于 with:/repeat: 第 {depth} 层（{chain}），已达上限，因此其 default: 和 let: 值未被填入。请减少嵌套，或将其中一部分移到单独的卡片。",
+  "warn.read_too_deep": "decluttering-card-plus：{names} 经过超过 {depth} 个值才被读取，因此在未构建完成时就被使用。请在离卡片更近的地方读取，或缩短路径。",
   "warn.too_many_fills": "此卡片中将填充超过 {max} 份副本，其余的已省略",
   "warn.not_a_list_source": "{arg} 不是列表、映射或注册表来源",
   "warn.flat_after_repeat": "flat 只能紧跟在 repeat: 之后",
@@ -1227,5 +1229,10 @@
   "rebuild.gone": "消失",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: 只能用在 repeat: 之后",
+  "warn.empty_twice": "一个 repeat: 只能带一个 empty:，这里有多个",
+  "warn.empty_not_found": "empty: 指定了 {name}，但这里没有这个名字的条目模板",
+  "warn.where_not_list": "{step} 保留列表或映射中的条目，而 \"{value}\" 两者都不是，所以什么也没保留",
+  "trace.repeat_empty_used": "{placeholder} 没有生成副本，所以改用了它的 empty: 中的 {name}"
 }

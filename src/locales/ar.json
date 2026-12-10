@@ -319,8 +319,10 @@
   "warn.step_not_alone": "لا يمكن أن يتبع {step} إلا if: أو unless: أو flat أو entries أو registry",
   "warn.with_not_alone": "لا يمكن أن يتبع with: إلا if: أو unless:",
   "warn.registry_no_keys": "{arg} لا يحتوي على أي من مفاتيح مصدر السجل (area وdomain وentities وlabel وغيرها)، لذا لا يجد |registry فيه شيئاً. استخدم |entries للمرور على إدخالاته.",
-  "warn.fills_itself": "{name} يملأ نفسه بلا نهاية",
-  "warn.read_too_deep": "decluttering-card-plus: {names} مبني من قيم أخرى بعمق يزيد على {depth}، لذا استُخدم مبنياً جزئياً. اختصر سلسلة القيم التي يتكوّن منها.",
+  "warn.fills_itself": "{name} يملأ نفسه بلا نهاية ({chain})",
+  "warn.nested_too_deep": "يقع {name} على عمق {depth} مستويات من with:/repeat: ({chain})، وهو الحد الأقصى؛ قلّل التداخل أو انقل جزءاً منه إلى بطاقة خاصة به",
+  "warn.defaults_too_deep": "decluttering-card-plus: يقع {name} على عمق {depth} مستويات من with:/repeat: ({chain})، وهو الحد الأقصى، لذا لم تُملأ قيم default: وlet: الخاصة به. قلّل التداخل أو انقل جزءاً منه إلى بطاقة خاصة به.",
+  "warn.read_too_deep": "decluttering-card-plus: قُرئ {names} على عمق يزيد على {depth} قيم، لذا استُخدم مبنياً جزئياً. اقرأه أقرب إلى البطاقة، أو اختصر المسار.",
   "warn.too_many_fills": "ستُملأ أكثر من {max} نسخة في هذه البطاقة، لذا تُركت البقية",
   "warn.not_a_list_source": "{arg} ليس قائمة ولا تعييناً ولا مصدر سجل",
   "warn.flat_after_repeat": "flat لا يعمل إلا مباشرة بعد repeat:",
@@ -1227,5 +1229,10 @@
   "rebuild.gone": "اختفى",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: يعمل فقط بعد repeat:",
+  "warn.empty_twice": "يقبل repeat: خطوة empty: واحدة، وهذا فيه أكثر من واحدة",
+  "warn.empty_not_found": "يسمي empty: القالب {name}، لكن لا يوجد هنا قالب عنصر بهذا الاسم",
+  "warn.where_not_list": "{step} يحتفظ بإدخالات قائمة أو تعيين، و\"{value}\" ليس أيًا منهما، لذلك لم يحتفظ بشيء",
+  "trace.repeat_empty_used": "لم ينتج {placeholder} أي نسخ، لذلك وُضع {name} من empty: الخاص به بدلًا منها"
 }

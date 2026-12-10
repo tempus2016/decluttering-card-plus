@@ -319,8 +319,10 @@
   "warn.step_not_alone": "Після {step} може йти лише if:, unless:, flat, entries або registry",
   "warn.with_not_alone": "Після with: може йти лише if: або unless:",
   "warn.registry_no_keys": "{arg} не має жодного з ключів джерела реєстру (area, domain, entities, label тощо), тож |registry нічого в ньому не знаходить. Використайте |entries, щоб перебрати його записи.",
-  "warn.fills_itself": "{name} заповнює сам себе нескінченно",
-  "warn.read_too_deep": "decluttering-card-plus: {names} будується з інших значень глибше ніж на {depth} рівнів, тож використано недобудоване. Скоротіть ланцюжок значень, з яких воно складається.",
+  "warn.fills_itself": "{name} заповнює сам себе нескінченно ({chain})",
+  "warn.nested_too_deep": "{name} лежить на глибині {depth} рівнів with:/repeat: ({chain}), це максимум; зменште вкладеність або винесіть частину в окрему картку",
+  "warn.defaults_too_deep": "decluttering-card-plus: {name} лежить на глибині {depth} рівнів with:/repeat: ({chain}), це максимум, тож його значення default: і let: не заповнено. Зменште вкладеність або винесіть частину в окрему картку.",
+  "warn.read_too_deep": "decluttering-card-plus: {names} прочитано через понад {depth} значень углиб, тож використано недобудованим. Читайте його ближче до картки або скоротіть шлях.",
   "warn.too_many_fills": "у цій картці довелося б заповнити понад {max} копій, тож решту пропущено",
   "warn.not_a_list_source": "{arg} не є списком, словником чи джерелом реєстру",
   "warn.flat_after_repeat": "flat працює лише одразу після repeat:",
@@ -1227,5 +1229,10 @@
   "rebuild.gone": "зникла",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: працює лише після repeat:",
+  "warn.empty_twice": "repeat: приймає один empty:, а тут їх більше одного",
+  "warn.empty_not_found": "empty: вказує {name}, але шаблону елемента з такою назвою тут немає",
+  "warn.where_not_list": "{step} залишає записи списку чи зіставлення, а \"{value}\" — ні те ні інше, тож нічого не залишилось",
+  "trace.repeat_empty_used": "{placeholder} не створив копій, тож замість них вставлено {name} з його empty:"
 }

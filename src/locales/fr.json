@@ -319,8 +319,10 @@
   "warn.step_not_alone": "Après {step}, seuls if:, unless:, flat, entries ou registry sont permis",
   "warn.with_not_alone": "Après with:, seuls if: ou unless: sont permis",
   "warn.registry_no_keys": "{arg} n'a aucune des clés d'une source du registre (area, domain, entities, label, etc.), donc |registry n'y trouve rien. Utilise |entries pour parcourir ses entrées.",
-  "warn.fills_itself": "{name} se remplit lui-même sans fin",
-  "warn.read_too_deep": "decluttering-card-plus: {names} est construit à partir d'autres valeurs sur plus de {depth} niveaux, il a donc été utilisé à moitié construit. Raccourcis la chaîne de valeurs dont il dépend.",
+  "warn.fills_itself": "{name} se remplit lui-même sans fin ({chain})",
+  "warn.nested_too_deep": "{name} se trouve à {depth} niveaux de with:/repeat: ({chain}), le maximum possible ; aplatis l'imbrication ou déplace une partie dans une carte à part",
+  "warn.defaults_too_deep": "decluttering-card-plus: {name} se trouve à {depth} niveaux de with:/repeat: ({chain}), le maximum possible, donc ses valeurs default: et let: n'ont pas été remplies. Aplatis l'imbrication ou déplace une partie dans une carte à part.",
+  "warn.read_too_deep": "decluttering-card-plus: {names} a été lu à plus de {depth} valeurs de profondeur, il a donc été utilisé à moitié construit. Lis-le plus près de la carte, ou raccourcis le chemin.",
   "warn.too_many_fills": "plus de {max} copies seraient remplies dans cette carte, le reste est laissé de côté",
   "warn.not_a_list_source": "{arg} n'est ni une liste, ni un dictionnaire, ni une source du registre",
   "warn.flat_after_repeat": "flat ne fonctionne que juste après un repeat:",
@@ -1227,5 +1229,10 @@
   "rebuild.gone": "disparue",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: ne fonctionne qu’après un repeat:",
+  "warn.empty_twice": "un repeat: prend un seul empty:, et celui-ci en a plusieurs",
+  "warn.empty_not_found": "empty: nomme {name}, mais aucun modèle d’élément ne porte ce nom ici",
+  "warn.where_not_list": "{step} garde les entrées d’une liste ou d’un mapping, et « {value} » n’est ni l’un ni l’autre, donc rien n’a été gardé",
+  "trace.repeat_empty_used": "{placeholder} n’a produit aucune copie, donc {name} de son empty: a été mis à la place"
 }

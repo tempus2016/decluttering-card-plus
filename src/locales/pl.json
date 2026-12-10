@@ -319,8 +319,10 @@
   "warn.step_not_alone": "Po {step} może wystąpić tylko if:, unless:, flat, entries lub registry",
   "warn.with_not_alone": "Po with: może wystąpić tylko if: lub unless:",
   "warn.registry_no_keys": "{arg} nie ma żadnego z kluczy źródła rejestru (area, domain, entities, label itd.), więc |registry nic w nim nie znajduje. Użyj |entries, aby przejść przez jego wpisy.",
-  "warn.fills_itself": "{name} wypełnia samo siebie bez końca",
-  "warn.read_too_deep": "decluttering-card-plus: {names} jest zbudowane z innych wartości głębiej niż {depth} poziomów, więc użyto go częściowo zbudowanego. Skróć łańcuch wartości, z których powstaje.",
+  "warn.fills_itself": "{name} wypełnia samo siebie bez końca ({chain})",
+  "warn.nested_too_deep": "{name} leży {depth} poziomów with:/repeat: w głąb ({chain}), to najwięcej, ile może być; spłaszcz zagnieżdżenie albo przenieś jego część do osobnej karty",
+  "warn.defaults_too_deep": "decluttering-card-plus: {name} leży {depth} poziomów with:/repeat: w głąb ({chain}), to najwięcej, ile może być, więc jego wartości default: i let: nie zostały wypełnione. Spłaszcz zagnieżdżenie albo przenieś jego część do osobnej karty.",
+  "warn.read_too_deep": "decluttering-card-plus: {names} odczytano przez więcej niż {depth} wartości w głąb, więc użyto go częściowo zbudowanego. Odczytaj go bliżej karty albo skróć ścieżkę.",
   "warn.too_many_fills": "w tej karcie zostałoby wypełnionych więcej niż {max} kopii, więc resztę pominięto",
   "warn.not_a_list_source": "{arg} nie jest listą, mapowaniem ani źródłem rejestru",
   "warn.flat_after_repeat": "flat działa tylko bezpośrednio po repeat:",
@@ -1227,5 +1229,10 @@
   "rebuild.gone": "zniknęła",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: działa tylko po repeat:",
+  "warn.empty_twice": "repeat: przyjmuje jedno empty:, a to ma więcej niż jedno",
+  "warn.empty_not_found": "empty: wskazuje {name}, ale nie ma tu szablonu elementu o tej nazwie",
+  "warn.where_not_list": "{step} zachowuje wpisy listy lub mapowania, a \"{value}\" nie jest żadnym z nich, więc nic nie zachowano",
+  "trace.repeat_empty_used": "{placeholder} nie utworzył kopii, więc zamiast tego wstawiono {name} z jego empty:"
 }

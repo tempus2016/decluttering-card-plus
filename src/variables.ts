@@ -27,6 +27,14 @@ import {
 
 // A template can describe each of its variables rather than just giving it a default, so
 // that the card instance editor can offer the right control instead of a box of YAML.
+/**
+ * Milliseconds a field's changes are held for before the preview hears of them (#567).
+ * @asType integer
+ * @minimum 1
+ * @maximum 10000
+ */
+export type PreviewDelay = number;
+
 export interface VariableDeclaration {
   name: string;
   label?: string;
@@ -87,8 +95,10 @@ export interface VariableDeclaration {
   /**
    * When the edit dialog's preview hears about a change to this field (#510): `typing`, on
    * every keystroke, or `leave`, once the field is left - for values a slow card rebuilds on.
+   * A whole number of milliseconds (#567) sends it once the field has gone that long without
+   * another change - for fields clicked rather than typed in: a multi-select, a dropdown, a slider.
    */
-  preview_on?: 'typing' | 'leave';
+  preview_on?: 'typing' | 'leave' | PreviewDelay;
   /**
    * A placeholder the value goes through before the template reads it (#524), with
    * `__this__` as the value as set: `clean: '[[__this__|to_hex]]'`. Every placeholder that
@@ -872,6 +882,71 @@ export function pickFrom(source: unknown, arg: string): unknown {
 }
 
 /*
+ * `where:` keeps every entry of a list that matches (#563), where `pick:` gives only the first:
+ * `where:level=low`, `where:level!=low`, `where:enabled` (a yes, read the way `bool` reads it)
+ * and `where:!enabled` (a no, or no such field). Fields are read the way `pick:` reads them, and
+ * `item` on an entry that is no mapping - an entity id in a list of them - is the entry itself.
+ * What comes out is a list, so `|count` says how many and a variable holding it can be repeated.
+ */
+export const WHERE_STEP = 'where';
+
+/** What a `where:` argument asks: the field, and the text it must equal or not, or a yes or a no. */
+export function whereArgs(arg: string): { field: string; wanted?: string; negate: boolean } | undefined {
+  const equals = arg.indexOf('=');
+  if (equals === -1) {
+    const bare = arg.trim();
+    const negate = bare.startsWith('!');
+    const field = (negate ? bare.slice(1) : bare).trim();
+    return field ? { field, negate } : undefined;
+  }
+  const negate = equals > 0 && arg[equals - 1] === '!';
+  const field = arg.slice(0, negate ? equals - 1 : equals).trim();
+  if (!field) return undefined;
+  return { field, wanted: stripHaMarks(argText(arg.slice(equals + 1).trim())), negate };
+}
+
+/** The entries of a list, or of a mapping of mappings, that a `where:` keeps. */
+export function whereFrom(source: unknown, arg: string): unknown[] {
+  const asked = whereArgs(arg);
+  if (!asked || !source || typeof source !== 'object') return [];
+  const entries: [string | undefined, unknown][] = Array.isArray(source)
+    ? source.map((entry) => [undefined, entry])
+    : Object.entries(source);
+  const kept: unknown[] = [];
+  for (const [key, entry] of entries) {
+    const mapping = !!entry && typeof entry === 'object' && !Array.isArray(entry);
+    const has = mapping
+      ? entryField(entry as Record<string, unknown>, asked.field, key)
+      : asked.field === 'item' && (entry === null || typeof entry !== 'object')
+        ? entry
+        : undefined;
+    let match: boolean;
+    if (asked.wanted === undefined) match = truthy(has) !== asked.negate;
+    else {
+      const equal =
+        has !== undefined && has !== null && typeof has !== 'object' && stripHaMarks(String(has)) === asked.wanted;
+      match = equal !== asked.negate;
+    }
+    if (match) kept.push(entry);
+  }
+  return kept;
+}
+
+/*
+ * `|empty:name` after a `repeat:` (#563): the item template filled in, once, when the repeat
+ * has no copies at all. Only read straight after a `repeat:`; the name is an item template's.
+ */
+export const EMPTY_STEP = 'empty';
+
+/** The item templates `|empty:` steps name in some text, so a sweep counts them as used. */
+export function emptyFallbackNames(text: string): string[] {
+  const names: string[] = [];
+  const pattern = new RegExp(`\\|${EMPTY_STEP}:([A-Za-z0-9_.-]+)(?=[|?\\]])`, 'g');
+  for (let match = pattern.exec(text); match !== null; match = pattern.exec(text)) names.push(match[1]);
+  return names;
+}
+
+/*
  * `to_list` and `to_map` turn a mapping into a list and back (#429). `to_list:key=type,value=entity`
  * makes `{dog: binary_sensor.a}` into `[{type: dog, entity: binary_sensor.a}]`, one entry per key in
  * the mapping's order, so a list step or a `repeat:` can work through it. A value that is itself a
@@ -1175,6 +1250,8 @@ export function takesStructure(step: string, value: unknown): boolean {
   if (stepName(step) === CONTAINS_STEP) return !!value && typeof value === 'object';
   // A list or a mapping is looked through for the entry `pick:` asks for (#429).
   if (stepName(step) === PICK_STEP) return !!value && typeof value === 'object';
+  // A list or a mapping of mappings is looked through for every entry `where:` keeps (#563).
+  if (stepName(step) === WHERE_STEP) return !!value && typeof value === 'object';
   // A mapping becomes a list, or a list a mapping (#429).
   if (isConvertStep(step)) return !!value && typeof value === 'object';
   // A template used as a step is handed a list or a mapping as it is (#548).
@@ -1614,6 +1691,7 @@ export function yieldsList(chain: string | undefined): boolean {
     if (
       stepName(step) === SPLIT_STEP ||
       stepName(step) === TO_LIST_STEP ||
+      stepName(step) === WHERE_STEP ||
       stepName(step) === MERGE_STEP ||
       step === TO_RGB_STEP
     )
@@ -2256,6 +2334,8 @@ const PARAM_PREFIXES = [
   CONTAINS_STEP,
   IS_STEP,
   PICK_STEP,
+  WHERE_STEP,
+  EMPTY_STEP,
   ...CONVERT_STEPS,
   MERGE_STEP,
   LOG_STEP,
@@ -2333,6 +2413,8 @@ export const KNOWN_PARAM_STEPS: string[] = [
   CONTAINS_STEP,
   IS_STEP,
   PICK_STEP,
+  WHERE_STEP,
+  EMPTY_STEP,
   ...CONVERT_STEPS,
   MERGE_STEP,
   LOG_STEP,
@@ -2735,6 +2817,21 @@ export function applyTransform(
       splitBefore = false;
       listedBefore = false;
       empty = text === undefined || text === '';
+      continue;
+    }
+
+    if (stepName(name) === WHERE_STEP) {
+      // The value itself, or a list a step before made (#563). Text has no entries: none are kept.
+      const source = list ?? firstHand;
+      if (!source || typeof source !== 'object') {
+        const said = list ? undefined : (text ?? '');
+        if (said) warnOnce('warn.where_not_list', name, said, hass);
+      }
+      const made = whereFrom(source, name.slice(WHERE_STEP.length + 1));
+      list = made;
+      text = undefined;
+      empty = made.length === 0;
+      listedBefore = true;
       continue;
     }
 
@@ -4176,10 +4273,13 @@ export function itemTemplatesReached(
   const names = Object.keys(itemTemplates);
   const visit = (text: string | undefined): void => {
     if (typeof text !== 'string') return;
+    // A repeat's `|empty:` stand-in (#563) is filled in by name as well.
+    const fallbacks = text.includes(`|${EMPTY_STEP}:`) ? emptyFallbackNames(text) : [];
     for (const name of names) {
       if (seen.has(name)) continue;
       // A function template (#307) is reached through a step: `[[room|occ_sens]]`, `|occ_sens:cat`.
-      const called = (itemTemplates[name] as any)?.function !== undefined && usesAsStep(text, name);
+      const called =
+        ((itemTemplates[name] as any)?.function !== undefined && usesAsStep(text, name)) || fallbacks.includes(name);
       if (!called && !text.includes(`[[${name}|`) && !text.includes(`[[${name}]]`) && !text.includes(`[[${name}?`)) {
         continue;
       }

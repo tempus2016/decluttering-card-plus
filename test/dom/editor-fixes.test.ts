@@ -1137,3 +1137,133 @@ describe('the card editor review', () => {
     }
   });
 });
+
+/*
+ * #567: `preview_on: <ms>` holds a field's changes until it has gone that long without
+ * another - for a multi-select, where each checkbox click moves focus and `leave` sent every
+ * pick. Focus moving inside the form leaves the hold alone; the delay sends it once.
+ */
+describe('preview_on with a delay (#567)', () => {
+  const template = {
+    variables: [
+      { name: 'rooms', preview_on: 150, selector: { select: { multiple: true, options: ['a', 'b', 'c'] } } },
+      { name: 'scale', preview_on: 'leave', selector: { text: {} } },
+      { name: 'title', selector: { text: {} } },
+    ],
+    card: { type: 'markdown', content: '[[title]] [[rooms]] [[scale]]' },
+  };
+  const mount = (): any => {
+    const lovelace = stubLovelace({ decluttering_templates: { rooms: template }, views: [{ cards: [] }] });
+    const editor = document.createElement('decluttering-card-plus-editor') as any;
+    editor.hass = stubHass();
+    editor.lovelace = lovelace.config;
+    editor.setConfig({ type: 'custom:decluttering-card-plus', template: 'rooms', variables: [{ rooms: ['a'] }] });
+    document.body.appendChild(editor);
+    return editor;
+  };
+  const formWith = (editor: any, name: string): any =>
+    [...(editor.shadowRoot?.querySelectorAll('ha-form') ?? [])].find((form: any) =>
+      (form.schema ?? []).some((entry: any) => entry?.name === name),
+    );
+  const change = (form: any, changed: Record<string, unknown>): void => {
+    form.dispatchEvent(
+      new CustomEvent('value-changed', {
+        detail: { value: { ...form.data, ...changed } },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  };
+  const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+  const listen = (editor: any): any[] => {
+    const sent: any[] = [];
+    editor.addEventListener('config-changed', (ev: CustomEvent) => sent.push(ev.detail.config));
+    return sent;
+  };
+
+  it('quick picks send one change once the delay has passed, and focus moving does not send it', async () => {
+    const editor = mount();
+    try {
+      await until(() => !!formWith(editor, 'variable:rooms'), 3000, 'the rooms field');
+      const sent = listen(editor);
+      const form = (): any => formWith(editor, 'variable:rooms');
+      change(form(), { 'variable:rooms': ['a', 'b'] });
+      await wait(50);
+      form().dispatchEvent(new FocusEvent('focusout', { bubbles: true, composed: true }));
+      change(form(), { 'variable:rooms': ['a', 'b', 'c'] });
+      await wait(100);
+      expect(sent.length, 'nothing sent while picking').to.equal(0);
+      expect(editor._config.variables, 'the editor shows each pick').to.deep.equal([{ rooms: ['a', 'b', 'c'] }]);
+      await wait(120);
+      expect(sent.length, 'one change after the delay').to.equal(1);
+      expect(sent[0].variables).to.deep.equal([{ rooms: ['a', 'b', 'c'] }]);
+      await wait(200);
+      expect(sent.length, 'and no more').to.equal(1);
+    } finally {
+      editor.remove();
+    }
+  });
+
+  it('a press outside sends a held pick straight away, and the timer then sends nothing', async () => {
+    const editor = mount();
+    try {
+      await until(() => !!formWith(editor, 'variable:rooms'), 3000, 'the rooms field');
+      const sent = listen(editor);
+      change(formWith(editor, 'variable:rooms'), { 'variable:rooms': ['b'] });
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+      expect(sent.length, 'sent on the press').to.equal(1);
+      expect(sent[0].variables).to.deep.equal([{ rooms: ['b'] }]);
+      await wait(250);
+      expect(sent.length, 'the timer was cancelled').to.equal(1);
+    } finally {
+      editor.remove();
+    }
+  });
+
+  it('another edit takes the held pick with it and cancels the timer', async () => {
+    const editor = mount();
+    try {
+      await until(() => !!formWith(editor, 'variable:rooms'), 3000, 'the rooms field');
+      const sent = listen(editor);
+      change(formWith(editor, 'variable:rooms'), { 'variable:rooms': ['b'] });
+      // The forms redraw with the pick before the next field is touched, as on screen.
+      await settle(2);
+      change(formWith(editor, 'variable:title'), { 'variable:title': 'Hi' });
+      expect(sent.length, 'sent with the other edit').to.equal(1);
+      expect(sent[0].variables).to.deep.equal([{ rooms: ['b'] }, { title: 'Hi' }]);
+      await wait(250);
+      expect(sent.length, 'the timer was cancelled').to.equal(1);
+    } finally {
+      editor.remove();
+    }
+  });
+
+  it('a leave field changed with a pick waits to be left', async () => {
+    const editor = mount();
+    try {
+      await until(() => !!formWith(editor, 'variable:rooms'), 3000, 'the rooms field');
+      const sent = listen(editor);
+      change(formWith(editor, 'variable:rooms'), { 'variable:rooms': ['b'] });
+      // The forms redraw with the pick before the next field is touched, as on screen.
+      await settle(2);
+      change(formWith(editor, 'variable:scale'), { 'variable:scale': '2' });
+      await wait(250);
+      expect(sent.length, 'the delay does not send a leave hold').to.equal(0);
+      formWith(editor, 'variable:scale').dispatchEvent(new FocusEvent('focusout', { bubbles: true, composed: true }));
+      expect(sent.length, 'leaving sends it').to.equal(1);
+      expect(sent[0].variables).to.deep.equal([{ rooms: ['b'] }, { scale: '2' }]);
+    } finally {
+      editor.remove();
+    }
+  });
+
+  it('a detached editor fires nothing when the delay passes', async () => {
+    const editor = mount();
+    await until(() => !!formWith(editor, 'variable:rooms'), 3000, 'the rooms field');
+    const sent = listen(editor);
+    change(formWith(editor, 'variable:rooms'), { 'variable:rooms': ['b'] });
+    editor.remove();
+    await wait(250);
+    expect(sent.length).to.equal(0);
+  });
+});
