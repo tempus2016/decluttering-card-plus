@@ -316,7 +316,7 @@
   "warn.refused_pick": "কোনো এন্ট্রিতে সেই মান না থাকলে, বা খুঁজে পাওয়া এন্ট্রিতে সেই ফিল্ড না থাকলে pick: কিছুই দেয় না। এর পরে |default:something যোগ করুন।",
   "warn.unknown_step": "decluttering-card-plus: {which} প্লেসহোল্ডারটি যেমন লেখা তেমনই কার্ডে রেখে দেওয়া হয়েছে।",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" এমন কোনো ধাপ নয় যা এই কার্ড চেনে।",
-  "warn.step_not_alone": "{step}-এর পরে কেবল if:, unless:, flat, entries বা registry আসতে পারে",
+  "warn.step_not_alone": "{step}-এর পরে কেবল if:, unless:, flat, empty:, entries বা registry আসতে পারে",
   "warn.with_not_alone": "with:-এর পরে কেবল if: বা unless: আসতে পারে",
   "warn.registry_no_keys": "{arg}-এ রেজিস্ট্রি সোর্সের কোনো কী (area, domain, entities, label ইত্যাদি) নেই, তাই |registry এতে কিছুই পায় না। এর এন্ট্রিগুলো ঘুরে দেখতে |entries ব্যবহার করুন।",
   "warn.fills_itself": "{name} অবিরাম নিজেকেই পূরণ করে ({chain})",

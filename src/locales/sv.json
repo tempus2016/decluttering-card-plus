@@ -316,7 +316,7 @@
   "warn.refused_pick": "pick: ger ingenting när ingen post har det värdet, eller när posten den hittar saknar det fältet. Lägg till |default:något efter den.",
   "warn.unknown_step": "decluttering-card-plus: {which} Platshållaren lämnas i kortet som den är skriven.",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" är inte ett steg som det här kortet känner till.",
-  "warn.step_not_alone": "{step} kan bara följas av if:, unless:, flat, entries eller registry",
+  "warn.step_not_alone": "{step} kan bara följas av if:, unless:, flat, empty:, entries eller registry",
   "warn.with_not_alone": "with: kan bara följas av if: eller unless:",
   "warn.registry_no_keys": "{arg} har ingen av en registerkällas nycklar (area, domain, entities, label och så vidare), så |registry hittar inget i den. Använd |entries för att gå igenom dess poster.",
   "warn.fills_itself": "{name} fyller i sig själv i all oändlighet ({chain})",
