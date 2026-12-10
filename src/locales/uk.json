@@ -1229,5 +1229,10 @@
   "rebuild.gone": "зникла",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: працює лише після repeat:",
+  "warn.empty_twice": "repeat: приймає один empty:, а тут їх більше одного",
+  "warn.empty_not_found": "empty: вказує {name}, але шаблону елемента з такою назвою тут немає",
+  "warn.where_not_list": "{step} залишає записи списку чи зіставлення, а \"{value}\" — ні те ні інше, тож нічого не залишилось",
+  "trace.repeat_empty_used": "{placeholder} не створив копій, тож замість них вставлено {name} з його empty:"
 }

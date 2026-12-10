@@ -1229,5 +1229,10 @@
   "rebuild.gone": "kayboldu",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: yalnızca bir repeat: sonrasında çalışır",
+  "warn.empty_twice": "bir repeat: tek bir empty: alır, bunda birden fazla var",
+  "warn.empty_not_found": "empty: {name} adını veriyor, ama burada bu adda bir öğe şablonu yok",
+  "warn.where_not_list": "{step} bir listenin ya da eşlemenin girdilerini tutar, \"{value}\" ikisi de değil, bu yüzden hiçbiri tutulmadı",
+  "trace.repeat_empty_used": "{placeholder} hiç kopya oluşturmadı, bu yüzden yerine empty: içindeki {name} kondu"
 }

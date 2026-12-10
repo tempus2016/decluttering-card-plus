@@ -1229,5 +1229,10 @@
   "rebuild.gone": "消失",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: 只能用在 repeat: 之后",
+  "warn.empty_twice": "一个 repeat: 只能带一个 empty:，这里有多个",
+  "warn.empty_not_found": "empty: 指定了 {name}，但这里没有这个名字的条目模板",
+  "warn.where_not_list": "{step} 保留列表或映射中的条目，而 \"{value}\" 两者都不是，所以什么也没保留",
+  "trace.repeat_empty_used": "{placeholder} 没有生成副本，所以改用了它的 empty: 中的 {name}"
 }

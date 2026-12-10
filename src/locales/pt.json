@@ -1229,5 +1229,10 @@
   "rebuild.gone": "desapareceu",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: só funciona depois de um repeat:",
+  "warn.empty_twice": "um repeat: aceita um só empty:, e este tem mais de um",
+  "warn.empty_not_found": "empty: indica {name}, mas aqui não há nenhum modelo de item com esse nome",
+  "warn.where_not_list": "{step} mantém entradas de uma lista ou de um mapeamento, e \"{value}\" não é nenhum dos dois, por isso não manteve nenhuma",
+  "trace.repeat_empty_used": "{placeholder} não gerou cópias, por isso {name} do seu empty: entrou no lugar"
 }

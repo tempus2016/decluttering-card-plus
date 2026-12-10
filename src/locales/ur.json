@@ -1229,5 +1229,10 @@
   "rebuild.gone": "غائب ہو گیا",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: صرف repeat: کے بعد کام کرتا ہے",
+  "warn.empty_twice": "repeat: ایک empty: لیتا ہے، اور اس میں ایک سے زیادہ ہیں",
+  "warn.empty_not_found": "empty: {name} کا نام لیتا ہے، لیکن یہاں اس نام کا کوئی آئٹم ٹیمپلیٹ نہیں",
+  "warn.where_not_list": "{step} کسی فہرست یا میپنگ کے اندراج رکھتا ہے، اور \"{value}\" دونوں میں سے کچھ نہیں، اس لیے کچھ نہیں رکھا گیا",
+  "trace.repeat_empty_used": "{placeholder} نے کوئی نقل نہیں بنائی، اس لیے اس کے empty: سے {name} اس کی جگہ رکھا گیا"
 }
