@@ -100,6 +100,33 @@ check(
   cli.formatFindings([{ file: 'a.yaml', level: 'error', line: 0, path: '', message: 'm' }], 'text'),
   'a.yaml\n  error      -  m',
 );
+check(
+  'vscode format is file:line:column: level: message (path)',
+  cli.formatFindings([{ file: 'a.yaml', level: 'warning', line: 3, path: 'x', message: 'm' }], 'vscode'),
+  'a.yaml:3:1: warning: m (x)',
+);
+check(
+  'vscode format points at line 1 when no line is known',
+  cli.formatFindings([{ file: 'a.yaml', level: 'error', line: 0, path: '', message: 'm' }], 'vscode'),
+  'a.yaml:1:1: error: m',
+);
+check(
+  'vscode format prints info as info',
+  cli.formatFindings([{ file: 'a.yaml', level: 'info', line: 7, path: 'p', message: 'm' }], 'vscode'),
+  'a.yaml:7:1: info: m (p)',
+);
+check(
+  'vscode format keeps each finding on one line',
+  cli.formatFindings(
+    [
+      { file: 'a.yaml', level: 'warning', line: 2, path: 'x\ny', message: 'one\r\ntwo\nthree' },
+      { file: 'b.yaml', level: 'error', line: 5, path: '', message: 'm' },
+    ],
+    'vscode',
+  ),
+  'a.yaml:2:1: warning: one two three (x y)\nb.yaml:5:1: error: m',
+);
+check('vscode format of no findings is empty', cli.formatFindings([], 'vscode'), '');
 
 check(
   'a file that is not YAML is one error',
@@ -160,5 +187,27 @@ test(
       { encoding: 'utf8' },
     );
     assert.equal(JSON.parse(ok.stdout).length > 5, true);
+  },
+);
+
+test(
+  'the executable prints one VS Code problem line per finding',
+  { skip: fs.existsSync(bin) ? false : 'bin/cli-lint.cjs is built by rollup' },
+  () => {
+    const dcp = path.join(__dirname, '..', 'bin', 'dcp-lint.js');
+    const fixturePath = path.join(__dirname, 'fixtures', 'lint-bad.yaml');
+    const text = spawnSync(process.execPath, [dcp, '--format=text', fixturePath], { encoding: 'utf8' });
+    const run = spawnSync(process.execPath, [dcp, 'lint', '--format=vscode', fixturePath], { encoding: 'utf8' });
+    assert.equal(run.status, text.status);
+    const matcher = /^(.*):(\d+):(\d+):\s+(error|warning|info):\s+(.*)$/;
+    const problems = run.stdout.split('\n').filter((line) => matcher.test(line));
+    assert.equal(
+      problems.length,
+      JSON.parse(spawnSync(process.execPath, [dcp, '--format=json', fixturePath], { encoding: 'utf8' }).stdout).length,
+    );
+    assert.equal(problems[0].startsWith(`${fixturePath}:`), true);
+    const bogus = spawnSync(process.execPath, [dcp, '--format=bogus', fixturePath], { encoding: 'utf8' });
+    assert.equal(bogus.status, 2);
+    assert.match(bogus.stderr, /use text, github, vscode or json/);
   },
 );
