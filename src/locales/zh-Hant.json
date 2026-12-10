@@ -316,7 +316,7 @@
   "warn.refused_pick": "若沒有項目具有該值，或找到的項目沒有該欄位，pick: 就不會提供任何值。請在其後加上 |default:something。",
   "warn.unknown_step": "decluttering-card-plus：{which} 預留位置依原樣保留在面板中。",
   "warn.unknown_step_one": "{placeholder}：「{step}」不是此面板認得的步驟。",
-  "warn.step_not_alone": "{step} 之後只能接 if:、unless:、flat、entries 或 registry",
+  "warn.step_not_alone": "{step} 之後只能接 if:、unless:、flat、empty:、entries 或 registry",
   "warn.with_not_alone": "with: 之後只能接 if: 或 unless:",
   "warn.registry_no_keys": "{arg} 沒有任何註冊表來源的鍵（area、domain、entities、label 等），因此 |registry 找不到任何項目。請使用 |entries 逐一處理其項目。",
   "warn.fills_itself": "{name} 無止盡地填入自己（{chain}）",

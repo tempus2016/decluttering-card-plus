@@ -316,7 +316,7 @@
   "warn.refused_pick": "pick: کچھ نہیں دیتا جب کسی اندراج میں وہ قدر نہ ہو، یا ملنے والے اندراج میں وہ فیلڈ نہ ہو۔ اس کے بعد |default:something شامل کریں۔",
   "warn.unknown_step": "decluttering-card-plus: {which} پلیس ہولڈر کارڈ میں لکھے ہوئے کی طرح چھوڑ دیا گیا ہے۔",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" ایسا قدم نہیں جو یہ کارڈ جانتا ہو۔",
-  "warn.step_not_alone": "{step} کے بعد صرف if:، unless:، flat، entries یا registry آ سکتا ہے",
+  "warn.step_not_alone": "{step} کے بعد صرف if:، unless:، flat، empty:، entries یا registry آ سکتا ہے",
   "warn.with_not_alone": "with: کے بعد صرف if: یا unless: آ سکتا ہے",
   "warn.registry_no_keys": "{arg} میں رجسٹری ماخذ کی کوئی کلید نہیں (area، domain، entities، label وغیرہ)، اس لیے |registry کو اس میں کچھ نہیں ملتا۔ اس کے اندراجات سے گزرنے کے لیے |entries استعمال کریں۔",
   "warn.fills_itself": "{name} خود کو لامتناہی طور پر بھرتا ہے ({chain})",

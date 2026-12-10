@@ -1,2 +1,2 @@
-import{V as o}from"./decluttering-card-plus.core-DwDM_C4b.js";console.info(`%c DECLUTTERING-CARD-PLUS \n%c   Version ${o}   `,"color: orange; font-weight: bold; background: black","color: white; font-weight: bold; background: dimgray");
+import{V as o}from"./decluttering-card-plus.core-Csnl6mpN.js";console.info(`%c DECLUTTERING-CARD-PLUS \n%c   Version ${o}   `,"color: orange; font-weight: bold; background: black","color: white; font-weight: bold; background: dimgray");
 //# sourceMappingURL=decluttering-card-plus.js.map

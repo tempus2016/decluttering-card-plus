@@ -16,6 +16,7 @@
   },
   "overrides": {
     "brace-expansion": "^5.0.12",
+    "glob": "^14.0.6",
     "lodash-es": "^4.18.1",
     "micromatch": "^4.0.8",
     "minimatch": "^11.0.8"
@@ -52,7 +53,7 @@
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-prettier": "^5.5.7",
     "pixelmatch": "^8.0.0",
-    "playwright": "^1.65.1",
+    "playwright": "^1.65.2",
     "pngjs": "^7.0.0",
     "prettier": "^3.10.1",
     "rollup": "^4.69.2",

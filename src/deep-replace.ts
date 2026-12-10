@@ -2,7 +2,7 @@ import { findAcross, placeholderJson, setKey } from './placeholder-text';
 import { applyListEdits, LIST_EDIT_KEY } from './list-edits';
 import { VariablesConfig, TemplateConfig } from './types';
 import { localize } from './localize';
-import { BuildTrace, ItemTrace, SkipTrace } from './trace';
+import { BuildTrace, ItemTrace, SkipTrace, newTrace } from './trace';
 import { compile, inText, Piece, SITE_SOURCE } from './compiled';
 import { hoistInlineBodies, INLINE_PREFIX, restoreInlineBodies } from './inline-body';
 import { warn, WarningKind } from './warnings';
@@ -3089,7 +3089,14 @@ function hostedBuild(
     (name, template, own) => {
       // The body is part of the chain that called it, so its `log` steps (#557) speak when that chain's do.
       bodyOfCall = true;
-      return deepReplace(
+      /*
+       * What the function's own build warns about - a placeholder in it that nothing filled -
+       * goes on the calling build's trace as well (#560), so `debug: report` says why the
+       * function gave nothing and not only that it did. Answers are kept per build, so each
+       * function's warnings arrive once.
+       */
+      const inner = trace ? newTrace() : undefined;
+      const out = deepReplace(
         own,
         template,
         (template as any)[FUNCTION_KEY],
@@ -3098,7 +3105,7 @@ function hostedBuild(
         quiet,
         undefined,
         depth + 1,
-        undefined,
+        inner,
         undefined,
         true,
         {
@@ -3109,6 +3116,13 @@ function hostedBuild(
           templateChain: extras?.templateChain,
         },
       );
+      if (trace && inner) {
+        for (const message of inner.warnings) if (!trace.warnings.includes(message)) trace.warnings.push(message);
+        for (const group of inner.unset ?? []) {
+          if (!(trace.unset ??= []).some((had) => had.message === group.message)) trace.unset.push(group);
+        }
+      }
+      return out;
     },
     say,
   );
