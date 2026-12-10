@@ -33,7 +33,7 @@ import {
 } from './variables';
 import { chainWith, withChain, withInherited, withoutStamps } from './cycles';
 import { columnsFor, eagerCopies } from './layout';
-import { alertContent, buildThing, contentFor, templateAlerts, withGridOptions } from './build';
+import { alertContent, buildThing, contentFor, leftStanding, templateAlerts, withGridOptions } from './build';
 import { copyText, getLovelace, getLovelaceConfig, getLovelaceEmbed } from './utils';
 import { localize, onLanguageLoaded } from './localize';
 import { VERSION } from './version';
@@ -1037,7 +1037,7 @@ export abstract class DeclutteringElement extends LitElement {
       );
     }
     // Strict is held to the build on the page too, which knows the section.
-    this._missedBeforeLibrary = !!instance && this._libraryUnsettled && unresolved.length > 0;
+    this._missedBeforeLibrary = !!instance && this._libraryUnsettled && (unresolved.length > 0 || leftStanding(built));
     /*
      * A refusal comes before the card inside is made, not after (#407): made and then not
      * shown, it is still a card that has been handed a config it cannot use - and one that
@@ -2211,6 +2211,7 @@ export abstract class DeclutteringElement extends LitElement {
         instance: config,
         kind: repeatKind,
       });
+      if (this._libraryUnsettled && !missed && leftStanding(built)) missed = true;
       if (trace) {
         const copyName = this._traceName(variables, template, name, config);
         const copy = localize('trace.copy', { number: index + 1, count: shown.length }, this._hass);
