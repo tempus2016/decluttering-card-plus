@@ -316,7 +316,7 @@
   "warn.refused_pick": "pick:은 그 값을 가진 항목이 없거나 찾은 항목에 그 필드가 없으면 아무것도 주지 않습니다. 뒤에 |default:something을 추가하세요.",
   "warn.unknown_step": "decluttering-card-plus: {which} 자리표시자를 작성된 그대로 카드에 남겼습니다.",
   "warn.unknown_step_one": "{placeholder}: \"{step}\"은(는) 이 카드가 아는 단계가 아닙니다.",
-  "warn.step_not_alone": "{step} 뒤에는 if:, unless:, flat, entries, registry만 올 수 있습니다",
+  "warn.step_not_alone": "{step} 뒤에는 if:, unless:, flat, empty:, entries, registry만 올 수 있습니다",
   "warn.with_not_alone": "with: 뒤에는 if: 또는 unless:만 올 수 있습니다",
   "warn.registry_no_keys": "{arg}에는 레지스트리 소스의 키(area, domain, entities, label 등)가 없으므로 |registry가 아무것도 찾지 못합니다. 항목을 순회하려면 |entries를 쓰세요.",
   "warn.fills_itself": "{name}이(가) 끝없이 자기 자신을 채웁니다 ({chain})",

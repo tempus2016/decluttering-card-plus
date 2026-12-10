@@ -316,7 +316,7 @@
   "warn.refused_pick": "pick: нічого не дає, коли жоден запис не має такого значення або знайдений запис не має такого поля. Додайте після нього |default:щось.",
   "warn.unknown_step": "decluttering-card-plus: {which} Заповнювач залишено в картці як є.",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" - невідомий цій картці крок.",
-  "warn.step_not_alone": "Після {step} може йти лише if:, unless:, flat, entries або registry",
+  "warn.step_not_alone": "Після {step} може йти лише if:, unless:, flat, empty:, entries або registry",
   "warn.with_not_alone": "Після with: може йти лише if: або unless:",
   "warn.registry_no_keys": "{arg} не має жодного з ключів джерела реєстру (area, domain, entities, label тощо), тож |registry нічого в ньому не знаходить. Використайте |entries, щоб перебрати його записи.",
   "warn.fills_itself": "{name} заповнює сам себе нескінченно ({chain})",

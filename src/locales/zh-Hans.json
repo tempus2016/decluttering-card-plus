@@ -316,7 +316,7 @@
   "warn.refused_pick": "当没有条目具有该值，或找到的条目没有该字段时，pick: 不返回任何内容。请在其后添加 |default:something。",
   "warn.unknown_step": "decluttering-card-plus：{which} 占位符按原样保留在卡片中。",
   "warn.unknown_step_one": "{placeholder}：“{step}”不是此卡片支持的步骤。",
-  "warn.step_not_alone": "{step} 之后只能跟 if:、unless:、flat、entries 或 registry",
+  "warn.step_not_alone": "{step} 之后只能跟 if:、unless:、flat、empty:、entries 或 registry",
   "warn.with_not_alone": "with: 之后只能跟 if: 或 unless:",
   "warn.registry_no_keys": "{arg} 不含任何注册表来源的键（area、domain、entities、label 等），因此 |registry 在其中找不到任何内容。请使用 |entries 遍历其条目。",
   "warn.fills_itself": "{name} 无休止地填充自身（{chain}）",
