@@ -198,4 +198,32 @@ check('one origin with three placeholders and their reasons (#553)', grouped.uns
   check('a quiet build notes nothing (#553)', [trace.warnings, trace.unset], [[], undefined]);
 }
 
+// #560: a function whose own body uses a placeholder nothing fills gives nothing, and the
+// report says which placeholder that was, not only that the function gave nothing.
+{
+  const fns = { uses_unset: { function: '[[value]]-[[nothing_here]]' } };
+  said.length = 0;
+  const trace = traced([{ v: 'hall' }], { a: '[[v|uses_unset]]', b: '[[v|uses_unset]]' }, fns);
+  const grouped = groupedWarnings([build('"card"', [section(trace)])]);
+  check('the unset placeholder is in the report (#560)', grouped.unset, [
+    {
+      where: '"card"',
+      whose: 'template "uses_unset"',
+      placeholders: [{ text: '[[nothing_here]]', reason: 'nothing_here is not set' }],
+    },
+  ]);
+  check(
+    'and the gave-nothing line stays, once (#560)',
+    grouped.flat.map((w) => w.warning.includes('uses_unset gave nothing')),
+    [true],
+  );
+  check(
+    'the inner warning is noted once on the trace (#560)',
+    trace.warnings.filter((w) => w.includes('[[nothing_here]]')).length,
+    1,
+  );
+  const quietTrace = traced([{ v: 'hall' }], { a: '[[v|uses_unset]]' }, fns, true);
+  check('a quiet build still notes nothing (#560)', [quietTrace.warnings, quietTrace.unset], [[], undefined]);
+}
+
 console.warn = realWarn;
