@@ -1229,5 +1229,10 @@
   "rebuild.gone": "verdwenen",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: werkt alleen na een repeat:",
+  "warn.empty_twice": "een repeat: neemt één empty:, en deze heeft er meer dan één",
+  "warn.empty_not_found": "empty: noemt {name}, maar er is hier geen itemsjabloon met die naam",
+  "warn.where_not_list": "{step} houdt items van een lijst of mapping over, en \"{value}\" is geen van beide, dus er bleef niets over",
+  "trace.repeat_empty_used": "{placeholder} maakte geen kopieën, dus kwam {name} uit zijn empty: ervoor in de plaats"
 }

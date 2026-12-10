@@ -1229,5 +1229,10 @@
   "rebuild.gone": "zniknęła",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: działa tylko po repeat:",
+  "warn.empty_twice": "repeat: przyjmuje jedno empty:, a to ma więcej niż jedno",
+  "warn.empty_not_found": "empty: wskazuje {name}, ale nie ma tu szablonu elementu o tej nazwie",
+  "warn.where_not_list": "{step} zachowuje wpisy listy lub mapowania, a \"{value}\" nie jest żadnym z nich, więc nic nie zachowano",
+  "trace.repeat_empty_used": "{placeholder} nie utworzył kopii, więc zamiast tego wstawiono {name} z jego empty:"
 }
