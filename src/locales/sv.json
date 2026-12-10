@@ -1229,5 +1229,10 @@
   "rebuild.gone": "försvann",
   "log.prefix": "decluttering-card-plus {time} {card}:",
   "log.prefix_label": "decluttering-card-plus {time} {card} · {label}:",
-  "log.no_value": "(no value)"
+  "log.no_value": "(no value)",
+  "warn.empty_after_repeat": "empty: fungerar bara efter en repeat:",
+  "warn.empty_twice": "en repeat: tar ett empty:, och den här har fler än ett",
+  "warn.empty_not_found": "empty: anger {name}, men det finns ingen objektmall med det namnet här",
+  "warn.where_not_list": "{step} behåller poster i en lista eller mappning, och \"{value}\" är ingetdera, så inga behölls",
+  "trace.repeat_empty_used": "{placeholder} gav inga kopior, så {name} från dess empty: sattes in i stället"
 }

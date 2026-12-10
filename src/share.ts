@@ -11,6 +11,7 @@ import {
   typesOf,
   typesUsed,
   usedVariables,
+  emptyFallbackNames,
 } from './variables';
 import type { VariablesConfig } from './types';
 import { requirementsOf, shareInfo, unquotedVersions } from './sharing';
@@ -112,6 +113,12 @@ function itemTemplateRefs(config: any, templates: Record<string, any>): string[]
     if (template && typeof template === 'object' && 'item' in template) found.push(name);
   }
   PLACEHOLDER_HEAD.lastIndex = 0;
+  // A repeat's `|empty:` stand-in (#563) is an item template it fills in too.
+  for (const name of emptyFallbackNames(text)) {
+    if (found.includes(name) || !Object.prototype.hasOwnProperty.call(templates, name)) continue;
+    const template = templates[name];
+    if (template && typeof template === 'object' && 'item' in template) found.push(name);
+  }
   // A function template (#307) is named as a step - `[[room|occ_sens:cat]]` - and goes too.
   for (const name of placeholderSteps(config ?? null)) {
     if (found.includes(name) || !Object.prototype.hasOwnProperty.call(templates, name)) continue;
