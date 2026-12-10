@@ -98,6 +98,21 @@ export interface ThingBuild {
 }
 
 /** One build of a template: its content substituted, the card's override laid over it. */
+/*
+ * Whether a build left a placeholder in what it made. A card built quietly before the
+ * library dashboard is read only builds again if that build missed something, and a
+ * placeholder refused or left by a function that gave nothing is missed as much as an
+ * unset one: built quietly, its warning reached neither the console nor `debug: report`.
+ * An escaped `[[!x]]` reads as one too, which costs one more build and nothing else.
+ */
+export function leftStanding(built: unknown): boolean {
+  try {
+    return (JSON.stringify(built ?? null) ?? '').includes('[[');
+  } catch {
+    return false;
+  }
+}
+
 export function buildThing(build: ThingBuild): any {
   return applyOverride(
     deepReplace(
