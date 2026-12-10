@@ -27,6 +27,14 @@ import {
 
 // A template can describe each of its variables rather than just giving it a default, so
 // that the card instance editor can offer the right control instead of a box of YAML.
+/**
+ * Milliseconds a field's changes are held for before the preview hears of them (#567).
+ * @asType integer
+ * @minimum 1
+ * @maximum 10000
+ */
+export type PreviewDelay = number;
+
 export interface VariableDeclaration {
   name: string;
   label?: string;
@@ -87,8 +95,10 @@ export interface VariableDeclaration {
   /**
    * When the edit dialog's preview hears about a change to this field (#510): `typing`, on
    * every keystroke, or `leave`, once the field is left - for values a slow card rebuilds on.
+   * A whole number of milliseconds (#567) sends it once the field has gone that long without
+   * another change - for fields clicked rather than typed in: a multi-select, a dropdown, a slider.
    */
-  preview_on?: 'typing' | 'leave';
+  preview_on?: 'typing' | 'leave' | PreviewDelay;
   /**
    * A placeholder the value goes through before the template reads it (#524), with
    * `__this__` as the value as set: `clean: '[[__this__|to_hex]]'`. Every placeholder that

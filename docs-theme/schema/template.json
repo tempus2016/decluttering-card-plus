@@ -638,12 +638,20 @@
           "description": "With `options_from:`, what each option shows; the value when unset."
         },
         "preview_on": {
-          "type": "string",
-          "enum": [
-            "typing",
-            "leave"
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "typing"
+            },
+            {
+              "type": "string",
+              "const": "leave"
+            },
+            {
+              "$ref": "#/definitions/PreviewDelay"
+            }
           ],
-          "description": "When the edit dialog's preview hears about a change to this field (#510): `typing`, on every keystroke, or `leave`, once the field is left - for values a slow card rebuilds on."
+          "description": "When the edit dialog's preview hears about a change to this field (#510): `typing`, on every keystroke, or `leave`, once the field is left - for values a slow card rebuilds on. A whole number of milliseconds (#567) sends it once the field has gone that long without another change - for fields clicked rather than typed in: a multi-select, a dropdown, a slider."
         },
         "clean": {
           "type": "string",
@@ -653,6 +661,12 @@
       "required": [
         "name"
       ]
+    },
+    "PreviewDelay": {
+      "type": "integer",
+      "description": "Milliseconds a field's changes are held for before the preview hears of them (#567).",
+      "minimum": 1,
+      "maximum": 10000
     },
     "VariableNote": {
       "type": "object",
@@ -906,12 +920,20 @@
           "description": "With `options_from:`, what each option shows; the value when unset."
         },
         "preview_on": {
-          "type": "string",
-          "enum": [
-            "typing",
-            "leave"
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "typing"
+            },
+            {
+              "type": "string",
+              "const": "leave"
+            },
+            {
+              "$ref": "#/definitions/PreviewDelay"
+            }
           ],
-          "description": "When the edit dialog's preview hears about a change to this field (#510): `typing`, on every keystroke, or `leave`, once the field is left - for values a slow card rebuilds on."
+          "description": "When the edit dialog's preview hears about a change to this field (#510): `typing`, on every keystroke, or `leave`, once the field is left - for values a slow card rebuilds on. A whole number of milliseconds (#567) sends it once the field has gone that long without another change - for fields clicked rather than typed in: a multi-select, a dropdown, a slider."
         },
         "clean": {
           "type": "string",
