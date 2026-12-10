@@ -163,4 +163,38 @@ check(
   { rows: [{ n: 'nobody', x: '1' }] },
 );
 
+// A repeat body whose placeholders are filled in each copy is not hollow, even with a `?`
+// on the repeat (found by the regression run on the #491 dashboard).
+{
+  const items = {
+    pick_slugs: {
+      defaults: { return: '[[title|slug]]' },
+      item: '[[return|repeat:opts|if:enabled?]]',
+    },
+  };
+  const opts = [
+    { title: 'Toggle Show Alerts', enabled: true },
+    { title: 'Hidden One', enabled: false },
+    { title: 'Show Diagnostics', enabled: true },
+  ];
+  const tpl = { default: [{ opts }, { chosen: '[[pick_slugs|with]]' }] };
+  const out = deepReplace(
+    [],
+    tpl,
+    { a: '[[chosen|json]]', b: '[[return|repeat:opts|if:enabled?]]' },
+    'card',
+    undefined,
+    true,
+    undefined,
+    0,
+    undefined,
+    undefined,
+    false,
+    {
+      itemTemplates: items,
+    },
+  );
+  check('a repeat with ? over copies that fill keeps its copies', out.a, '["toggle_show_alerts","show_diagnostics"]');
+}
+
 console.warn = realWarn;

@@ -807,9 +807,18 @@ function substitutePass(
       }
       return hollowFound;
     };
-    // A hollow value whose chain has a stand-in waits for hollowStandIn, which gives it its turn.
+    /*
+     * A hollow value whose chain has a stand-in waits for hollowStandIn, which gives it its turn.
+     * The body of a `with:` or `repeat:` is not hollow: its placeholders are filled in each copy
+     * (`return: '[[title|slug]]'` repeated over a list of titles), so it is never a gap here.
+     */
     const emptyOptional = (optional?: string, chain?: string): boolean =>
-      !!optional && (gap || isEmptyMapping(value) || (!(chain && chain.split('|').some(isFallback)) && hollow()));
+      !!optional &&
+      (gap ||
+        isEmptyMapping(value) ||
+        (!(chain && chain.split('|').some(isFallback)) &&
+          !(chain && isStructureStep(firstStep(withoutLogSteps(chain)))) &&
+          hollow()));
     // The stand-in a chain with a `default:` or `or:` gives a hollow value, or undefined to carry on as ever.
     const hollowStandIn = (chain: string, optional: string | undefined, whole: boolean): string | undefined => {
       if (!chain.split('|').some(isFallback) || isStructureStep(firstStep(withoutLogSteps(chain)))) return undefined;
