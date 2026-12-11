@@ -66,6 +66,11 @@ export interface LintFinding {
   params: Record<string, string>;
   /** Where in the template, written the way a person would point at it: `card.entities[0].name`. */
   path: string;
+  /**
+   * `lint.undeclared` with several names: each name and where it is read, so the command-line
+   * linter can point at each one (#579). The editor reads `params` and `path` as before.
+   */
+  names?: { name: string; path: string }[];
 }
 
 // The parts of a template that are substituted into, and so the only places a placeholder
@@ -667,6 +672,7 @@ export function lintTemplate(
         names: undeclared.map(([name, path]) => (undeclared.length > 1 ? `${name} (${path})` : name)).join(', '),
       },
       path: undeclared.length > 1 ? '' : undeclared[0][1],
+      ...(undeclared.length > 1 ? { names: undeclared.map(([name, path]) => ({ name, path })) } : {}),
     });
   }
 

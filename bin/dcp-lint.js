@@ -9,6 +9,10 @@
  *
  * Run from a clone of the repo: the card is not published to npm, so there is no npx.
  *
+ * Each finding points at the line and column of the key it is about: a problem inside a
+ * template at the place in the template, not at a card that uses it. Variables read but not
+ * declared are one finding each, at the place each is read.
+ *
  * Exit 0 when nothing is an error, 1 when something is, 2 when the command itself could not
  * run (no files, unreadable path). The checks are the template editor's own, built into
  * bin/cli-lint.cjs by rollup; this file only reads files and prints.
@@ -28,6 +32,10 @@ exist, extends: loops and deprecated templates still in use.
 Without Home Assistant it cannot know which entities, areas or labels exist, so a
 repeat that will match nothing is not reported. Files brought in with !include are
 not followed; the summary says when one was met.
+
+Each finding gives the line and column of the key it is about, inside the
+template where it can, and each variable read but not declared is a finding of
+its own at the place it is read.
 
 Exit code 1 when anything is an error (a template that does not exist, an extends:
 loop); warnings such as a misspelt step are printed with their line and exit 0.
