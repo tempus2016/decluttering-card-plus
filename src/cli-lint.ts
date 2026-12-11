@@ -356,11 +356,25 @@ export function summaryLine(summary: Summary, ms?: number): string {
   return `${parts.join(', ')} in ${plural(summary.files, 'file')}${ms !== undefined ? ` · ${(ms / 1000).toFixed(1)} s` : ''}`;
 }
 
-export type CliFormat = 'text' | 'github' | 'json';
+export type CliFormat = 'text' | 'github' | 'vscode' | 'json';
 
-/** The findings as the terminal shows them, grouped by file, or as GitHub workflow annotations. */
+/**
+ * The findings as the terminal shows them, grouped by file, as GitHub workflow annotations,
+ * or one `file:line:column: level: message` line each for a VS Code problem matcher.
+ */
 export function formatFindings(findings: CliFinding[], format: CliFormat = 'text'): string {
   if (format === 'json') return JSON.stringify(findings, null, 2);
+  if (format === 'vscode') {
+    // There is no column, and a finding with no line points at the top of the file. A line
+    // break in a message or path would split one problem into two, so each becomes a space.
+    const flat = (text: string): string => text.replace(/\r\n|\r|\n/g, ' ');
+    return findings
+      .map((finding) => {
+        const message = flat(`${finding.message}${finding.path ? ` (${finding.path})` : ''}`);
+        return `${finding.file}:${finding.line || 1}:1: ${finding.level}: ${message}`;
+      })
+      .join('\n');
+  }
   if (format === 'github') {
     return findings
       .map((finding) => {

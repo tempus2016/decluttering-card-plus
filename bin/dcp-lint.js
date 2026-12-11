@@ -4,6 +4,7 @@
  *
  *   node bin/dcp-lint.js lint dashboards/rooms.yaml [more files or directories]
  *   node bin/dcp-lint.js lint --format=github dashboards/     annotations for a PR
+ *   node bin/dcp-lint.js lint --format=vscode dashboards/     problems for a VS Code task
  *   node bin/dcp-lint.js lint --format=json file.yaml          machine-readable
  *
  * Run from a clone of the repo: the card is not published to npm, so there is no npx.
@@ -17,7 +18,7 @@ const path = require('path');
 
 const lib = require('./cli-lint.cjs');
 
-const USAGE = `Usage: decluttering-card-plus lint [--format=text|github|json] <file or directory>...
+const USAGE = `Usage: decluttering-card-plus lint [--format=text|github|vscode|json] <file or directory>...
 
 Checks YAML-mode dashboards for the problems the template editor would point out:
 placeholders that cannot work, variables declared but never read, cards passing
@@ -30,7 +31,10 @@ not followed; the summary says when one was met.
 
 Exit code 1 when anything is an error (a template that does not exist, an extends:
 loop); warnings such as a misspelt step are printed with their line and exit 0.
-Unreadable files and bad arguments exit 2.`;
+Unreadable files and bad arguments exit 2.
+
+--format=vscode prints one file:line:column: level: message line per finding, for a
+VS Code task's problem matcher.`;
 
 /*
  * The .yaml files under a target. A target named on the command line that cannot be read
@@ -70,8 +74,8 @@ function main(argv) {
     }
     if (arg.startsWith('--format=')) {
       format = arg.slice('--format='.length);
-      if (!['text', 'github', 'json'].includes(format)) {
-        console.error(`unknown format "${format}"; use text, github or json`);
+      if (!['text', 'github', 'vscode', 'json'].includes(format)) {
+        console.error(`unknown format "${format}"; use text, github, vscode or json`);
         return 2;
       }
     } else if (arg.startsWith('-')) {
