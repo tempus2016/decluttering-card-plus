@@ -7,7 +7,9 @@
  *   node bin/dcp-lint.js lint --format=vscode dashboards/     problems for a VS Code task
  *   node bin/dcp-lint.js lint --format=json file.yaml          machine-readable
  *
- * Run from a clone of the repo: the card is not published to npm, so there is no npx.
+ * Run from a clone of the repo, or from the two files every GitHub release carries
+ * (dcp-lint.js and cli-lint.cjs, downloaded into one folder). The card is not published to
+ * npm, so there is no npx.
  *
  * Each finding points at the line and column of the key it is about: a problem inside a
  * template at the place in the template, not at a card that uses it. Variables read but not

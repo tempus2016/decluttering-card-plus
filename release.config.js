@@ -57,7 +57,10 @@ const plugins = [
   [
     '@semantic-release/github',
     {
-      assets: ['dist/*.js', 'dist/*.js.map'],
+      // The command-line linter rides along, so releases/latest/download/<file> always
+      // fetches the newest released copy. cli-lint.cjs carries no version, so the release
+      // build leaves it as committed.
+      assets: ['dist/*.js', 'dist/*.js.map', 'bin/dcp-lint.js', 'bin/cli-lint.cjs'],
       // Commit messages cite issue numbers from the upstream repository, which do not
       // exist here; the comment step fails the whole run trying to resolve them.
       successComment: false,
