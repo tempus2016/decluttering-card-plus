@@ -29,6 +29,8 @@ export interface CliFinding {
   level: CliLevel;
   /** 1-based line the finding points at, when the text was available; 0 when it was not. */
   line: number;
+  /** 1-based column on that line where the key it points at starts, when one is known. */
+  column?: number;
   /** Where in the dashboard, written the way a person would point at it. */
   path: string;
   message: string;
@@ -113,25 +115,197 @@ export function parseDashboard(text: string): ParsedDashboard {
 }
 
 /*
- * The line a template is defined on: `  name:` under `decluttering_templates:`, or the
- * `template: name` of a template card. Best effort - a finding without a line still says
- * its path. Only the first definition is pointed at.
+ * Where a template is in the text. Best effort, all of it: a finding without a line still says
+ * its path. The text is read line by line rather than parsed again, so a line is only ever one
+ * the file has.
  */
-export function lineOf(text: string | undefined, template: string): number {
-  if (!text) return 0;
-  const lines = text.split('\n');
-  const escaped = template.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const asKey = new RegExp(`^\\s*['"]?${escaped}['"]?\\s*:`);
-  const asCard = new RegExp(`^\\s*template:\\s*['"]?${escaped}['"]?\\s*$`);
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const indentOf = (line: string): number => /^\s*/.exec(line)![0].length;
+// Lines that say nothing about the shape: blank ones and comments.
+const isFiller = (line: string): boolean => /^\s*(#|$)/.test(line);
+
+/*
+ * The 0-based line of `  name:` under `decluttering_templates:`, or -1. A comment or a blank
+ * line at the left edge does not end the block (#579); the next top-level key does. Only the
+ * keys at the block's own indent are templates - a `card:` inside one is not a template `card`.
+ */
+function definitionIndex(lines: string[], template: string): number {
+  const asKey = new RegExp(`^(['"]?)${escapeRegExp(template)}\\1\\s*:(\\s|$)`);
   let inTemplates = false;
+  let indent = -1;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (/^decluttering_templates\s*:/.test(line)) inTemplates = true;
-    else if (/^\S/.test(line)) inTemplates = false;
-    if (inTemplates && asKey.test(line)) return i + 1;
-    if (asCard.test(line)) return i + 1;
+    if (/^decluttering_templates\s*:/.test(line)) {
+      inTemplates = true;
+      indent = -1;
+      continue;
+    }
+    if (isFiller(line)) continue;
+    if (/^\S/.test(line)) {
+      inTemplates = false;
+      continue;
+    }
+    if (!inTemplates) continue;
+    if (indent < 0) indent = indentOf(line);
+    if (indentOf(line) === indent && asKey.test(line.slice(indentOf(line)))) return i;
   }
-  return 0;
+  return -1;
+}
+
+// The 0-based line of the first `template: name`, for a template the file does not define.
+function cardIndex(lines: string[], template: string): number {
+  const asCard = new RegExp(`^\\s*(-\\s+)?template:\\s*['"]?${escapeRegExp(template)}['"]?\\s*$`);
+  return lines.findIndex((line) => asCard.test(line));
+}
+
+/*
+ * The 1-based line a template is defined on: `  name:` under `decluttering_templates:`, or,
+ * when the file defines it nowhere, the first `template: name` of a card. 0 when neither.
+ */
+export function lineOf(text: string | undefined, template: string): number {
+  return lineOfPath(text, template, '').line;
+}
+
+/*
+ * A flow collection on one line - `{ type: markdown, content: a }` or `[{ message: x }, ...]` -
+ * read from `from` on: the column of `key:` in it, or of the start of the n-th list item.
+ * -1 when it is not there.
+ */
+function flowKey(line: string, from: number, key: string): number {
+  const match = new RegExp(`[{,]\\s*((['"]?)${escapeRegExp(key)}\\2\\s*:)`).exec(line.slice(from));
+  return match ? from + match.index + match[0].length - match[1].length : -1;
+}
+
+function flowItem(line: string, from: number, index: number): number {
+  const open = line.indexOf('[', from);
+  if (open < 0) return -1;
+  let depth = 0;
+  let count = 0;
+  let quote = '';
+  for (let i = open + 1; i < line.length; i++) {
+    const char = line[i];
+    if (quote) {
+      if (char === quote) quote = '';
+      continue;
+    }
+    if (depth === 0) {
+      if (char === ']') return -1;
+      if (char === ',') {
+        count++;
+        continue;
+      }
+      if (count === index && !/\s/.test(char)) return i;
+    }
+    if (char === '"' || char === "'") quote = char;
+    else if (char === '[' || char === '{') depth++;
+    else if (char === ']' || char === '}') depth--;
+  }
+  return -1;
+}
+
+function segmentsOf(path: string): (string | number)[] {
+  const segments: (string | number)[] = [];
+  const pattern = /\[(\d+)\]|([^.[\]]+)/g;
+  for (let match = pattern.exec(path); match; match = pattern.exec(path)) {
+    segments.push(match[1] !== undefined ? Number(match[1]) : match[2]);
+  }
+  return segments;
+}
+
+/**
+ * The line and column a path inside a template points at (#579): `card.entities[0].name` is
+ * walked down from the template's own line, one key or list item at a time. Where a step
+ * cannot be found, the deepest line found so far stands - at least the template's. The
+ * column is 1-based, where the key starts (after any `- `); 1 when there is no line.
+ */
+export function lineOfPath(text: string | undefined, template: string, path: string): { line: number; column: number } {
+  if (!text) return { line: 0, column: 1 };
+  const lines = text.split('\n');
+  const defined = definitionIndex(lines, template);
+  if (defined < 0) {
+    const card = cardIndex(lines, template);
+    if (card < 0) return { line: 0, column: 1 };
+    return { line: card + 1, column: lines[card].indexOf('template') + 1 };
+  }
+  // Where the walk is: a line, the column its node starts at, and the indent its children
+  // must be deeper than - a key's own, or a list item's `- `.
+  let row = defined;
+  let column = indentOf(lines[defined]);
+  let floor = column;
+  let item = false;
+  // On a line with a flow collection, the rest of the path is read along that line.
+  let flow = -1;
+  for (const segment of segmentsOf(path)) {
+    if (flow < 0 && !item) {
+      const value = /^(['"]?)[^'"]*\1\s*:\s*(?=[[{])/.exec(lines[row].slice(column));
+      if (value) flow = column + value[0].length;
+    }
+    if (flow >= 0) {
+      const next =
+        typeof segment === 'number' ? flowItem(lines[row], flow, segment) : flowKey(lines[row], flow, segment);
+      if (next < 0) break;
+      column = next;
+      flow = next;
+      continue;
+    }
+    if (typeof segment === 'number') {
+      // The n-th `- ` below a key, at the indent of the first one; a list may sit at the key's
+      // own indent.
+      if (item) break;
+      let dash = -1;
+      let count = -1;
+      let hit = -1;
+      for (let i = row + 1; i < lines.length; i++) {
+        const line = lines[i];
+        if (isFiller(line)) continue;
+        const indent = indentOf(line);
+        const isDash = /^-(\s|$)/.test(line.slice(indent));
+        if (indent < column || (indent === column && !isDash)) break;
+        if (dash < 0) {
+          if (!isDash) break;
+          dash = indent;
+        }
+        if (indent < dash) break;
+        if (indent === dash && isDash && ++count === segment) {
+          hit = i;
+          break;
+        }
+      }
+      if (hit < 0) break;
+      row = hit;
+      floor = dash;
+      column = dash + (/^-\s*/.exec(lines[hit].slice(dash))?.[0].length ?? 1);
+      item = true;
+      continue;
+    }
+    const asKey = new RegExp(`^(['"]?)${escapeRegExp(segment)}\\1\\s*:(\\s|$)`);
+    // A list item's first key can share its line: `- message: x`.
+    const sameLine = item && lines[row].slice(column).trim() !== '';
+    if (sameLine && asKey.test(lines[row].slice(column))) {
+      item = false;
+      floor = column;
+      continue;
+    }
+    // The children sit at one indent: the first child's, or the item's content column.
+    let child = sameLine ? column : -1;
+    let hit = -1;
+    for (let i = row + 1; i < lines.length; i++) {
+      const line = lines[i];
+      if (isFiller(line)) continue;
+      const indent = indentOf(line);
+      if (indent <= floor) break;
+      if (child < 0) child = indent;
+      if (indent === child && asKey.test(line.slice(indent))) {
+        hit = i;
+        break;
+      }
+    }
+    if (hit < 0) break;
+    row = hit;
+    column = floor = indentOf(lines[hit]);
+    item = false;
+  }
+  return { line: row + 1, column: column + 1 };
 }
 
 /**
@@ -146,7 +320,12 @@ export function lintDashboard(
   partial = false,
 ): CliFinding[] {
   const findings: CliFinding[] = [];
-  const at = (template: string | undefined): number => (template ? lineOf(text, template) : 0);
+  // The template's line and the column its key starts at, for the findings about a whole template.
+  const at = (template: string | undefined): { line: number; column?: number } => {
+    if (!template) return { line: 0 };
+    const where = lineOfPath(text, template, '');
+    return where.line ? where : { line: 0 };
+  };
   // Shapes nothing below can read. Said, rather than passed over as a dashboard with no views or
   // a template with nothing wrong in it.
   const views = (config as { views?: unknown } | null | undefined)?.views;
@@ -161,7 +340,7 @@ export function lintDashboard(
       findings.push({
         file,
         level: 'error',
-        line: at(name),
+        ...at(name),
         path: name,
         message: `The template "${name}" should be a mapping with a card:, row:, badge: or element: in it`,
         template: name,
@@ -173,14 +352,23 @@ export function lintDashboard(
   const functions = functionNamesOf(templates);
   for (const name of Object.keys(templates).sort()) {
     for (const finding of lintTemplate(templates[name], shared, { name, functions })) {
-      findings.push({
-        file,
-        level: finding.level,
-        line: at(name),
-        path: finding.path ? `${name}.${finding.path}` : name,
-        message: say(finding.key, finding.params),
-        template: name,
-      });
+      // Several variables read but not declared: one finding each, at the place it is read,
+      // so a long list is not one line nobody can act on (#579). The editor keeps the one.
+      const parts =
+        finding.names && finding.names.length > 1
+          ? finding.names.map((one) => ({ path: one.path, message: say(finding.key, { names: one.name }) }))
+          : [{ path: finding.path, message: say(finding.key, finding.params) }];
+      for (const part of parts) {
+        const where = lineOfPath(text, name, part.path);
+        findings.push({
+          file,
+          level: finding.level,
+          ...(where.line ? where : { line: 0 }),
+          path: part.path ? `${name}.${part.path}` : name,
+          message: part.message,
+          template: name,
+        });
+      }
     }
   }
 
@@ -191,7 +379,7 @@ export function lintDashboard(
     findings.push({
       file,
       level: 'error',
-      line: at(missing.template),
+      ...at(missing.template),
       path: `${missing.template}.extends`,
       message:
         say('tools.health_missing_parent', { template: missing.template, parent: missing.parent }) +
@@ -203,7 +391,7 @@ export function lintDashboard(
     findings.push({
       file,
       level: 'error',
-      line: at(missing.template),
+      ...at(missing.template),
       path: `template: ${missing.template}`,
       message:
         say('error.template_missing', { template: missing.template }) +
@@ -215,7 +403,7 @@ export function lintDashboard(
     findings.push({
       file,
       level: 'warning',
-      line: at(unset.template),
+      ...at(unset.template),
       path: `template: ${unset.template}`,
       message: say('tools.health_unset', {
         template: unset.template,
@@ -229,7 +417,7 @@ export function lintDashboard(
     findings.push({
       file,
       level: 'warning',
-      line: at(unused),
+      ...at(unused),
       path: unused,
       message: say('tools.health_unused', { names: unused }),
       template: unused,
@@ -240,7 +428,7 @@ export function lintDashboard(
     findings.push({
       file,
       level: 'warning',
-      line: at(unknown.template),
+      ...at(unknown.template),
       path: `${unknown.template}.${unknown.key}`,
       message:
         say('tools.health_unknown_key', { template: unknown.template, key: unknown.key }) +
@@ -258,7 +446,7 @@ export function lintDashboard(
     findings.push({
       file,
       level: 'warning',
-      line: at(unread.template),
+      ...at(unread.template),
       path: `template: ${unread.template}`,
       message:
         say('tools.health_unread', {
@@ -275,7 +463,7 @@ export function lintDashboard(
     findings.push({
       file,
       level: 'error',
-      line: at(loop[0]),
+      ...at(loop[0]),
       path: loop[0],
       message: say('tools.health_extends_loop', { path: loop.join(' → ') }),
       template: loop[0],
@@ -290,7 +478,7 @@ export function lintDashboard(
     findings.push({
       file,
       level: 'info',
-      line: at(retired.template),
+      ...at(retired.template),
       path: retired.template,
       message: retired.message
         ? say('tools.health_deprecated_because', { template: retired.template, message: retired.message, uses })
@@ -300,7 +488,13 @@ export function lintDashboard(
   }
 
   const order: Record<CliLevel, number> = { error: 0, warning: 1, info: 2 };
-  return findings.sort((a, b) => a.line - b.line || order[a.level] - order[b.level] || a.path.localeCompare(b.path));
+  return findings.sort(
+    (a, b) =>
+      a.line - b.line ||
+      (a.column ?? 0) - (b.column ?? 0) ||
+      order[a.level] - order[b.level] ||
+      a.path.localeCompare(b.path),
+  );
 }
 
 /** Parse and lint one file's text. A file that will not parse is one error. */
@@ -365,13 +559,14 @@ export type CliFormat = 'text' | 'github' | 'vscode' | 'json';
 export function formatFindings(findings: CliFinding[], format: CliFormat = 'text'): string {
   if (format === 'json') return JSON.stringify(findings, null, 2);
   if (format === 'vscode') {
-    // There is no column, and a finding with no line points at the top of the file. A line
-    // break in a message or path would split one problem into two, so each becomes a space.
+    // A finding with no line points at the top of the file, and one with no column at the start
+    // of its line. A line break in a message or path would split one problem into two, so each
+    // becomes a space.
     const flat = (text: string): string => text.replace(/\r\n|\r|\n/g, ' ');
     return findings
       .map((finding) => {
         const message = flat(`${finding.message}${finding.path ? ` (${finding.path})` : ''}`);
-        return `${finding.file}:${finding.line || 1}:1: ${finding.level}: ${message}`;
+        return `${finding.file}:${finding.line || 1}:${finding.column || 1}: ${finding.level}: ${message}`;
       })
       .join('\n');
   }
@@ -379,7 +574,7 @@ export function formatFindings(findings: CliFinding[], format: CliFormat = 'text
     return findings
       .map((finding) => {
         const kind = finding.level === 'info' ? 'notice' : finding.level;
-        const where = finding.line ? `,line=${finding.line}` : '';
+        const where = finding.line ? `,line=${finding.line}${finding.column ? `,col=${finding.column}` : ''}` : '';
         // Escaped the way the runner reads a workflow command: a template's name or a path
         // comes from the file being linted, and a carriage return in one started a command of
         // its own - an annotation on any file, or `::add-mask::` (review 2026-11-29).

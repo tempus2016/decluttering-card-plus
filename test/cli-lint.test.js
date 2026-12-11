@@ -211,3 +211,159 @@ test(
     assert.match(bogus.stderr, /use text, github, vscode or json/);
   },
 );
+
+// Issue 579: lines and columns a VS Code problem matcher can use.
+const viewsFirst = [
+  'views:', //                                                       1
+  '  - title: Home', //                                              2
+  '    cards:', //                                                   3
+  '      - type: custom:decluttering-card-plus', //                  4
+  '        template: test_card', //                                  5
+  '# templates below', //                                            6
+  'decluttering_templates:', //                                      7
+  '# the card the home view uses', //                                8
+  '  other:', //                                                     9
+  '    card:', //                                                    10
+  '      type: markdown', //                                         11
+  '      content: hi', //                                            12
+  '# a comment at the left edge', //                                 13
+  '', //                                                             14
+  '  test_card:', //                                                 15
+  '    checks:', //                                                  16
+  "      - message: '[[x|]]'", //                                    17
+  '    card:', //                                                    18
+  '      type: entities', //                                         19
+  '      entities:', //                                              20
+  '        - entity: sensor.one', //                                 21
+  "          name: '[[alpha]]'", //                                  22
+  '        - entity: sensor.two', //                                 23
+  "          name: '[[beta]]'", //                                 24
+  "      title: '[[gamma]]'", //                                     25
+  '',
+].join('\n');
+
+check('lineOf prefers the definition over an earlier card that uses it', cli.lineOf(viewsFirst, 'test_card'), 15);
+check('lineOf reads past a comment at the left edge of the templates block', cli.lineOf(viewsFirst, 'other'), 9);
+check(
+  'lineOf falls back to the card line when the template is not defined in the file',
+  cli.lineOf('views:\n  - cards:\n      - template: elsewhere\n', 'elsewhere'),
+  3,
+);
+check('lineOf is 0 when nothing is found', cli.lineOf(viewsFirst, 'nowhere'), 0);
+check('lineOfPath: the template itself', cli.lineOfPath(viewsFirst, 'test_card', ''), { line: 15, column: 3 });
+check('lineOfPath: a nested key', cli.lineOfPath(viewsFirst, 'test_card', 'card.title'), { line: 25, column: 7 });
+check(
+  'lineOfPath: a list index then a key on the item line',
+  cli.lineOfPath(viewsFirst, 'test_card', 'checks[0].message'),
+  {
+    line: 17,
+    column: 9,
+  },
+);
+check(
+  'lineOfPath: a key under the second list item',
+  cli.lineOfPath(viewsFirst, 'test_card', 'card.entities[1].name'),
+  {
+    line: 24,
+    column: 11,
+  },
+);
+check(
+  'lineOfPath: a missing segment keeps the deepest line found',
+  cli.lineOfPath(viewsFirst, 'test_card', 'card.entities[5].name'),
+  { line: 20, column: 7 },
+);
+check('lineOfPath: does not wander into the next template', cli.lineOfPath(viewsFirst, 'other', 'checks'), {
+  line: 9,
+  column: 3,
+});
+check('lineOfPath: a template the text never names', cli.lineOfPath(viewsFirst, 'nowhere', 'card'), {
+  line: 0,
+  column: 1,
+});
+check('lineOfPath: no text at all', cli.lineOfPath(undefined, 'test_card', 'card'), { line: 0, column: 1 });
+check(
+  'lineOfPath: a flow mapping on one line',
+  cli.lineOfPath('decluttering_templates:\n  t:\n    card: { type: markdown, content: a }\n', 't', 'card.content'),
+  { line: 3, column: 29 },
+);
+check(
+  'lineOfPath: a flow list item',
+  cli.lineOfPath(
+    "decluttering_templates:\n  t:\n    checks: [{ message: a }, { message: '[[x|]]' }]\n",
+    't',
+    'checks[1].message',
+  ),
+  { line: 3, column: 32 },
+);
+
+const split = cli.lintText(viewsFirst, 'split.yaml').findings;
+const undeclared = split.filter((finding) => /neither declared/.test(finding.message));
+check(
+  'each undeclared name is its own finding with its own line and path',
+  undeclared.map((finding) => [finding.line, finding.column, finding.path]),
+  [
+    [17, 9, 'test_card.checks[0].message'],
+    [22, 11, 'test_card.card.entities[0].name'],
+    [24, 11, 'test_card.card.entities[1].name'],
+    [25, 7, 'test_card.card.title'],
+  ],
+);
+check(
+  'each split message names one variable',
+  undeclared.map((finding) => / them: (\w+)\.$/.exec(finding.message)?.[1]),
+  ['x', 'alpha', 'beta', 'gamma'],
+);
+check(
+  'the unknown step in checks points at the message key',
+  split
+    .filter((finding) => finding.path === 'test_card.checks[0].message' && /not a transform/.test(finding.message))
+    .map((finding) => [finding.line, finding.column]),
+  [[17, 9]],
+);
+const lintModule = require('../.test-build/lint');
+check(
+  'the editor still gets one undeclared finding for the template',
+  lintModule
+    .lintTemplate(cli.parseDashboard(viewsFirst).config.decluttering_templates.test_card, [], { name: 'test_card' })
+    .filter((finding) => finding.key === 'lint.undeclared')
+    .map((finding) => [finding.params, finding.path]),
+  [
+    [
+      {
+        names: 'alpha (card.entities[0].name), beta (card.entities[1].name), gamma (card.title), x (checks[0].message)',
+      },
+      '',
+    ],
+  ],
+);
+for (const format of ['text', 'json', 'github', 'vscode']) {
+  const out = cli.formatFindings(undeclared, format);
+  check(
+    `${format}: four undeclared findings come out as four`,
+    format === 'json' ? JSON.parse(out).length : out.split('\n').filter((line) => /neither declared/.test(line)).length,
+    4,
+  );
+}
+check(
+  'vscode format prints the column',
+  cli.formatFindings([{ file: 'a.yaml', level: 'warning', line: 3, column: 9, path: 'x', message: 'm' }], 'vscode'),
+  'a.yaml:3:9: warning: m (x)',
+);
+check(
+  'github format adds col when a column is known',
+  cli.formatFindings([{ file: 'a.yaml', level: 'warning', line: 3, column: 9, path: 'x', message: 'm' }], 'github'),
+  '::warning file=a.yaml,line=3,col=9::m (x)',
+);
+check(
+  'findings on one line sort by column',
+  cli
+    .lintText(viewsFirst, 'split.yaml')
+    .findings.every(
+      (f, i, all) =>
+        i === 0 ||
+        all[i - 1].line < f.line ||
+        (all[i - 1].line === f.line && (all[i - 1].column || 0) <= (f.column || 0)),
+    ),
+  true,
+);
