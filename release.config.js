@@ -5,7 +5,19 @@
 const notesOnly = process.env.RELEASE_NOTES_CHECK === '1';
 
 const plugins = [
-  '@semantic-release/commit-analyzer',
+  [
+    '@semantic-release/commit-analyzer',
+    {
+      preset: 'conventionalcommits',
+      // The version is about the card people install. The command-line linter is a side
+      // tool, so a feat(cli) alone makes a patch release, not a minor. A rule that matches
+      // replaces the default ones for that commit, hence the breaking rule beside it.
+      releaseRules: [
+        { breaking: true, release: 'major' },
+        { type: 'feat', scope: 'cli', release: 'patch' },
+      ],
+    },
+  ],
   [
     '@semantic-release/release-notes-generator',
     {
