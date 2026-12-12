@@ -11,7 +11,8 @@
 import { CORE_SCHEMA, defineScalarTag, load, NOT_RESOLVED } from 'js-yaml';
 import { LovelaceConfig } from 'custom-card-helpers';
 import { lintTemplate } from './lint';
-import { functionNamesOf } from './functions';
+import { functionNamesOf, isFunctionTemplate } from './functions';
+import { isItemTemplate } from './structure';
 import {
   checkDashboard,
   collectSharedDeclarations,
@@ -350,8 +351,15 @@ export function lintDashboard(
   const shared = collectSharedDeclarations(config).map((declaration) => declaration.name);
 
   const functions = functionNamesOf(templates);
+  // Item and function templates are reached by name through a placeholder head -
+  // `[[row_item|with]]` - so that name is not a variable nobody declared (#590). The editor
+  // passes the same names.
+  const known = [
+    ...shared,
+    ...Object.keys(templates).filter((name) => isItemTemplate(templates[name]) || isFunctionTemplate(templates[name])),
+  ];
   for (const name of Object.keys(templates).sort()) {
-    for (const finding of lintTemplate(templates[name], shared, { name, functions })) {
+    for (const finding of lintTemplate(templates[name], known, { name, functions })) {
       // Several variables read but not declared: one finding each, at the place it is read,
       // so a long list is not one line nobody can act on (#579). The editor keeps the one.
       const parts =
