@@ -1987,28 +1987,32 @@ function deepReplaceBody(
         }
         return undefined;
       }
-      return deepReplace(
-        vars,
-        template,
-        `[[${key}]]`,
-        templateName,
-        hass,
-        true,
-        undefined,
-        depth + 1,
-        undefined,
-        shield,
-        true,
-        {
-          ...extras,
-          tooDeep: extras?.tooDeep,
-          skippedDefaults,
-          exposing: [...(extras?.exposing ?? []), name],
-        },
+      return forThisBuild(() =>
+        deepReplace(
+          vars,
+          template,
+          `[[${key}]]`,
+          templateName,
+          hass,
+          true,
+          undefined,
+          depth + 1,
+          undefined,
+          shield,
+          true,
+          {
+            ...extras,
+            tooDeep: extras?.tooDeep,
+            skippedDefaults,
+            exposing: [...(extras?.exposing ?? []), name],
+          },
+        ),
       );
     },
     (text) =>
-      deepReplace(variableArray, {}, text, templateName, hass, true, undefined, depth + 1, undefined, shield, true),
+      forThisBuild(() =>
+        deepReplace(variableArray, {}, text, templateName, hass, true, undefined, depth + 1, undefined, shield, true),
+      ),
     shared,
   );
   let values = exposed ?? (shared ? shared() : variableValues(variableArray));
@@ -2019,11 +2023,26 @@ function deepReplaceBody(
       values,
       itemTemplates,
       (text) =>
-        deepReplace(variableArray, {}, text, templateName, hass, true, undefined, depth + 1, undefined, shield, true, {
-          ...extras,
-          tooDeep: extras?.tooDeep,
-          skippedDefaults,
-        }),
+        forThisBuild(() =>
+          deepReplace(
+            variableArray,
+            {},
+            text,
+            templateName,
+            hass,
+            true,
+            undefined,
+            depth + 1,
+            undefined,
+            shield,
+            true,
+            {
+              ...extras,
+              tooDeep: extras?.tooDeep,
+              skippedDefaults,
+            },
+          ),
+        ),
       !!shared && values === shared(),
     );
   }
@@ -2606,19 +2625,21 @@ function deepReplaceBody(
     const below = deeper(name, raw);
     const value = below
       ? once(name, raw, () =>
-          deepReplace(
-            variableArray,
-            {},
-            raw,
-            templateName,
-            hass,
-            true,
-            undefined,
-            depth,
-            undefined,
-            undefined,
-            false,
-            below,
+          forThisBuild(() =>
+            deepReplace(
+              variableArray,
+              {},
+              raw,
+              templateName,
+              hass,
+              true,
+              undefined,
+              depth,
+              undefined,
+              undefined,
+              false,
+              below,
+            ),
           ),
         )
       : raw;
@@ -2640,19 +2661,21 @@ function deepReplaceBody(
     const below = deeper(name, holdsPlaceholder(raw) && typeof raw === 'object' ? placeholderJson(raw) : raw);
     const value = below
       ? once(name, raw, () =>
-          deepReplace(
-            variableArray,
-            {},
-            raw,
-            templateName,
-            hass,
-            true,
-            undefined,
-            depth,
-            undefined,
-            shield,
-            true,
-            below,
+          forThisBuild(() =>
+            deepReplace(
+              variableArray,
+              {},
+              raw,
+              templateName,
+              hass,
+              true,
+              undefined,
+              depth,
+              undefined,
+              shield,
+              true,
+              below,
+            ),
           ),
         )
       : raw;
@@ -3009,6 +3032,23 @@ function shownAsWritten(value: any): any {
 // Set just before a function template's body is built (#557), and read and cleared by that build alone.
 let bodyOfCall = false;
 
+// Set just before a value the build reads is worked out on the way (#587), and read and cleared by that build alone.
+let settleOfBuild = false;
+
+/*
+ * Works a value out for the build in hand - a `let:` or `default:` entry, a declaration's
+ * default - so a `log` step inside it writes for the card that build writes for (#587). It
+ * only keeps what is there: with no card around it, it says nothing still.
+ */
+function forThisBuild<T>(build: () => T): T {
+  settleOfBuild = true;
+  try {
+    return build();
+  } finally {
+    settleOfBuild = false;
+  }
+}
+
 /*
  * A build with the dashboard's function templates to hand (#307). The host is set for as long
  * as the build runs, so every chain in it - in a value, a condition, a fallback - can call one.
@@ -3054,12 +3094,20 @@ function deepReplace(
    * even for a build it keeps quiet while the dashboard's library loads, which is still the card's
    * own build. A quiet build with no name of its own - the editor checking a template, a lint, a
    * health check, a value settled ahead of the build - says nothing. Any other build keeps the
-   * one around it, and so does a function's body, quiet or not: it logs for the card that called it.
+   * one around it, and so does a function's body, quiet or not: it logs for the card that called it,
+   * and so does a value the build reads worked out on the way (#587).
    */
   const call = bodyOfCall;
   bodyOfCall = false;
+  // A value this build reads, worked out on the way (#587), belongs to it as a function's body does.
+  const settling = settleOfBuild;
+  settleOfBuild = false;
   const logging =
-    trace?.logAs !== undefined ? { card: trace.logAs } : quiet === true && !call ? undefined : activeLogContext();
+    trace?.logAs !== undefined
+      ? { card: trace.logAs }
+      : quiet === true && !call && !settling
+        ? undefined
+        : activeLogContext();
   /*
    * Where a step's warning is noted (#584): a traced build notes it for `debug: report` - even one
    * kept quiet while the dashboard's library loads, which is still the card's own build. A quiet

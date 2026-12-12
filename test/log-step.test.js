@@ -298,3 +298,75 @@ check(
   );
   check('the autocomplete offers a label and a level', argumentValues('log'), ['label', 'label,warn', 'label,debug']);
 }
+
+/*
+ * A `log` inside a value the build works out on the way (#587): a template's `let:` or `default:`
+ * entry, or a declaration's default. Each is settled by a quiet build of its own, which keeps the
+ * card's log context rather than dropping it - and has none to keep for a card without debug:.
+ */
+{
+  const inValues = [
+    ...variables,
+    { via: '[[name|log:inlet]]' },
+    { gate: '[[flag|log:gate]]' },
+    { held: '[[obj|log:held]]' },
+  ];
+  const withFn = {
+    ...templates,
+    framed: { default: [{ shown: '[[value|log:fdef]]' }], function: '<[[shown]]>' },
+    loud: { default: [{ shown: '[[value|log:fdef]]' }], function: '<[[shown|upper]]>' },
+  };
+  const run = (content, { traced = false, quiet = new Set() } = {}) => {
+    calls = [];
+    const out = deepReplace(
+      inValues,
+      {},
+      content,
+      'my_card',
+      undefined,
+      quiet,
+      undefined,
+      0,
+      traced ? { ...newTrace(), logAs: CARD } : undefined,
+      undefined,
+      false,
+      { itemTemplates: withFn },
+    );
+    return { out, lines: logs().map((call) => [String(call.args[1]).split(' · ')[1], call.args[2]]) };
+  };
+  stub();
+  const bare = run({ v: '[[via]]' }, { traced: true });
+  check('a log in a value read bare writes once', bare.lines, [['inlet:', 'Hall']]);
+  check('and the value is built as before', bare.out, { v: 'Hall' });
+  const chained = run({ v: '[[via|upper]]' }, { traced: true });
+  check('a log in a value read through a chain writes once', chained.lines, [['inlet:', 'Hall']]);
+  check('and the chain still applies', chained.out, { v: 'HALL' });
+  const gated = run({ v: '[[other|if:gate]]' }, { traced: true });
+  check('a log in a value read by if: writes once', gated.lines, [['gate:', 'on']]);
+  check('and the condition still holds', gated.out, { v: 'Other' });
+  const called = run({ v: '[[name|framed]]' }, { traced: true });
+  check("a log in a function's default: writes once", called.lines, [['fdef:', 'Hall']]);
+  check('and the function still builds', called.out, { v: '<Hall>' });
+  const shaped = run({ v: '[[name|loud]]' }, { traced: true });
+  check("a log in a function's default: read through a chain writes once", shaped.lines, [['fdef:', 'Hall']]);
+  check('and that function still builds', shaped.out, { v: '<HALL>' });
+  const dotted = run({ v: '[[held.a]]' }, { traced: true });
+  check('a log in a value read by a dotted name writes once', dotted.lines, [['held:', { a: 1, b: 2 }]]);
+  check('and the dotted name still reads', dotted.out, { v: 1 });
+  for (const [what, content] of [
+    ['bare', { v: '[[via]]' }],
+    ['through a chain', { v: '[[via|upper]]' }],
+    ['by if:', { v: '[[other|if:gate]]' }],
+    ["in a function's default:", { v: '[[name|framed]]' }],
+    ["in a function's default: through a chain", { v: '[[name|loud]]' }],
+    ['by a dotted name', { v: '[[held.a]]' }],
+  ]) {
+    check(`a value read ${what} logs nothing without debug:`, run(content).lines, []);
+    let quietLines;
+    withLogContext({ card: CARD }, () => {
+      quietLines = run(content, { quiet: true }).lines;
+    });
+    check(`a value read ${what} in a quiet build with no card logs nothing`, quietLines, []);
+  }
+  restore();
+}
