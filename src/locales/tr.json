@@ -559,6 +559,7 @@
   "lint.condition_reads_itself": "{placeholder}, \"{name}\" değişkeninin değeri ve içindeki \"{step}\" de \"{name}\" okuyor. Bu değer hesaplanırken \"{name}\" henüz bir değere sahip değil, bu yüzden koşul onu hiçbir zaman ayarlanmış görmez. Koşuldaki adı kontrol edin.",
   "lint.condition_malformed": "{key}: \"{condition}\" bu kartın okuyabildiği bir koşul değil, bu yüzden yok sayılıyor. Bir değişken adı, !name, name=text veya name!=text yazın.",
   "lint.undeclared": "Burada okunuyor ama ne bildirilmiş ne de varsayılan verilmiş, bu yüzden her kartın bunları ayarlaması gerekir: {names}.",
+  "lint.undeclared_item": "Burada okunuyor ama ne bildirilmiş ne de varsayılan verilmiş, bu yüzden bu şablonu dolduran her with: veya repeat: bunları vermelidir: {names}.",
   "lint.translation_unknown": "{placeholder} \"{key}\" anahtarını arıyor, ancak bu şablonun language: bloğundaki hiçbir dilde yok.",
   "lint.translation_missing_in": "{language} dilinde diğer dillerin çevirdiği şu anahtarlar için metin yok: {keys}. Bu yüzden orada başka bir dilin metni görünür.",
   "lint.language_not_mapping": "language: dil kodlarından oluşan bir eşleme olmalı; her biri metinlerden oluşan bir eşleme içermeli.",

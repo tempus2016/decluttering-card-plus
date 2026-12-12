@@ -559,6 +559,7 @@
   "lint.condition_reads_itself": "{placeholder} est la valeur de « {name} », et son « {step} » lit aussi « {name} ». Pendant le calcul de cette valeur, « {name} » n’en a pas encore, donc la condition ne la voit jamais comme définie. Vérifiez le nom dans la condition.",
   "lint.condition_malformed": "{key} : « {condition} » n'est pas une condition que cette carte sait lire, elle est donc ignorée. Écrivez le nom d'une variable, !nom, nom=texte ou nom!=texte.",
   "lint.undeclared": "Lues ici mais ni déclarées ni dotées d'une valeur par défaut, chaque carte doit donc les définir : {names}.",
+  "lint.undeclared_item": "Lues ici mais ni déclarées ni dotées d'une valeur par défaut, chaque with: ou repeat: qui remplit ce modèle doit donc les fournir : {names}.",
   "lint.translation_unknown": "{placeholder} cherche « {key} », qu'aucune langue du bloc language: de ce modèle ne contient.",
   "lint.translation_missing_in": "{language} n'a pas de texte pour {keys}, que d'autres langues traduisent, et y affiche donc le texte d'une autre langue.",
   "lint.language_not_mapping": "language: doit être un dictionnaire de codes de langue, chacun contenant un dictionnaire de textes.",

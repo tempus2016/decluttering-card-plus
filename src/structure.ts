@@ -77,7 +77,7 @@ export function structureNames(written: TemplateConfig | undefined, extra?: Vari
       continue;
     }
     // Every copy may carry these; `key` and `value` come with a mapping repeated entry by entry (#429).
-    for (const name of [...POSITION_NAMES, 'item', 'entity', 'key', 'value']) names.add(name);
+    for (const name of [...POSITION_NAMES, ...REPEAT_COPY_NAMES]) names.add(name);
     const source = values[arg];
     const asSource = tail.includes(REGISTRY_STEP)
       ? !!source && typeof source === 'object' && !Array.isArray(source)
@@ -108,6 +108,13 @@ export function structureNames(written: TemplateConfig | undefined, extra?: Vari
   }
   return [...names];
 }
+
+/**
+ * The names a `repeat:` gives each copy besides its position: the entry, its entity id, and
+ * `key` and `value` for a mapping repeated entry by entry (#429). An item template is filled
+ * in by such a copy, so it may read them without declaring them (#590).
+ */
+export const REPEAT_COPY_NAMES: readonly string[] = ['item', 'entity', 'key', 'value'];
 
 /** Whether a template is an item template - an `item:` body and no card, badge or the like to show. */
 export function isItemTemplate(template: TemplateConfig | undefined): boolean {

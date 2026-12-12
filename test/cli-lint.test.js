@@ -438,3 +438,32 @@ check(
   );
   check('the missing dash space message shows the fix', /- name: false_val/.test(found[0]?.message ?? ''), true);
 }
+
+// An item template is filled in by a with: or repeat:, which gives it `item` (#590).
+{
+  const text = [
+    'decluttering_templates:',
+    '  menu_helper:',
+    '    variables:',
+    '      - name: menu_options',
+    '    default:',
+    "      - is_en: '[[menu_options|contains:[[item]]]]'",
+    "      - other: '[[foo]]'",
+    '    item:',
+    "      key: '[[item]]'",
+    "      value: '[[is_en]] [[other]]'",
+    'views: []',
+    '',
+  ].join('\n');
+  const found = cli.lintText(text, 'item.yaml').findings.filter((finding) => /neither declared/.test(finding.message));
+  check(
+    'an item template reading [[item]] reports only the other undeclared name',
+    found.map((finding) => [finding.level, finding.path]),
+    [['info', 'menu_helper.default[1].other']],
+  );
+  check(
+    'the item template message says the fill has to give it',
+    found[0]?.message,
+    'Read here but neither declared nor given a default, so each with: or repeat: that fills in this template has to give them: foo.',
+  );
+}

@@ -33,7 +33,7 @@ import {
 } from './variables';
 import { isRegistrySource, REGISTRY_KEYS, SOURCE_KEYS } from './registry';
 
-import { structureNames } from './structure';
+import { isItemTemplate, REPEAT_COPY_NAMES, structureNames } from './structure';
 import { unknownHidden } from './card-editor/hide';
 import { CHECK_KEYS, CHECKS_KEY, checkLevel, conditionStep } from './checks';
 import { strictProblems } from './strict';
@@ -67,7 +67,7 @@ export interface LintFinding {
   /** Where in the template, written the way a person would point at it: `card.entities[0].name`. */
   path: string;
   /**
-   * `lint.undeclared` with several names: each name and where it is read, so the command-line
+   * `lint.undeclared` (or `lint.undeclared_item`) with several names: each name and where it is read, so the command-line
    * linter can point at each one (#579). The editor reads `params` and `path` as before.
    */
   names?: { name: string; path: string }[];
@@ -651,12 +651,15 @@ export function lintTemplate(
 
   // A name a `with:` or `repeat:` gives the body it fills in is set, one copy at a time.
   // `__alerts__` is set by every build of a template (#389).
+  // An item template is filled in by a `with:` or `repeat:`, which gives it `item` and the rest (#590).
+  const isItem = isItemTemplate(template);
   const defined = new Set([
     ...definedNames(template),
     ...known,
     ...POSITION_NAMES,
     ...TEMPLATE_PLACEHOLDERS,
     ...structureNames(template),
+    ...(isItem ? REPEAT_COPY_NAMES : []),
     ALERTS_NAME,
     ...(isFunction ? [FUNCTION_VALUE, ...functionParameters(template)] : []),
   ]);
@@ -691,7 +694,8 @@ export function lintTemplate(
   if (undeclared.length) {
     findings.push({
       level: 'info',
-      key: 'lint.undeclared',
+      // An item template's names come from the with: or repeat: that fills it in, not from a card (#590).
+      key: isItem ? 'lint.undeclared_item' : 'lint.undeclared',
       // Several names are read in several places, so each carries its own and the finding none.
       params: {
         names: undeclared.map(([name, path]) => (undeclared.length > 1 ? `${name} (${path})` : name)).join(', '),
