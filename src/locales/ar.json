@@ -559,6 +559,8 @@
   "lint.condition_reads_itself": "{placeholder} هو قيمة \"{name}\"، والخطوة \"{step}\" فيه تقرأ \"{name}\" أيضًا. أثناء حساب هذه القيمة لا تكون لـ \"{name}\" قيمة بعد، لذلك لا يرى الشرط أنها مضبوطة أبدًا. تحقق من الاسم في الشرط.",
   "lint.condition_malformed": "{key}: \"{condition}\" ليس شرطاً تستطيع هذه البطاقة قراءته، لذا يتم تجاهله. اكتب اسم متغير، أو !name، أو name=text، أو name!=text.",
   "lint.undeclared": "تُقرأ هنا لكنها غير معرَّفة ولا قيمة افتراضية لها، لذا على كل بطاقة ضبطها: {names}.",
+  "lint.ignore_unknown": "يذكر {key} الرمز \"{code}\"، وهو ليس نوعًا من الملاحظات يمكن تجاهله، لذا لا يفعل شيئًا. لا يمكن تجاهل الأخطاء أبدًا. الرموز هي: {codes}.",
+  "cli.ignored": "{count} متجاهَلة",
   "lint.translation_unknown": "{placeholder} يبحث عن \"{key}\"، ولا توجد في أي لغة في كتلة language: لهذا القالب.",
   "lint.translation_missing_in": "{language} ليس فيها نص لـ {keys}، مع أن لغات أخرى تترجمها، لذا يظهر هناك نص لغة أخرى.",
   "lint.language_not_mapping": "يجب أن تكون language: تعييناً لرموز اللغات، يحمل كل منها تعييناً للنصوص.",

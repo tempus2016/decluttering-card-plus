@@ -10,6 +10,7 @@ import {
   extendsLoops,
   deprecatedInUse,
   borrowedTemplateSources,
+  ignoredCodesOf,
 } from './templates';
 import { checkExamples } from './examples';
 import { localize, onLanguageLoaded } from './localize';
@@ -217,7 +218,10 @@ export class DeclutteringHealthPanel extends LitElement {
     const full = checkDashboard(ll, borrowing ? (this._borrowed?.names ?? []) : []);
     const report = pending ? { ...full, missingTemplates: [], missingParents: [] } : full;
     const loops = extendsLoops(ll);
-    const retired = deprecatedInUse(ll);
+    // What lint_ignore and decluttering_lint_ignore switch off is not listed (#586).
+    const known = this._borrowed?.templates ?? collectTemplates(ll);
+    const quiet = ignoredCodesOf(ll, known);
+    const retired = deprecatedInUse(ll).filter((each) => !quiet(each.template).has('deprecated'));
     // Held back, like a missing template, until the borrowed names are known.
     const lent = this._borrowed?.names;
     const checked = this._examplesChecked;
@@ -229,9 +233,11 @@ export class DeclutteringHealthPanel extends LitElement {
       };
     }
     const failedExamples = pending ? [] : (this._examplesChecked?.failed ?? []);
-    const known = this._borrowed?.templates ?? collectTemplates(ll);
     // Each finding carries the change note that explains it, when its template keeps one (idea 43).
-    const unread = withVersionNotes(checkUnreadVariables(ll, known), known);
+    const unread = withVersionNotes(
+      checkUnreadVariables(ll, known).filter((each) => !quiet(each.template).has('unread')),
+      known,
+    );
     const healthy =
       !report.missingTemplates.length &&
       !report.missingParents.length &&

@@ -559,6 +559,8 @@
   "lint.condition_reads_itself": "{placeholder} è il valore di «{name}», e il suo «{step}» legge anche «{name}». Mentre quel valore viene calcolato, «{name}» non ne ha ancora uno, quindi la condizione non lo vede mai come impostato. Controlla il nome nella condizione.",
   "lint.condition_malformed": "{key}: \"{condition}\" non è una condizione che questa scheda sa leggere, quindi viene ignorata. Scrivi il nome di una variabile, !name, name=text o name!=text.",
   "lint.undeclared": "Lette qui ma né dichiarate né con un predefinito, quindi ogni scheda deve impostarle: {names}.",
+  "lint.ignore_unknown": "{key} indica \"{code}\", che non è un tipo di segnalazione che si possa ignorare, quindi non fa nulla. Gli errori non si possono mai ignorare. I codici sono: {codes}.",
+  "cli.ignored": "{count} ignorati",
   "lint.translation_unknown": "{placeholder} cerca \"{key}\", che nessuna lingua nel blocco language: di questo modello contiene.",
   "lint.translation_missing_in": "{language} non ha testo per {keys}, che altre lingue traducono, quindi lì mostra il testo di un'altra lingua.",
   "lint.language_not_mapping": "language: dovrebbe essere una mappatura di codici lingua, ciascuno con una mappatura di testi.",

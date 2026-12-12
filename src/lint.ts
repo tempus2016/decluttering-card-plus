@@ -37,6 +37,7 @@ import { structureNames } from './structure';
 import { unknownHidden } from './card-editor/hide';
 import { CHECK_KEYS, CHECKS_KEY, checkLevel, conditionStep } from './checks';
 import { strictProblems } from './strict';
+import { IGNORE_UNKNOWN_KEY, LINT_IGNORE_KEY, templateIgnoreCodes, unknownIgnoreFindings } from './lint-ignore';
 import { splitDeclutteringKeys, withoutRepeatContent } from './page-body';
 import {
   flattenTexts,
@@ -569,12 +570,27 @@ function lintSelfConditions(template: TemplateConfig, findings: LintFinding[]): 
 export function lintTemplate(
   template: TemplateConfig | undefined,
   known: string[] = [],
+  options: Parameters<typeof lintTemplateCounted>[2] = {},
+): LintFinding[] {
+  return lintTemplateCounted(template, known, options).findings;
+}
+
+/** lintTemplate, with the findings lint_ignore and decluttering_lint_ignore left out (#586) beside them. */
+export function lintTemplateCounted(
+  template: TemplateConfig | undefined,
+  known: string[] = [],
   // The template's own name, and the dashboard's templates that can be used as steps (#307),
   // when the caller knows them; the functions default to the dashboard last read.
   // The variable types it can name (#472), when the caller has its dashboard's; its own otherwise.
-  options: { name?: string; functions?: readonly string[]; types?: Record<string, Record<string, unknown>> } = {},
-): LintFinding[] {
-  if (!template || typeof template !== 'object') return [];
+  // The dashboard's decluttering_lint_ignore codes (#586), for a template the dashboard defines.
+  options: {
+    name?: string;
+    functions?: readonly string[];
+    types?: Record<string, Record<string, unknown>>;
+    ignore?: readonly string[];
+  } = {},
+): { findings: LintFinding[]; ignored: LintFinding[] } {
+  if (!template || typeof template !== 'object') return { findings: [], ignored: [] };
   const functions = options.functions ?? knownFunctionNames();
   const scan: Scan = { findings: [], heads: new Map(), targets: [], functions, lookups: [] };
   scanTemplateProse(template, scan);
@@ -704,12 +720,21 @@ export function lintTemplate(
     });
   }
 
+  // A code in lint_ignore: that names nothing that can be switched off (#586) - never itself ignored.
+  const own = templateIgnoreCodes(template);
+  findings.push(...unknownIgnoreFindings(own, LINT_IGNORE_KEY));
+  const ignored = new Set([...own, ...(options.ignore ?? [])]);
+
   // The same mistake written twice in one place is one thing to fix.
   const seen = new Set<string>();
-  return findings.filter((finding) => {
+  const unique = findings.filter((finding) => {
     const id = JSON.stringify([finding.key, finding.params, finding.path]);
     if (seen.has(id)) return false;
     seen.add(id);
     return true;
   });
+  if (!ignored.size) return { findings: unique, ignored: [] };
+  const isIgnored = (finding: LintFinding): boolean =>
+    finding.key !== IGNORE_UNKNOWN_KEY && ignored.has(finding.key.replace(/^lint\./, ''));
+  return { findings: unique.filter((each) => !isIgnored(each)), ignored: unique.filter(isIgnored) };
 }

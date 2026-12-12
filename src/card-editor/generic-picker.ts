@@ -23,8 +23,8 @@ export function comboItems(items: PickerItem[], hass?: unknown): ComboItem[] {
   return items.map((item, index) => ({
     id: item.value,
     primary: item.label,
-    secondary: [item.description, countText(item.count, hass)].filter(Boolean).join(' · '),
-    unused: item.count === 0,
+    secondary: [item.description, countText(item.count, hass, item.unusedIgnored)].filter(Boolean).join(' · '),
+    unused: item.count === 0 && !item.unusedIgnored,
     search: item.search,
     // Padded, so the picker's own sort - when it is not told to keep ours - keeps our order.
     sorting_label: String(index).padStart(6, '0'),

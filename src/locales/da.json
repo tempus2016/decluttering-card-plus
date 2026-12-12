@@ -559,6 +559,8 @@
   "lint.condition_reads_itself": "{placeholder} er værdien af \"{name}\", og dens \"{step}\" læser også \"{name}\". Mens værdien regnes ud, har \"{name}\" endnu ingen, så betingelsen ser den aldrig som sat. Tjek navnet i betingelsen.",
   "lint.condition_malformed": "{key}: \"{condition}\" er ikke en betingelse, dette kort kan læse, så den ignoreres. Skriv en variabels navn, !name, name=text eller name!=text.",
   "lint.undeclared": "Læses her, men er hverken erklæret eller har en standard, så alle kort skal angive dem: {names}.",
+  "lint.ignore_unknown": "{key} nævner \"{code}\", som ikke er en slags fund, der kan ignoreres, så det gør ingenting. Fejl kan aldrig ignoreres. Koderne er: {codes}.",
+  "cli.ignored": "{count} ignoreret",
   "lint.translation_unknown": "{placeholder} slår \"{key}\" op, som intet sprog i denne skabelons language:-blok har.",
   "lint.translation_missing_in": "{language} har ingen tekst til {keys}, som andre sprog oversætter, så der vises et andet sprogs tekst.",
   "lint.language_not_mapping": "language: skal være en mapping af sprogkoder, der hver indeholder en mapping af tekster.",

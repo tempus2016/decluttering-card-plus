@@ -32,6 +32,7 @@ import { STRICT_KEY } from './strict';
 import { closestTemplate, setFunctionNames } from './closest';
 import { functionNamesOf, isFunctionTemplate } from './functions';
 import { LANGUAGE_KEY, mergeLanguages } from './translations';
+import { dashboardIgnoreCodes, templateIgnoreCodes } from './lint-ignore';
 
 export { closestTemplate };
 import { withSlotVariables } from './slots';
@@ -110,6 +111,8 @@ function collectFromNode(node: any, templates: Record<string, TemplateConfig>): 
 export function checkDashboard(
   ll: LovelaceConfig | null | undefined,
   borrowed: Iterable<string> = [],
+  // The CLI counts what is left out (#586), so it asks for everything and leaves it out itself.
+  options: { keepIgnored?: boolean } = {},
 ): {
   missingTemplates: { template: string; count: number; closest?: string }[];
   // A parent in extends: that is not there (#527): the template is built as if it had none.
@@ -225,7 +228,7 @@ export function checkDashboard(
     }
   }
 
-  return {
+  const report = {
     missingParents,
     missingTemplates: [...missing.entries()].sort().map(([template, count]) => {
       const closest = closestTemplate(template, available);
@@ -246,6 +249,54 @@ export function checkDashboard(
       .sort(),
     // A key no template reads is passed over without a word, so a misspelt one looks like it works (#494).
     unknownKeys: unknownTemplateKeys(ll),
+  };
+  // Kinds of finding switched off on purpose (#586) are left out, unless the caller counts them.
+  return options.keepIgnored ? report : withoutIgnored(report, ignoredCodesOf(ll));
+}
+
+/** A checkDashboard report less what decluttering_lint_ignore and lint_ignore switch off (#586). Errors stay. */
+export function withoutIgnored<
+  T extends {
+    unsetVariables: { template: string }[];
+    unusedTemplates: string[];
+    unknownKeys: UnknownTemplateKey[];
+  },
+>(report: T, quiet: (name: string) => Set<string>): T {
+  return {
+    ...report,
+    unsetVariables: report.unsetVariables.filter((each) => !quiet(each.template).has('unset')),
+    unusedTemplates: report.unusedTemplates.filter((name) => !quiet(name).has('unused')),
+    unknownKeys: report.unknownKeys.filter((each) => !quiet(each.template).has('unknown_key')),
+  };
+}
+
+/**
+ * The codes switched off for each template (#586), by name. A template this dashboard defines
+ * answers to its own `lint_ignore:` and the dashboard's `decluttering_lint_ignore:`, both read
+ * as written, so nothing comes down through extends:. One borrowed from elsewhere - found only
+ * in `templates` - answers to its own key alone.
+ */
+export function ignoredCodesOf(
+  ll: LovelaceConfig | null | undefined,
+  templates: Record<string, TemplateConfig> = {},
+): (name: string) => Set<string> {
+  const dashboard = dashboardIgnoreCodes(ll);
+  const raw = collectRawTemplates(ll);
+  const cache = new Map<string, Set<string>>();
+  return (name: string): Set<string> => {
+    let codes = cache.get(name);
+    if (!codes) {
+      const own = Object.prototype.hasOwnProperty.call(raw, name);
+      codes = new Set(
+        own
+          ? [...dashboard, ...templateIgnoreCodes(raw[name])]
+          : Object.prototype.hasOwnProperty.call(templates, name)
+            ? templateIgnoreCodes(templates[name])
+            : [],
+      );
+      cache.set(name, codes);
+    }
+    return codes;
   };
 }
 
@@ -806,7 +857,19 @@ function mergedTypes(under: unknown, over: unknown): Record<string, unknown> | u
  * people pick, not another base. What it needs and asks for on install is not: a child
  * builds what its parent builds, so it needs the same.
  */
-const NOT_INHERITED = ['base', 'deprecated', 'examples', 'author', 'license', 'help', 'homepage', 'readme', 'related'];
+const NOT_INHERITED = [
+  'base',
+  'deprecated',
+  'examples',
+  'author',
+  'license',
+  'help',
+  'homepage',
+  'readme',
+  'related',
+  // What a template's findings may leave out (#586) describes the template it is written on.
+  'lint_ignore',
+];
 
 /**
  * The templates one names in `extends:`, as a list - one name, or several written as a

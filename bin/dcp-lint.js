@@ -118,6 +118,7 @@ function main(argv) {
   const findings = [];
   const tagsMet = new Set();
   let checked = 0;
+  let ignored = 0;
   for (const file of files) {
     let text;
     try {
@@ -127,8 +128,10 @@ function main(argv) {
       continue;
     }
     checked += 1;
-    const { findings: found, tags } = lib.lintText(text, file);
+    const result = lib.lintText(text, file);
+    const { findings: found, tags } = result;
     findings.push(...found);
+    ignored += result.ignored || 0;
     tags.forEach((tag) => tagsMet.add(tag));
   }
 
@@ -136,7 +139,7 @@ function main(argv) {
   if (out) console.log(out);
   if (format !== 'json') {
     console.log(
-      (findings.length ? '\n' : '') + lib.summaryLine(lib.summarise(findings, checked), Date.now() - started),
+      (findings.length ? '\n' : '') + lib.summaryLine(lib.summarise(findings, checked, ignored), Date.now() - started),
     );
     if (tagsMet.size) console.log(`not followed: ${[...tagsMet].join(', ')} - what they bring in was not checked`);
   }

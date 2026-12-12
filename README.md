@@ -157,6 +157,29 @@ here.
 
 The [Configuration Reference][wiki-config] lists every option.
 
+### Ignoring findings (v3.10.0+)
+
+Some findings are right in general and wrong for your setup: on a dashboard that only keeps
+templates for other dashboards to borrow, every template is "unused". Name the kinds of finding
+you do not want, as one code or a list, on a template with `lint_ignore:` or for every template
+a dashboard defines with `decluttering_lint_ignore:` next to `decluttering_templates:`.
+
+```yaml
+decluttering_lint_ignore: unused
+decluttering_templates:
+  room_tile:
+    lint_ignore: [undeclared]
+    card: ...
+```
+
+A template's own list adds to the dashboard's. `lint_ignore:` is not inherited through
+`extends:`, and a template borrowed from another dashboard answers only to its own list. The
+health checks take `unused`, `unset`, `unread`, `unknown_key` and `deprecated`; the template
+editor's lint takes the name of any of its findings, such as `undeclared`, `target_unknown` or
+`after_default`. Errors, such as a missing template or parent or an `extends:` loop, cannot be
+ignored, and a code the card does not know is pointed out with the list of valid ones. The
+command-line linter's summary counts what was left out: `0 errors, 0 warnings, 0 info in 1 file, 3 ignored`.
+
 ## Is this the right card?
 
 | You want | Reach for |

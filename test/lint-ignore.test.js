@@ -1,0 +1,354 @@
+/*
+ * lint_ignore: and decluttering_lint_ignore: (#586): kinds of finding switched off on purpose,
+ * in the template lint, the health checks, the health card, the picker and the CLI. Errors are
+ * never switched off, and with neither key every check says exactly what it said before.
+ */
+const fs = require('fs');
+const path = require('path');
+const { check } = require('./check');
+const cli = require('../.test-build/cli-lint');
+const { lintTemplate } = require('../.test-build/lint');
+const templates = require('../.test-build/templates');
+const { checkUnreadVariables } = require('../.test-build/unread');
+const { healthEntries } = require('../.test-build/health-card-pure');
+const { pickerItems, countText } = require('../.test-build/card-editor/template-picker');
+const { comboItems } = require('../.test-build/card-editor/generic-picker');
+const { unknownTemplateKeys } = require('../.test-build/template-keys');
+const ignore = require('../.test-build/lint-ignore');
+
+const fixtures = path.join(__dirname, 'fixtures');
+const read = (file) => fs.readFileSync(path.join(fixtures, file), 'utf8');
+
+// --- with neither key, every check says what it said before (the baseline was taken on main) ---
+
+const baseline = JSON.parse(read('lint-ignore.baseline.json'));
+for (const file of ['lint-bad.yaml', 'lint-ignore.yaml']) {
+  const text = read(file);
+  const r = cli.lintText(text, file);
+  const ll = cli.parseDashboard(text).config;
+  const all = templates.collectTemplates(ll);
+  const now = {
+    findings: r.findings,
+    text: cli.formatFindings(r.findings),
+    summary: cli.summaryLine(cli.summarise(r.findings, 1)),
+    health: templates.checkDashboard(ll),
+    deprecated: templates.deprecatedInUse(ll),
+    unread: checkUnreadVariables(ll, all),
+    card: healthEntries(ll, all, 'test'),
+    picker: pickerItems(all, ll, undefined),
+    lint: Object.fromEntries(
+      Object.keys(all)
+        .sort()
+        .map((name) => [name, lintTemplate(all[name], [], { name })]),
+    ),
+  };
+  check(`${file}: no ignore keys, the same output as before`, now, baseline[file]);
+  check(
+    `${file}: no ignore keys, nothing counted as ignored`,
+    [r.ignored, cli.summarise(r.findings, 1).ignored],
+    [0, undefined],
+  );
+}
+
+// --- acceptance 1 and 6: a dashboard of templates for others, decluttering_lint_ignore: unused ---
+
+const library = `decluttering_lint_ignore: unused
+decluttering_templates:
+  spare_a:
+    card: { type: markdown, content: a }
+  spare_b:
+    card: { type: markdown, content: b }
+  spare_c:
+    card: { type: markdown, content: c }
+views:
+  - title: Empty
+    cards: []
+`;
+const libraryBare = library.replace('decluttering_lint_ignore: unused\n', '');
+const libraryLl = cli.parseDashboard(library).config;
+const libraryBareLl = cli.parseDashboard(libraryBare).config;
+
+check('without the key, the three templates are unused', templates.checkDashboard(libraryBareLl).unusedTemplates, [
+  'spare_a',
+  'spare_b',
+  'spare_c',
+]);
+check(
+  'decluttering_lint_ignore: unused - the health check lists none',
+  templates.checkDashboard(libraryLl).unusedTemplates,
+  [],
+);
+check(
+  'keepIgnored still gives them, for the CLI to count',
+  templates.checkDashboard(libraryLl, [], { keepIgnored: true }).unusedTemplates,
+  ['spare_a', 'spare_b', 'spare_c'],
+);
+const libraryRun = cli.lintText(library, 'library.yaml');
+check('CLI: no findings', libraryRun.findings, []);
+check('CLI: three ignored', libraryRun.ignored, 3);
+check(
+  'CLI: the summary says how many were ignored',
+  cli.summaryLine(cli.summarise(libraryRun.findings, 1, libraryRun.ignored)),
+  '0 errors, 0 warnings, 0 info in 1 file, 3 ignored',
+);
+check('CLI: the exit code is unchanged', cli.exitCodeFor(libraryRun.findings), 0);
+check('CLI: JSON output holds no ignored finding', JSON.parse(cli.formatFindings(libraryRun.findings, 'json')), []);
+check(
+  'summary without ignored is as before',
+  cli.summaryLine({ errors: 1, warnings: 2, infos: 0, files: 1 }),
+  '1 error, 2 warnings, 0 info in 1 file',
+);
+
+const libraryAll = templates.collectTemplates(libraryLl);
+check(
+  'picker: no "unused" for an ignored template',
+  pickerItems(libraryAll, libraryLl, undefined).map((item) => [
+    item.value,
+    item.unusedIgnored,
+    countText(item.count, undefined, item.unusedIgnored),
+  ]),
+  [
+    ['spare_a', true, ''],
+    ['spare_b', true, ''],
+    ['spare_c', true, ''],
+  ],
+);
+check(
+  'generic picker: not greyed, no "unused" in the row',
+  comboItems(pickerItems(libraryAll, libraryLl, undefined)).map((item) => [item.unused, item.secondary]),
+  [
+    [false, ''],
+    [false, ''],
+    [false, ''],
+  ],
+);
+check(
+  'picker without the key still says unused',
+  pickerItems(templates.collectTemplates(libraryBareLl), libraryBareLl, undefined).map((item) => item.unusedIgnored),
+  [undefined, undefined, undefined],
+);
+
+// --- acceptance 2: one template's own lint_ignore: [unused] ---
+
+const one = libraryBare.replace(
+  '  spare_b:\n    card: { type: markdown, content: b }',
+  '  spare_b:\n    lint_ignore: [unused]\n    card: { type: markdown, content: b }',
+);
+const oneLl = cli.parseDashboard(one).config;
+check('lint_ignore: [unused] on spare_b silences only spare_b', templates.checkDashboard(oneLl).unusedTemplates, [
+  'spare_a',
+  'spare_c',
+]);
+const oneRun = cli.lintText(one, 'one.yaml');
+check(
+  'CLI: two unused, one ignored',
+  [oneRun.findings.map((finding) => finding.template), oneRun.ignored],
+  [['spare_a', 'spare_c'], 1],
+);
+
+// --- acceptance 3: undeclared silenced, target_unknown still said ---
+
+const reader = {
+  card: { type: 'tile', name: '[[room.name]]', icon: '[[icon|or:roomz]]' },
+};
+const keys = (findings) => findings.map((finding) => finding.key);
+check('reading [[room.name]] undeclared is reported today', keys(lintTemplate(reader)), [
+  'lint.target_unknown',
+  'lint.undeclared',
+]);
+check('lint_ignore: undeclared leaves out only that', keys(lintTemplate({ ...reader, lint_ignore: 'undeclared' })), [
+  'lint.target_unknown',
+]);
+check('the dashboard list passed in does the same', keys(lintTemplate(reader, [], { ignore: ['undeclared'] })), [
+  'lint.target_unknown',
+]);
+check(
+  'a template list adds to the dashboard list',
+  keys(lintTemplate({ ...reader, lint_ignore: ['target_unknown'] }, [], { ignore: ['undeclared'] })),
+  [],
+);
+
+// --- acceptance 4: an error code or a bogus one is unknown, and silences nothing ---
+
+const unknownOf = (findings) =>
+  findings
+    .filter((finding) => finding.key === ignore.IGNORE_UNKNOWN_KEY)
+    .map((finding) => [finding.params.code, finding.path]);
+check(
+  'lint_ignore: [missing_parent, bogus] warns about both',
+  unknownOf(lintTemplate({ ...reader, lint_ignore: ['missing_parent', 'bogus', 'undeclared'] })),
+  [
+    ['missing_parent', 'lint_ignore'],
+    ['bogus', 'lint_ignore'],
+  ],
+);
+check(
+  'the unknown-code warning cannot itself be ignored',
+  unknownOf(lintTemplate({ ...reader, lint_ignore: ['bogus', 'ignore_unknown'] })).map(([code]) => code),
+  ['bogus', 'ignore_unknown'],
+);
+check(
+  'a near miss is named',
+  lintTemplate({ card: { type: 'markdown' }, lint_ignore: 'unusd' })[0].params.closest,
+  'unused',
+);
+check(
+  'the message names the code and the valid ones',
+  cli
+    .lintText(
+      'decluttering_templates:\n  t:\n    lint_ignore: unusd\n    card: { type: markdown }\nviews:\n  - cards:\n      - type: custom:decluttering-card-plus\n        template: t\n',
+      'u.yaml',
+    )
+    .findings.map((finding) => [
+      finding.line,
+      finding.message.includes('"unusd"'),
+      finding.message.includes(ignore.IGNORE_CODES.join(', ')),
+      finding.message.includes('Did you mean'),
+    ]),
+  [[3, true, true, true]],
+);
+
+const parentText = `decluttering_lint_ignore: [missing_parent, bogus]
+decluttering_templates:
+  child_tile:
+    lint_ignore: [missing_parent]
+    extends: lost_parent
+    card: { type: markdown, content: child }
+views:
+  - cards:
+      - type: custom:decluttering-card-plus
+        template: child_tile
+`;
+const parentRun = cli.lintText(parentText, 'parent.yaml');
+check(
+  'the missing-parent error stays, the unknown codes are warned about once each',
+  parentRun.findings.map((finding) => [finding.level, finding.path, finding.line]),
+  [
+    ['warning', 'decluttering_lint_ignore', 1],
+    ['warning', 'decluttering_lint_ignore', 1],
+    ['error', 'child_tile.extends', 3],
+    ['warning', 'child_tile.lint_ignore', 4],
+  ],
+);
+check('CLI: an error still fails the run', cli.exitCodeFor(parentRun.findings), 1);
+check(
+  'missing parents and templates are never filtered',
+  templates
+    .checkDashboard(cli.parseDashboard(parentText.replace('template: child_tile', 'template: gone')).config)
+    .missingTemplates.map((each) => each.template),
+  ['gone'],
+);
+
+// --- acceptance 5: not inherited through extends: ---
+
+const inherit = libraryBare.replace(
+  '  spare_a:\n    card: { type: markdown, content: a }',
+  '  spare_a:\n    lint_ignore: unused\n    card: { type: markdown, content: a }\n  spare_kid:\n    extends: spare_a',
+);
+const inheritLl = cli.parseDashboard(inherit).config;
+check(
+  "a child does not take its parent's lint_ignore",
+  templates.collectTemplates(inheritLl).spare_kid.lint_ignore,
+  undefined,
+);
+check('so the child is still called unused', templates.checkDashboard(inheritLl).unusedTemplates, [
+  'spare_b',
+  'spare_c',
+  'spare_kid',
+]);
+check(
+  'nor does the template lint',
+  keys(
+    lintTemplate(
+      templates.collectTemplates(
+        cli.parseDashboard(
+          'decluttering_templates:\n  p:\n    lint_ignore: undeclared\n    card: { type: markdown, content: "[[x]]" }\n  k:\n    extends: p\n',
+        ).config,
+      ).k,
+    ),
+  ),
+  ['lint.undeclared'],
+);
+
+// --- acceptance 7: the key is known ---
+
+check(
+  'lint_ignore is a template key',
+  [ignore.LINT_IGNORE_KEY, unknownTemplateKeys({ decluttering_templates: { t: { lint_ignore: 'unused', card: {} } } })],
+  ['lint_ignore', []],
+);
+
+// --- the other health checks ---
+
+const fixture = read('lint-ignore.yaml');
+const withDashboard = (codes) => `decluttering_lint_ignore: [${codes}]\n${fixture}`;
+const run = (text) => cli.lintText(text, 'f.yaml');
+const messages = (text) => run(text).findings.map((finding) => finding.message);
+const bare = run(fixture);
+for (const [code, says] of [
+  ['unset', 'with no value for'],
+  ['unread', 'which the template never reads'],
+  ['unknown_key', 'misspelt_key'],
+  ['deprecated', 'is deprecated'],
+  ['undeclared', 'neither declared nor given a default'],
+]) {
+  const before = messages(fixture).filter((message) => message.includes(says)).length;
+  const after = run(withDashboard(code));
+  check(
+    `${code}: said before, not after, and counted`,
+    [
+      before > 0,
+      after.findings.filter((finding) => finding.message.includes(says)).length,
+      after.ignored,
+      after.findings.length + after.ignored >= bare.findings.length,
+    ],
+    [true, 0, before, true],
+  );
+}
+const ll = cli.parseDashboard(withDashboard('unset, deprecated')).config;
+const all = templates.collectTemplates(ll);
+const card = healthEntries(ll, all, 'test');
+check(
+  'health card: unset and deprecated not counted when ignored',
+  [card.counts.unset, card.counts.deprecated, card.entries.map((entry) => entry.kind)],
+  [0, 0, []],
+);
+const kept = templates.ignoredCodesOf(ll, all);
+check('ignoredCodesOf: the dashboard codes for its own templates', [...kept('room_tile')].sort(), [
+  'deprecated',
+  'unset',
+]);
+check(
+  'a borrowed template answers to its own key alone',
+  [...templates.ignoredCodesOf(ll, { lent: { lint_ignore: ['unread'], card: {} } })('lent')],
+  ['unread'],
+);
+
+// --- the codes themselves ---
+
+check('health codes', ignore.HEALTH_IGNORE_CODES, ['unused', 'unset', 'unread', 'unknown_key', 'deprecated']);
+const linted = [
+  ...new Set(
+    [...fs.readFileSync(path.join(__dirname, '..', 'src', 'lint.ts'), 'utf8').matchAll(/key: '(lint\.[a-z_]+)'/g)].map(
+      (match) => match[1].slice(5),
+    ),
+  ),
+].sort();
+check('every lint finding has its code', [...ignore.LINT_IGNORE_CODES].sort(), linted);
+check(
+  'ignoreCodes reads one text or a list',
+  [
+    ignore.ignoreCodes('unused'),
+    ignore.ignoreCodes(['a', 1, ' b ']),
+    ignore.ignoreCodes(undefined),
+    ignore.ignoreCodes(null),
+  ],
+  [['unused'], ['a', 'b'], [], []],
+);
+check(
+  'errors have no code',
+  ['missing_parent', 'missing_template', 'extends_loop', 'not_mapping'].filter((code) =>
+    ignore.IGNORE_CODES.includes(code),
+  ),
+  [],
+);
