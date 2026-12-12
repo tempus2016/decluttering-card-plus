@@ -565,6 +565,7 @@
   "lint.language_entry_not_mapping": "language: {language} debe ser un mapa de textos.",
   "lint.editor_hide_unknown": "\"{name}\" no es una parte del editor de la tarjeta que se pueda ocultar, así que no se oculta nada. Admite repeat, extras, fit, advanced, defaults, preview o uno de los ajustes avanzados por su nombre.",
   "lint.strict_unknown": "\"{key}: {value}\" en strict: no es algo que conozca, así que no hace nada y ese nivel lo da la tarjeta, su sección, su vista o el panel. Admite {allowed}.",
+  "lint.variable_missing_dash_space": "\"{key}\" en variables: parece una entrada de lista sin el espacio después del guion, así que declara una variable llamada \"{key}\". Escribe \"{fixed}\" en su lugar.",
   "lint.where": " (en {path})",
   "tools.health_unread": "Tarjetas que usan \"{template}\" en {view} y pasan \"{name}\", que la plantilla nunca lee: {count}.",
   "tools.health_unread_for_each": " Está en un elemento del for_each de la tarjeta.",

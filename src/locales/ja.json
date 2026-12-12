@@ -565,6 +565,7 @@
   "lint.language_entry_not_mapping": "language: {language} はテキストのマッピングである必要があります。",
   "lint.editor_hide_unknown": "「{name}」はカードエディターで非表示にできる部分ではないため、何も非表示になりません。指定できるのは repeat、extras、fit、advanced、defaults、preview、または詳細設定の項目名です。",
   "lint.strict_unknown": "strict: の「{key}: {value}」は認識されないため何もせず、そのレベルはカード、セクション、ビュー、ダッシュボードから決まります。指定できる値: {allowed}。",
+  "lint.variable_missing_dash_space": "variables: の「{key}」はダッシュの後のスペースが抜けたリスト項目のようで、「{key}」という名前の変数を宣言しています。代わりに「{fixed}」と書いてください。",
   "lint.where": " ({path})",
   "tools.health_unread": "{view} で「{template}」を使い、テンプレートが読み取らない「{name}」を渡しているカード: {count}。",
   "tools.health_unread_for_each": " カードの for_each の項目で設定されています。",

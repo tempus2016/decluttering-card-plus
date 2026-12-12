@@ -555,6 +555,30 @@ function lintSelfConditions(template: TemplateConfig, findings: LintFinding[]): 
   });
 }
 
+/*
+ * `-name: x` under a mapping `variables:` is a list entry written without the space after its
+ * dash (#590): YAML reads it as a variable called "-name" with "x" as its default, so the name
+ * the author meant is never declared. Said here, where the mistake is; nothing is changed.
+ * The command-line linter reads templates resolved, by then a list, so it asks with the one written.
+ */
+export function missingDashSpaces(template: TemplateConfig | undefined): LintFinding[] {
+  const findings: LintFinding[] = [];
+  const variables = (template as any)?.variables;
+  if (!variables || typeof variables !== 'object' || Array.isArray(variables)) return findings;
+  for (const [key, value] of Object.entries(variables)) {
+    if (!key.startsWith('-')) continue;
+    const name = key.replace(/^-\s*/, '');
+    const scalar = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+    findings.push({
+      level: 'warning',
+      key: 'lint.variable_missing_dash_space',
+      params: { key, fixed: scalar ? `- ${name}: ${value}` : `- ${name}` },
+      path: `variables.${key}`,
+    });
+  }
+  return findings;
+}
+
 /**
  * What is wrong, or probably wrong, with the placeholders in a template: brackets that do
  * not pair up, a step in a chain nobody has heard of, an `or:` that a `default:` before it
@@ -640,6 +664,7 @@ export function lintTemplate(
   lintLanguages(template, known, scan, findings);
   lintMixedSources(template, scan, findings);
   lintSelfConditions(template, findings);
+  findings.push(...missingDashSpaces(template));
 
   // `[[room.light]]` reaches into `room`, so a condition on `room.light` names something real
   // once `room` is - a choose selector's `dims.active_choice` most of all (#346).

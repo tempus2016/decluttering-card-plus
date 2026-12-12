@@ -565,6 +565,7 @@
   "lint.language_entry_not_mapping": "language: {language} має бути словником текстів.",
   "lint.editor_hide_unknown": "\"{name}\" - не та частина редактора картки, яку можна приховати, тож для нього нічого не приховано. Допустимі: repeat, extras, fit, advanced, defaults, preview або назва одного з розширених налаштувань.",
   "lint.strict_unknown": "\"{key}: {value}\" у strict: невідоме, тож нічого не робить, і цей рівень береться з картки, її розділу, вкладки або панелі. Допустимі: {allowed}.",
+  "lint.variable_missing_dash_space": "\"{key}\" у variables: схоже на елемент списку без пробілу після дефіса, тому оголошується змінна з назвою \"{key}\". Напишіть натомість \"{fixed}\".",
   "lint.where": " (у {path})",
   "tools.health_unread": "Карток із \"{template}\" у {view}, що передають \"{name}\", який шаблон ніколи не читає: {count}.",
   "tools.health_unread_for_each": " Він задається в елементі for_each картки.",

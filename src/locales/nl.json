@@ -565,6 +565,7 @@
   "lint.language_entry_not_mapping": "language: {language} moet een mapping van teksten zijn.",
   "lint.editor_hide_unknown": "\"{name}\" is geen onderdeel van de kaarteditor dat verborgen kan worden, dus er wordt niets verborgen. Mogelijk zijn repeat, extras, fit, advanced, defaults, preview of een van de geavanceerde instellingen bij naam.",
   "lint.strict_unknown": "\"{key}: {value}\" in strict: is onbekend, doet dus niets en dat niveau komt van de kaart, haar sectie, haar weergave of het dashboard. Toegestaan is {allowed}.",
+  "lint.variable_missing_dash_space": "\"{key}\" onder variables: lijkt een lijstitem zonder spatie na het streepje, dus het declareert een variabele met de naam \"{key}\". Schrijf in plaats daarvan \"{fixed}\".",
   "lint.where": " (bij {path})",
   "tools.health_unread": "Kaarten met \"{template}\" op {view} die \"{name}\" doorgeven, wat het sjabloon nooit leest: {count}.",
   "tools.health_unread_for_each": " Het staat in een item van for_each van de kaart.",

@@ -565,6 +565,7 @@
   "lint.language_entry_not_mapping": "يجب أن تكون language: {language} تعييناً للنصوص.",
   "lint.editor_hide_unknown": "\"{name}\" ليس جزءاً من محرر البطاقة يمكن إخفاؤه، لذا لا يُخفى شيء بسببه. يقبل repeat أو extras أو fit أو advanced أو defaults أو preview أو أحد الإعدادات المتقدمة باسمه.",
   "lint.strict_unknown": "\"{key}: {value}\" في strict: ليس شيئاً يعرفه، لذا لا يفعل شيئاً ويأتي ذلك المستوى من البطاقة أو قسمها أو عرضها أو لوحة التحكم بدلاً من ذلك. يقبل {allowed}.",
+  "lint.variable_missing_dash_space": "\"{key}\" تحت variables: يبدو كعنصر قائمة تنقصه المسافة بعد الشرطة، لذا يعرّف متغيراً اسمه \"{key}\". اكتب \"{fixed}\" بدلاً من ذلك.",
   "lint.where": " (عند {path})",
   "tools.health_unread": "بطاقات تستخدم \"{template}\" في {view} وتمرّر \"{name}\" الذي لا يقرؤه القالب أبداً: {count}.",
   "tools.health_unread_for_each": " مضبوط في عنصر من for_each الخاص بالبطاقة.",
