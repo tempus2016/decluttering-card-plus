@@ -399,3 +399,49 @@ check(
   ),
   [],
 );
+
+/* ---------------------------------- item templates read what the fill gives (#590) */
+
+check(
+  'an item template reading [[item]] in its defaults says nothing undeclared (#590)',
+  lint({
+    variables: [{ name: 'menu_options' }],
+    default: [{ is_en: '[[menu_options|contains:[[item]]]]' }],
+    item: { key: '[[item]]', value: '[[is_en]]' },
+  }),
+  [],
+);
+
+check(
+  'an item template may read item fields, key, value and entity (#590)',
+  lint({
+    default: [{ a: '[[item.name]]' }, { b: '[[key]]' }, { c: '[[value]]' }, { d: '[[entity]]' }],
+    item: { name: '[[a]] [[b]] [[c]] [[d]]' },
+  }),
+  [],
+);
+
+check(
+  'an item template reading an undeclared name says so in its own words (#590)',
+  lint({ default: [{ a: '[[foo]]' }], item: { name: '[[a]]' } }),
+  ['info lint.undeclared_item {"names":"foo"} @default[0].a'],
+);
+
+check(
+  'two undeclared names in an item template still carry each name and place (#590)',
+  lintTemplate({ default: [{ a: '[[foo]]' }, { b: '[[bar]]' }], item: { name: '[[a]] [[b]]' } })
+    .filter((f) => f.key === 'lint.undeclared_item')
+    .map((f) => f.names),
+  [
+    [
+      { name: 'foo', path: 'default[0].a' },
+      { name: 'bar', path: 'default[1].b' },
+    ],
+  ],
+);
+
+check(
+  'a card template reading [[item]] is still told it is undeclared (#590)',
+  lint({ card: { type: 'tile', name: '[[item]]' } }),
+  ['info lint.undeclared {"names":"item"} @card.name'],
+);

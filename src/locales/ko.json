@@ -559,6 +559,7 @@
   "lint.condition_reads_itself": "{placeholder}은(는) \"{name}\"의 값이며, 그 안의 \"{step}\"도 \"{name}\"을(를) 읽습니다. 이 값을 계산하는 동안 \"{name}\"에는 아직 값이 없으므로 조건은 절대 설정된 것으로 보지 않습니다. 조건의 이름을 확인하세요.",
   "lint.condition_malformed": "{key}: \"{condition}\"은(는) 이 카드가 읽을 수 있는 조건이 아니므로 무시합니다. 변수 이름, !name, name=text 또는 name!=text로 쓰세요.",
   "lint.undeclared": "여기서 읽지만 선언도 기본값도 없어 모든 카드가 설정해야 합니다: {names}.",
+  "lint.undeclared_item": "여기서 읽지만 선언도 기본값도 없어 이 템플릿을 채우는 각 with: 또는 repeat:가 넘겨야 합니다: {names}.",
   "lint.translation_unknown": "{placeholder}이(가) \"{key}\"을(를) 찾지만, 이 템플릿의 language: 블록에 그 키를 가진 언어가 없습니다.",
   "lint.translation_missing_in": "{language}에는 다른 언어가 번역한 {keys}의 텍스트가 없어 그 자리에 다른 언어의 텍스트가 표시됩니다.",
   "lint.language_not_mapping": "language:는 언어 코드의 매핑이어야 하며, 각 코드는 텍스트 매핑을 가져야 합니다.",

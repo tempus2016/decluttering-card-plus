@@ -559,6 +559,7 @@
   "lint.condition_reads_itself": "{placeholder} は「{name}」の値で、その中の「{step}」も「{name}」を読みます。この値を求めている間「{name}」にはまだ値がないため、条件は決して設定済みと見なしません。条件の名前を確認してください。",
   "lint.condition_malformed": "{key}: 「{condition}」はこのカードが読み取れる条件ではないため、無視されます。変数名、!name、name=text、name!=text のいずれかで書いてください。",
   "lint.undeclared": "ここで読み取られていますが、宣言もデフォルトもないため、すべてのカードで設定が必要です: {names}。",
+  "lint.undeclared_item": "ここで読み取られていますが、宣言もデフォルトもないため、このテンプレートを埋める各 with: または repeat: で渡す必要があります: {names}。",
   "lint.translation_unknown": "{placeholder} は「{key}」を参照していますが、このテンプレートの language: ブロックのどの言語にもありません。",
   "lint.translation_missing_in": "{language} には {keys} のテキストがありません (他の言語には翻訳あり)。そのため、そこでは他の言語のテキストが表示されます。",
   "lint.language_not_mapping": "language: は言語コードのマッピングで、それぞれにテキストのマッピングを持つ必要があります。",

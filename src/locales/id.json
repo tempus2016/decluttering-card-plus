@@ -559,6 +559,7 @@
   "lint.condition_reads_itself": "{placeholder} adalah nilai \"{name}\", dan \"{step}\" di dalamnya juga membaca \"{name}\". Selama nilai itu sedang dihitung, \"{name}\" belum punya nilai, jadi kondisinya tidak pernah menganggapnya terisi. Periksa nama di kondisi itu.",
   "lint.condition_malformed": "{key}: \"{condition}\" bukan kondisi yang dapat dibaca kartu ini, jadi diabaikan. Tulis nama variabel, !name, name=text, atau name!=text.",
   "lint.undeclared": "Dibaca di sini tetapi tidak dideklarasikan maupun diberi nilai bawaan, jadi setiap kartu harus mengaturnya: {names}.",
+  "lint.undeclared_item": "Dibaca di sini tetapi tidak dideklarasikan maupun diberi nilai bawaan, jadi setiap with: atau repeat: yang mengisi templat ini harus memberikannya: {names}.",
   "lint.translation_unknown": "{placeholder} mencari \"{key}\", yang tidak ada di bahasa mana pun dalam blok language: templat ini.",
   "lint.translation_missing_in": "{language} tidak punya teks untuk {keys}, yang diterjemahkan bahasa lain, jadi teks bahasa lain ditampilkan di sana.",
   "lint.language_not_mapping": "language: seharusnya pemetaan kode bahasa, masing-masing berisi pemetaan teks.",
