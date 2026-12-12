@@ -1297,15 +1297,44 @@ function numberText(value: number): string {
 const MAX_WARNED_ABOUT = 500;
 const warnedAbout = new Set<string>();
 
+/*
+ * Where a step's warning is noted besides the console (#584): a traced build hands in its
+ * trace's warnings, so `debug: report` lists what a step refused. A nested build with no trace
+ * of its own keeps the one around it. Set for the length of a build, the way withLogContext is.
+ * The console is told as it always was - a card's first build is often a quiet one, made while
+ * the dashboard's library loads, and a refused step leaves nothing that would build it again.
+ */
+let stepWarnings: string[] | undefined;
+
+/** Where the build in hand notes its steps' warnings, or undefined when nowhere. */
+export function activeStepWarnings(): string[] | undefined {
+  return stepWarnings;
+}
+
+/** Runs a build with its steps' warnings noted here, putting back what was there before. */
+export function withStepWarnings<T>(warnings: string[] | undefined, run: () => T): T {
+  if (warnings === stepWarnings) return run();
+  const before = stepWarnings;
+  stepWarnings = warnings;
+  try {
+    return run();
+  } finally {
+    stepWarnings = before;
+  }
+}
+
 function warnOnce(key: string, step: string, value: string, hass?: any): void {
+  // Shown cut short past a few lines: a message is read, not a megabyte of text.
+  const shown = value.length > 300 ? `${value.slice(0, 300)}\u2026` : value;
+  const message = localize(key, { step, value: shown }, hass);
+  // Every traced build notes it, even when the console has heard it already this page.
+  if (stepWarnings && !stepWarnings.includes(message)) stepWarnings.push(message);
   // Told apart by the start of the value: a megabyte of text is not worth keeping to compare.
   const id = `${key}|${step}|${value.length > 200 ? value.slice(0, 200) : value}`;
   if (warnedAbout.has(id)) return;
   if (warnedAbout.size >= MAX_WARNED_ABOUT) warnedAbout.clear();
   warnedAbout.add(id);
-  // Shown cut short past a few lines: a message is read, not a megabyte of text.
-  const shown = value.length > 300 ? `${value.slice(0, 300)}\u2026` : value;
-  warn({ kind: 'refused', message: localize(key, { step, value: shown }, hass), step });
+  warn({ kind: 'refused', message, step });
 }
 
 /** Rounded to so many places, written with exactly that many - `round:2` of 2.5 is 2.50. */
