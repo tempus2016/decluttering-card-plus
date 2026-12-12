@@ -565,6 +565,7 @@
   "lint.language_entry_not_mapping": "language: {language} متون کی میپنگ ہونی چاہیے۔",
   "lint.editor_hide_unknown": "\"{name}\" کارڈ ایڈیٹر کا ایسا حصہ نہیں جو چھپایا جا سکے، اس لیے اس کے لیے کچھ نہیں چھپتا۔ یہ repeat، extras، fit، advanced، defaults، preview، یا Advanced ترتیبات میں سے کسی کا نام لیتا ہے۔",
   "lint.strict_unknown": "strict: میں \"{key}: {value}\" کوئی معلوم چیز نہیں، اس لیے یہ کچھ نہیں کرتا اور وہ سطح کارڈ، اس کے سیکشن، اس کے ویو یا ڈیش بورڈ سے آتی ہے۔ یہ {allowed} لیتا ہے۔",
+  "lint.variable_missing_dash_space": "variables: کے نیچے \"{key}\" ڈیش کے بعد اسپیس کے بغیر فہرست کا اندراج لگتا ہے، اس لیے یہ \"{key}\" نام کا متغیر بناتا ہے۔ اس کے بجائے \"{fixed}\" لکھیں۔",
   "lint.where": " ({path} پر)",
   "tools.health_unread": "{view} پر \"{template}\" استعمال کرنے والے کارڈ جو \"{name}\" بھیجتے ہیں، جسے ٹیمپلیٹ کبھی نہیں پڑھتا: {count}۔",
   "tools.health_unread_for_each": " یہ کارڈ کے for_each کے ایک آئٹم میں سیٹ ہے۔",

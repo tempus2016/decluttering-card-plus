@@ -370,3 +370,32 @@ check('a mode a level does not have is found', lint({ strict: { warnings: 'fail'
 check('a level strict does not know is found', lint({ strict: { info: 'ignore' }, card: { type: 'tile' } }), [
   'warning lint.strict_unknown {"key":"info","value":"ignore","allowed":"errors, warnings"} @strict',
 ]);
+
+/* ------------------------------------------------- list dash missing its space (#590) */
+
+check(
+  'a variables: key that is a list entry missing the space after the dash is found',
+  lint({ variables: { '-name': 'false_val' }, card: { type: 'tile' } }).filter((f) =>
+    f.includes('variable_missing_dash_space'),
+  ),
+  ['warning lint.variable_missing_dash_space {"key":"-name","fixed":"- name: false_val"} @variables.-name'],
+);
+check(
+  'a missing dash space with a mapping value shows just the fixed key',
+  lint({ variables: { '-name': { selector: { text: {} } } }, card: { type: 'tile' } }).filter((f) =>
+    f.includes('variable_missing_dash_space'),
+  ),
+  ['warning lint.variable_missing_dash_space {"key":"-name","fixed":"- name"} @variables.-name'],
+);
+check(
+  'an ordinary mapping declaration says nothing about dashes',
+  lint({ variables: { foo: 1 }, card: { type: 'tile' } }).filter((f) => f.includes('variable_missing_dash_space')),
+  [],
+);
+check(
+  'a list of declarations says nothing about dashes',
+  lint({ variables: [{ name: 'foo' }], card: { type: 'tile' } }).filter((f) =>
+    f.includes('variable_missing_dash_space'),
+  ),
+  [],
+);

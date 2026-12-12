@@ -565,6 +565,7 @@
   "lint.language_entry_not_mapping": "language: {language} 应为文本的映射。",
   "lint.editor_hide_unknown": "“{name}”不是卡片编辑器中可隐藏的部分，因此不会隐藏任何内容。可用值为 repeat、extras、fit、advanced、defaults、preview，或高级设置中某项的名称。",
   "lint.strict_unknown": "strict: 中的“{key}: {value}”无法识别，因此不起作用，该级别改由卡片、其部分、其视图或仪表盘决定。可用值为 {allowed}。",
+  "lint.variable_missing_dash_space": "variables: 下的“{key}”看起来是短横线后缺少空格的列表项，因此它声明了一个名为“{key}”的变量。请改写为“{fixed}”。",
   "lint.where": "（位于 {path}）",
   "tools.health_unread": "{view} 中使用“{template}”并传入“{name}”的卡片（模板从未读取它）：{count}。",
   "tools.health_unread_for_each": " 它设置在卡片 for_each 的某一项中。",

@@ -411,3 +411,30 @@ check(
   itemHeads.filter((finding) => finding.message.includes('nobody_sets_this')).map((finding) => finding.path),
   ['holder.card.content'],
 );
+
+// Issue 590: a list dash written without its space declares a variable named "-name".
+{
+  const text = [
+    'decluttering_templates:',
+    '  dash_tile:',
+    '    variables:',
+    '      -name: false_val',
+    '    card:',
+    '      type: tile',
+    '      name: "[[name]]"',
+    'views:',
+    '  - cards:',
+    '      - type: custom:decluttering-card',
+    '        template: dash_tile',
+    '',
+  ].join('\n');
+  const found = cli
+    .lintText(text, 'dash.yaml')
+    .findings.filter((finding) => /space after the dash/.test(finding.message));
+  check(
+    'a missing dash space is a warning on the line of the key',
+    found.map((finding) => [finding.level, finding.line, finding.path]),
+    [['warning', 4, 'dash_tile.variables.-name']],
+  );
+  check('the missing dash space message shows the fix', /- name: false_val/.test(found[0]?.message ?? ''), true);
+}

@@ -565,6 +565,7 @@
   "lint.language_entry_not_mapping": "language: {language} deve ser um mapa de textos.",
   "lint.editor_hide_unknown": "\"{name}\" não é uma parte do editor do cartão que possa ser ocultada, por isso nada é ocultado. Aceita repeat, extras, fit, advanced, defaults, preview ou uma das definições avançadas pelo nome.",
   "lint.strict_unknown": "\"{key}: {value}\" em strict: não é conhecido, por isso não faz nada e esse nível vem do cartão, da sua secção, da sua vista ou do painel. Aceita {allowed}.",
+  "lint.variable_missing_dash_space": "\"{key}\" em variables: parece uma entrada de lista sem o espaço depois do hífen, por isso declara uma variável chamada \"{key}\". Escreva \"{fixed}\" em vez disso.",
   "lint.where": " (em {path})",
   "tools.health_unread": "Cartões que usam \"{template}\" em {view} e passam \"{name}\", que o modelo nunca lê: {count}.",
   "tools.health_unread_for_each": " Está num item do for_each do cartão.",

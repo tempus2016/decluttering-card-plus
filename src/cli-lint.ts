@@ -10,12 +10,13 @@
  */
 import { CORE_SCHEMA, defineScalarTag, load, NOT_RESOLVED } from 'js-yaml';
 import { LovelaceConfig } from 'custom-card-helpers';
-import { lintTemplate } from './lint';
+import { lintTemplate, missingDashSpaces } from './lint';
 import { functionNamesOf, isFunctionTemplate } from './functions';
 import { isItemTemplate } from './structure';
 import {
   checkDashboard,
   collectSharedDeclarations,
+  collectRawTemplates,
   collectTemplates,
   deprecatedInUse,
   extendsLoops,
@@ -358,8 +359,12 @@ export function lintDashboard(
     ...shared,
     ...Object.keys(templates).filter((name) => isItemTemplate(templates[name]) || isFunctionTemplate(templates[name])),
   ];
+  // Resolved templates hold variables: as a list, so a key written `-name:` (#590) is looked for as written.
+  const raw = collectRawTemplates(config);
   for (const name of Object.keys(templates).sort()) {
-    for (const finding of lintTemplate(templates[name], known, { name, functions })) {
+    const linted = lintTemplate(templates[name], known, { name, functions });
+    const dashes = missingDashSpaces(raw[name]).filter((one) => !linted.some((seen) => seen.path === one.path));
+    for (const finding of [...linted, ...dashes]) {
       // Several variables read but not declared: one finding each, at the place it is read,
       // so a long list is not one line nobody can act on (#579). The editor keeps the one.
       const parts =

@@ -565,6 +565,7 @@
   "lint.language_entry_not_mapping": "language: {language} doit être un dictionnaire de textes.",
   "lint.editor_hide_unknown": "« {name} » n'est pas une partie de l'éditeur de carte qui peut être masquée, donc rien n'est masqué. Les valeurs possibles sont repeat, extras, fit, advanced, defaults, preview ou l'un des réglages avancés par son nom.",
   "lint.strict_unknown": "« {key}: {value} » dans strict: n'est pas connu, donc il ne fait rien et ce niveau vient de la carte, de sa section, de sa vue ou du tableau de bord. Il accepte {allowed}.",
+  "lint.variable_missing_dash_space": "« {key} » sous variables: ressemble à une entrée de liste sans l'espace après le tiret, donc il déclare une variable nommée « {key} ». Écrivez « {fixed} » à la place.",
   "lint.where": " (à {path})",
   "tools.health_unread": "Cartes utilisant « {template} » sur {view} qui transmettent « {name} », que le modèle ne lit jamais : {count}.",
   "tools.health_unread_for_each": " Il est défini dans un élément du for_each de la carte.",
