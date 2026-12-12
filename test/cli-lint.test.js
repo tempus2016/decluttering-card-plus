@@ -367,3 +367,47 @@ check(
     ),
   true,
 );
+
+// #590: an item or function template's name, used as a placeholder head, is not a variable
+// nobody declared. A variable nobody declared still is.
+const itemHeads = cli
+  .lintText(
+    [
+      'decluttering_templates:',
+      '  row_item:',
+      '    item:',
+      '      entity: "[[entity]]"',
+      '  base_row:',
+      '    item:',
+      '      entity: "[[entity]]"',
+      '  child_row:',
+      '    extends: base_row',
+      '  double:',
+      '    function: "[[value]]"',
+      '  holder:',
+      '    default:',
+      '      - rows: "[[row_item|with]]"',
+      '      - more: "[[child_row|with]]"',
+      '      - twice: "[[double]]"',
+      '    card:',
+      '      type: markdown',
+      '      content: "[[rows]] [[more]] [[twice]] [[nobody_sets_this]]"',
+      'views:',
+      '  - cards:',
+      '      - type: custom:decluttering-card-plus',
+      '        template: holder',
+      '',
+    ].join('\n'),
+    'items.yaml',
+  )
+  .findings.filter((finding) => finding.template === 'holder' && finding.level === 'info');
+check(
+  'item and function template names are not read-but-undeclared variables (#590)',
+  itemHeads.filter((finding) => /\b(row_item|child_row|double)\b/.test(finding.message)).map((f) => f.message),
+  [],
+);
+check(
+  'a variable nobody sets is still read-but-undeclared, at its own place (#590)',
+  itemHeads.filter((finding) => finding.message.includes('nobody_sets_this')).map((finding) => finding.path),
+  ['holder.card.content'],
+);
