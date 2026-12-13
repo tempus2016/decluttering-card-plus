@@ -1,0 +1,286 @@
+/*
+ * #594: a value that reads its own name reads the value the name would have had without it -
+ * the next definition further down the order that decides which wins. With nothing below, it
+ * reads as an unset variable, so `default:`, `or:` and `?` work as they do for any other.
+ */
+const { check } = require('./check');
+const deepReplace = require('../.test-build/deep-replace.js').default;
+const { collectTemplates } = require('../.test-build/templates.js');
+const { resolveVariables, variableValues, isHiddenName, BASE_PREFIX } = require('../.test-build/variables.js');
+const { shownDefaults } = require('../.test-build/card-editor/defaults.js');
+const { variableRows } = require('../.test-build/trace.js');
+
+const said = [];
+const realWarn = console.warn;
+console.warn = (...args) => said.push(args.map(String).join(' '));
+
+// Builds `content` for a card on view 0 (section `section`, if given) of `dashboard`.
+const build = (dashboard, variables, content = { v: '[[color]]' }, section) => {
+  said.length = 0;
+  const template = collectTemplates(dashboard, 0, undefined, section).t;
+  return deepReplace(variables, template, content, 't');
+};
+// A dashboard whose template t is `template` (card: {} added), with dashboard-wide `shared` defaults.
+const lovelace = (template, shared, view = {}) => ({
+  ...(shared ? { decluttering_defaults: shared } : {}),
+  decluttering_templates: { t: { card: {}, ...template } },
+  views: [{ ...view, cards: [] }],
+});
+const gaveUp = () => said.some((line) => /gave up|never ends/i.test(line));
+const leaked = () => said.some((line) => line.includes(BASE_PREFIX));
+
+/* ------------------------------------------------------------ 1. template default */
+
+const withDefault = (shared) => lovelace({ default: [{ color: '[[color|default:red]]' }] }, shared);
+
+check('1: nothing else sets it, the fallback', build(withDefault(), undefined), { v: 'red' });
+check('1: no gave-up warning', [gaveUp(), said.length], [false, 0]);
+check('1: a dashboard-wide default comes through', build(withDefault({ color: 'blue' }), undefined), { v: 'blue' });
+check('1: still no warning', said.length, 0);
+check('1: the card beats both', build(withDefault({ color: 'blue' }), [{ color: 'green' }]), { v: 'green' });
+check('1: the card beats the fallback', build(withDefault(), [{ color: 'green' }]), { v: 'green' });
+
+/* -------------------------------------------------------------- 2. declaration */
+
+const withDeclaration = (shared, extra = {}) =>
+  lovelace({ variables: [{ name: 'color', default: '[[color|default:red]]' }], ...extra }, shared);
+
+check('2: declaration, nothing else', build(withDeclaration(), undefined), { v: 'red' });
+check('2: declaration, dashboard default', build(withDeclaration({ color: 'blue' }), undefined), { v: 'blue' });
+check('2: declaration, card', build(withDeclaration({ color: 'blue' }), [{ color: 'green' }]), { v: 'green' });
+check(
+  '2: a template default: below the declaration is read first',
+  build(withDeclaration({ color: 'blue' }, { default: [{ color: 'teal' }] }), undefined),
+  { v: 'teal' },
+);
+check('2: no warnings', [gaveUp(), leaked()], [false, false]);
+
+/* --------------------------------------------------------------------- 3. let: */
+
+const withLet = (text) => lovelace({ let: [{ name: text }] });
+check('3: let reads the card', build(withLet('[[name]] (sub)'), [{ name: 'Kitchen' }], { v: '[[name]]' }), {
+  v: 'Kitchen (sub)',
+});
+check('3: no warning', said.length, 0);
+const unsetBuild = build(withLet('[[name]] (sub)'), undefined, { v: '[[name]]' });
+check(
+  '3: unset is said once, naming [[name]] and never the hidden name',
+  [said.length, said.some((line) => line.includes('[[name]]')), leaked(), gaveUp()],
+  [1, true, false, false],
+);
+check('3: the unset placeholder is left as the user wrote it', unsetBuild, { v: '[[name]] (sub)' });
+check('3: with a fallback', build(withLet('[[name|default:Room]] (sub)'), undefined, { v: '[[name]]' }), {
+  v: 'Room (sub)',
+});
+const unsetNames = [];
+const onUnset = (n) => unsetNames.push(...n);
+deepReplace(
+  undefined,
+  collectTemplates(withLet('[[name]] (sub)'), 0).t,
+  { v: '[[name]]' },
+  't',
+  undefined,
+  true,
+  onUnset,
+);
+check('3: unset names reported to the caller are the user names', unsetNames, ['name']);
+
+/* --------------------------------------------------------- 4. view / section */
+
+const viewSelf = (own, shared) =>
+  lovelace(own ? { default: [{ color: own }] } : {}, shared, {
+    decluttering_defaults: { color: '[[color|default:red]]' },
+  });
+check('4: view reads the template default', build(viewSelf('teal', { color: 'blue' }), undefined), { v: 'teal' });
+check('4: else the dashboard-wide default', build(viewSelf(undefined, { color: 'blue' }), undefined), { v: 'blue' });
+check('4: else the fallback', build(viewSelf(), undefined), { v: 'red' });
+check('4: the card still wins', build(viewSelf('teal'), [{ color: 'green' }]), { v: 'green' });
+
+const sectionSelf = {
+  decluttering_defaults: { color: 'blue' },
+  decluttering_templates: { t: { card: {} } },
+  views: [
+    {
+      type: 'sections',
+      decluttering_defaults: { color: '[[color]] view' },
+      sections: [{ type: 'grid', decluttering_defaults: { color: '[[color]] section' }, cards: [] }],
+    },
+  ],
+};
+check('4 + chain: section reads view reads dashboard', build(sectionSelf, undefined, undefined, 0), {
+  v: 'blue view section',
+});
+check('4 + chain: no warnings', said.length, 0);
+
+/* ------------------------------------------------------------------ 5. mappings */
+
+const mapping = lovelace(
+  { default: [{ colours: { on: '[[colours.on]] bright', off: '[[colours.off|default:black]]' } }] },
+  { colours: { on: 'yellow', off: 'grey' } },
+);
+check(
+  '5: dotted self-reads read the lower mapping',
+  build(mapping, undefined, { on: '[[colours.on]]', off: '[[colours.off]]', all: '[[colours]]' }),
+  { on: 'yellow bright', off: 'grey', all: { on: 'yellow bright', off: 'grey' } },
+);
+check('5: no warnings', said.length, 0);
+check(
+  '5: nested placeholder heads count as a self-read',
+  build(lovelace({ default: [{ color: '[[names.[[color]]]]' }, { names: { blue: 'Navy' } }] }, { color: 'blue' })),
+  { v: 'Navy' },
+);
+check(
+  '5: a self-read inside a list in the value',
+  build(lovelace({ default: [{ tags: ['[[tags]]', 'extra'] }] }, { tags: 'base' }), undefined, { v: '[[tags]]' }),
+  { v: ['base', 'extra'] },
+);
+
+/* ------------------------------------------------------------------ 6. loops */
+
+build(lovelace({ default: [{ a: '[[b]]' }, { b: '[[a]]' }] }), undefined, { v: '[[a]]' });
+check('6: a real loop between two names still warns', gaveUp(), true);
+check(
+  '6: if:/or: arguments that name the variable are left as they were',
+  resolveVariables(undefined, { default: [{ color: '[[x|if:color]]' }, { color: 'blue' }] }).map(
+    (e) => Object.keys(e)[0],
+  ),
+  ['color'],
+);
+
+/* ------------------------------------------------------------------ 8. depth */
+
+{
+  // A nine-deep chain: v1 reads v2 ... v9 reads color, and color reads itself once.
+  const defaults = [];
+  for (let at = 1; at < 9; at++) defaults.push({ [`v${at}`]: `[[v${at + 1}]]` });
+  defaults.push({ v9: '[[color]]' });
+  defaults.push({ color: '[[color|default:red]]' });
+  const deep = lovelace({ default: defaults }, { color: 'blue' });
+  check('8: a nine-deep chain plus one self-read still settles', build(deep, undefined, { v: '[[v1]]' }), {
+    v: 'blue',
+  });
+  check('8: with nothing said', said.length, 0);
+}
+
+/* ------------------------------------------------- order, hidden names, editor */
+
+check(
+  'resolveVariables keeps a self-read definition winning and the lower one under a hidden name',
+  resolveVariables(undefined, collectTemplates(withDefault({ color: 'blue' }), 0).t).map((e) => Object.keys(e)[0]),
+  ['color', `${BASE_PREFIX}color`],
+);
+check('hidden names are recognised', [isHiddenName(`${BASE_PREFIX}color`), isHiddenName('color')], [true, false]);
+check(
+  'a config with no self-read resolves exactly as before',
+  resolveVariables([{ a: 1 }], { default: [{ a: 2 }, { b: '[[a]]' }] }),
+  [{ a: 1 }, { b: '[[a]]' }],
+);
+
+check(
+  'editor: the Default line shows the dashboard value the default falls back to',
+  Object.fromEntries(shownDefaults(['color'], [], collectTemplates(withDefault({ color: 'blue' }), 0).t)),
+  { color: 'blue' },
+);
+check(
+  'editor: and the fallback when there is none',
+  Object.fromEntries(shownDefaults(['color'], [], collectTemplates(withDefault(), 0).t)),
+  { color: 'red' },
+);
+
+{
+  const template = collectTemplates(withDefault({ color: 'blue' }), 0).t;
+  const rows = variableRows([], template);
+  check(
+    'report: no hidden row, the winning layer keeps its row and says what it falls back to',
+    rows.map((row) => [row.variable, row.from, row.below]),
+    [['color', 'default', ['dashboard']]],
+  );
+}
+
+check(
+  'values never list a hidden name to whoever only reads names',
+  Object.keys(
+    variableValues(resolveVariables(undefined, collectTemplates(withDefault({ color: 'blue' }), 0).t)),
+  ).filter((name) => !isHiddenName(name)),
+  ['color'],
+);
+
+/* ------------------------------------------------- lint, health, unread */
+
+{
+  const { usedVariables, diagnoseInstance } = require('../.test-build/variables.js');
+  const { checkDashboard } = require('../.test-build/templates.js');
+  const { checkUnreadVariables } = require('../.test-build/unread.js');
+  const { lintTemplate } = require('../.test-build/lint.js');
+  const dash = (template, shared, cardVariables) => ({
+    ...(shared ? { decluttering_defaults: shared } : {}),
+    decluttering_templates: { t: template },
+    views: [
+      {
+        cards: [
+          {
+            type: 'custom:decluttering-card-plus',
+            template: 't',
+            ...(cardVariables ? { variables: cardVariables } : {}),
+          },
+        ],
+      },
+    ],
+  });
+  const looks = (ll) => {
+    const template = collectTemplates(ll, 0).t;
+    return {
+      used: usedVariables(template),
+      diagnosed: diagnoseInstance(ll.views[0].cards[0].variables, template),
+      lint: lintTemplate(ll.decluttering_templates.t, ['t'], { name: 't' }).length,
+      unset: checkDashboard(ll).unsetVariables,
+      unread: checkUnreadVariables(ll, collectTemplates(ll, 0)).map((finding) => finding.name),
+    };
+  };
+  const clean = (used) => ({
+    used,
+    diagnosed: { missing: [], unused: [], required: [] },
+    lint: 0,
+    unset: [],
+    unread: [],
+  });
+  check(
+    'a self-reading default with a fallback is neither unset nor unused',
+    looks(
+      dash(
+        { card: { type: 'tile', name: '[[color]]' }, default: [{ color: '[[color|default:red]]' }] },
+        { color: 'blue' },
+      ),
+    ),
+    clean(['color']),
+  );
+  check(
+    'nor through a declaration',
+    looks(
+      dash({
+        card: { type: 'tile', name: '[[color]]' },
+        variables: [{ name: 'color', default: '[[color|default:red]]' }],
+      }),
+    ),
+    clean(['color']),
+  );
+  check(
+    'a self-reading let: reads the card, so its value is not unread',
+    looks(
+      dash(
+        { card: { type: 'tile', name: '[[name]]' }, variables: [{ name: 'name' }], let: [{ name: '[[name]] (sub)' }] },
+        undefined,
+        [{ name: 'K' }],
+      ),
+    ),
+    clean(['name']),
+  );
+  const unsetLet = looks(dash({ card: { type: 'tile', name: '[[name]]' }, let: [{ name: '[[name]] (sub)' }] }));
+  check(
+    'with nothing below, the name its author wrote is the unset one',
+    [unsetLet.used, unsetLet.diagnosed.missing, unsetLet.unset],
+    [['name'], ['name'], [{ template: 't', names: ['name'], count: 1 }]],
+  );
+}
+
+console.warn = realWarn;
