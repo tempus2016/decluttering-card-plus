@@ -467,3 +467,199 @@ check(
     'Read here but neither declared nor given a default, so each with: or repeat: that fills in this template has to give them: foo.',
   );
 }
+
+// Issue 597: a VS Code task wants only problem lines, a way to keep the exit at 0, and the
+// templates a dashboard borrows from another file.
+const borrowFixture = path.join(__dirname, 'fixtures', 'lint-borrow.yaml');
+const borrowTemplates = path.join(__dirname, 'fixtures', 'lint-borrow-templates');
+const borrowText = fs.readFileSync(borrowFixture, 'utf8');
+{
+  const borrowed = cli.templatesFromText(fs.readFileSync(path.join(borrowTemplates, 'shared.yaml'), 'utf8'));
+  check('templatesFromText returns the templates a file defines', Object.keys(borrowed).sort(), [
+    'row_item',
+    'shared_base',
+    'shared_tile',
+  ]);
+  check('templatesFromText on text that does not parse is empty', cli.templatesFromText('a: [\n'), {});
+  check('templatesFromText on a list is empty', cli.templatesFromText('- a\n'), {});
+
+  const parsed = cli.parseDashboard(borrowText);
+  const missingOf = (found) =>
+    found
+      .filter((finding) => finding.level === 'error')
+      .map((finding) => finding.path)
+      .sort();
+  check(
+    'without borrowed templates, the borrowed names are missing (today)',
+    missingOf(cli.lintDashboard(parsed.config, 'b.yaml', borrowText)),
+    ['my_room.extends', 'template: shared_tile'],
+  );
+  check(
+    'without borrowed templates, a defaults entry for one is unknown',
+    cli
+      .lintDashboard(parsed.config, 'b.yaml', borrowText)
+      .some((finding) => finding.path === 'decluttering_template_defaults.shared_tile'),
+    true,
+  );
+  const withBorrowed = cli.lintDashboard(parsed.config, 'b.yaml', borrowText, false, borrowed);
+  check('borrowed names are neither missing templates nor missing parents', missingOf(withBorrowed), []);
+  check(
+    'a defaults entry for a borrowed template is not unknown',
+    withBorrowed.filter((finding) => /shared_tile/.test(finding.path)).map((finding) => finding.message),
+    [],
+  );
+  check(
+    'a borrowed item template name is not a read-but-undeclared variable',
+    withBorrowed.filter((finding) => /row_item/.test(finding.message)).map((finding) => finding.message),
+    [],
+  );
+  check(
+    'a borrowed item template is not a variable cards leave unset',
+    withBorrowed.map((finding) => finding.message),
+    [],
+  );
+  check(
+    'a variable called like a built-in object property is still unset',
+    cli
+      .lintText(
+        'decluttering_templates:\n  t:\n    card:\n      type: markdown\n      content: "[[constructor]]"\nviews:\n  - cards:\n      - type: custom:decluttering-card-plus\n        template: t\n',
+        'c.yaml',
+        borrowed,
+      )
+      .findings.some((finding) => /no value for constructor/.test(finding.message)),
+    true,
+  );
+  check(
+    'lintText passes borrowed templates through',
+    missingOf(cli.lintText(borrowText, 'b.yaml', borrowed).findings),
+    [],
+  );
+
+  const typo = borrowText.replace('template: shared_tile', 'template: my_rooom');
+  const typoFound = cli.lintDashboard(cli.parseDashboard(typo).config, 't.yaml', typo, false, borrowed);
+  check(
+    'a name that is not borrowed is still missing, with the did-you-mean hint',
+    typoFound
+      .filter((finding) => finding.path === 'template: my_rooom')
+      .map((finding) => [finding.level, /Did you mean "my_room"/i.test(finding.message)]),
+    [['error', true]],
+  );
+}
+
+test(
+  'vscode output, --exit-zero and --templates= (#597)',
+  { skip: fs.existsSync(bin) ? false : 'bin/cli-lint.cjs is built by rollup' },
+  () => {
+    const dcp = path.join(__dirname, '..', 'bin', 'dcp-lint.js');
+    const run = (...args) => spawnSync(process.execPath, [dcp, ...args], { encoding: 'utf8' });
+    const bad = path.join(__dirname, 'fixtures', 'lint-bad.yaml');
+    const matcher = /^(.*):(\d+):(\d+):\s+(error|warning|info):\s+(.*)$/;
+
+    const vscode = run('--format=vscode', bad);
+    const lines = vscode.stdout.split('\n').filter((line) => line !== '');
+    assert.equal(lines.length > 5, true);
+    assert.deepEqual(
+      lines.filter((line) => !matcher.test(line)),
+      [],
+    );
+    assert.equal(/\n\n/.test(vscode.stdout), false);
+
+    const include = run('--format=vscode', path.join(__dirname, 'fixtures', 'lint-include.yaml'));
+    assert.equal(/not followed/.test(include.stdout), false);
+    assert.match(include.stderr, /not followed: !include/);
+    assert.deepEqual(
+      include.stdout.split('\n').filter((line) => line !== '' && !matcher.test(line)),
+      [],
+    );
+    // Other formats keep the summary and the note on stdout.
+    const includeText = run(path.join(__dirname, 'fixtures', 'lint-include.yaml'));
+    assert.match(includeText.stdout, /not followed: !include/);
+    assert.match(includeText.stdout, /in 1 file/);
+
+    assert.equal(run(bad).status, 1);
+    assert.equal(run('--exit-zero', bad).status, 0);
+    assert.equal(run('--format=vscode', '--exit-zero', bad).status, 0);
+    assert.equal(run('--format=json', '--exit-zero', bad).status, 0);
+    assert.equal(run('--exit-zero', '--bogus', bad).status, 2);
+    assert.equal(run('--exit-zero').status, 2);
+    assert.equal(run('--exit-zero', '--format=bogus', bad).status, 2);
+    assert.equal(run('--exit-zero', path.join(__dirname, 'fixtures', 'no-such.yaml')).status, 2);
+
+    const without = run('--format=json', borrowFixture);
+    assert.equal(without.status, 1);
+    const withoutPaths = JSON.parse(without.stdout)
+      .filter((finding) => finding.level === 'error')
+      .map((finding) => finding.path)
+      .sort();
+    assert.deepEqual(withoutPaths, ['my_room.extends', 'template: shared_tile']);
+
+    for (const option of [
+      [`--templates=${borrowTemplates}`],
+      [`--templates=${path.join(borrowTemplates, 'shared.yaml')}`],
+    ]) {
+      const withTemplates = run('--format=json', ...option, borrowFixture);
+      assert.equal(withTemplates.status, 0, withTemplates.stdout + withTemplates.stderr);
+      const found = JSON.parse(withTemplates.stdout);
+      assert.deepEqual(
+        found.filter((finding) => finding.level === 'error'),
+        [],
+      );
+      assert.deepEqual(
+        found.filter((finding) => /row_item/.test(finding.message)),
+        [],
+      );
+      // The templates file itself is not linted.
+      assert.deepEqual(
+        found.filter((finding) => finding.file !== borrowFixture),
+        [],
+      );
+    }
+    // Repeated: both files count.
+    const split = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dcp-597-'));
+    try {
+      const shared = fs.readFileSync(path.join(borrowTemplates, 'shared.yaml'), 'utf8');
+      fs.writeFileSync(
+        path.join(split, 'a.yaml'),
+        shared.replace(/ {2}row_item:\n {4}item:\n {6}entity: light.hall\n/, ''),
+      );
+      fs.writeFileSync(
+        path.join(split, 'b.yaml'),
+        'decluttering_templates:\n  row_item:\n    item:\n      entity: x\n',
+      );
+      const repeated = run(
+        '--format=json',
+        `--templates=${path.join(split, 'a.yaml')}`,
+        `--templates=${path.join(split, 'b.yaml')}`,
+        borrowFixture,
+      );
+      assert.equal(repeated.status, 0, repeated.stdout + repeated.stderr);
+      const onlyA = run('--format=json', `--templates=${path.join(split, 'a.yaml')}`, borrowFixture);
+      assert.equal(
+        JSON.parse(onlyA.stdout).some((finding) => /row_item/.test(finding.message)),
+        true,
+      );
+
+      // A file given both ways is still linted.
+      const both = run('--format=json', `--templates=${borrowFixture}`, borrowFixture);
+      assert.equal(both.status, 1);
+      assert.equal(
+        JSON.parse(both.stdout).some((finding) => finding.file === borrowFixture),
+        true,
+      );
+
+      // A directory with no yaml in it, and a path that cannot be read.
+      const empty = path.join(split, 'empty');
+      fs.mkdirSync(empty);
+      const none = run(`--templates=${empty}`, borrowFixture);
+      assert.equal(none.status, 2);
+      assert.match(none.stderr, /no \.yaml files found under --templates=/);
+      const missing = run(`--templates=${path.join(split, 'nope')}`, borrowFixture);
+      assert.equal(missing.status, 2);
+      assert.match(missing.stderr, /cannot read .*nope/);
+      const blank = run('--templates=', borrowFixture);
+      assert.equal(blank.status, 2);
+    } finally {
+      fs.rmSync(split, { recursive: true, force: true });
+    }
+  },
+);
