@@ -250,6 +250,7 @@
   "tools.health_unused": "Шаблоны, которые на этой панели ничто не использует: {names}.",
 
   "tools.health_unknown_key": "В шаблоне {template} есть {key}:, который не читает ни один шаблон, поэтому он игнорируется.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Переименовать",
   "tools.rename_hint": "Меняет имя здесь и во всех карточках этой панели, которые его используют. Карточки на других панелях не затрагиваются, даже если берут шаблоны с этой панели.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "повтор",
   "trace.from_handed_down": "передано сверху",
   "trace.from_view": "вкладка",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "значение по умолчанию из описания",
   "trace.from_default": "default:",
   "trace.from_dashboard": "значение по умолчанию панели",

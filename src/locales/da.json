@@ -250,6 +250,7 @@
   "tools.health_unused": "Skabeloner, som intet på dette betjeningspanel bruger: {names}.",
 
   "tools.health_unknown_key": "Skabelonen {template} har {key}:, som ingen skabelon læser, så den ignoreres.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Omdøb",
   "tools.rename_hint": "Ændrer navnet her og i alle kort på dette betjeningspanel, der bruger det. Kort på andre betjeningspaneler røres ikke, heller ikke dem, der låner dette betjeningspanels skabeloner.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "gentagelsen",
   "trace.from_handed_down": "videregivet",
   "trace.from_view": "visningen",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "erklæret standard",
   "trace.from_default": "default:",
   "trace.from_dashboard": "betjeningspanelstandard",

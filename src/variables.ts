@@ -3663,6 +3663,13 @@ export function templateDefaults(template: TemplateConfig | undefined): any {
  */
 export const VIEW_VALUES = Symbol('decluttering view values');
 
+/**
+ * Where a template copy carries the values `decluttering_template_defaults:` gives that one
+ * template by name (#595). They sit under the view's values and over the template's own
+ * defaults, and ride on a symbol for the same reason: an exported template never carries them.
+ */
+export const TEMPLATE_VALUES = Symbol('decluttering template values');
+
 /*
  * `decluttering_let:` on the dashboard, a view or a section (discussion #162): values worked
  * out per card exactly as a template's `let:` is - from that card's own variables, placeholders
@@ -3712,6 +3719,8 @@ export function resolveVariables(
   // The view is closer to the card than the template is: a room page that says
   // `room: kitchen` means every card on it, whatever the template would have picked.
   combined.push(...normaliseVariables((template as any)?.[VIEW_VALUES]));
+  // Then what the dashboard says for this template alone, over anything the template says.
+  combined.push(...normaliseVariables((template as any)?.[TEMPLATE_VALUES]));
   const declarations = getDeclarations(template);
   for (const declaration of declarations) {
     // A declaration that only names a variable says nothing about its value, and must not
@@ -3997,6 +4006,7 @@ export function inheritableVariables(
   const combined: VariablesConfig[] = [];
   combined.push(...ownVariables(variables));
   combined.push(...ownVariables((template as any)?.[VIEW_VALUES]));
+  combined.push(...ownVariables((template as any)?.[TEMPLATE_VALUES]));
   for (const declaration of getDeclarations(template)) {
     if ('default' in declaration) combined.push({ [declaration.name]: declaration.default });
   }
@@ -4253,6 +4263,7 @@ function usesStep(
     template,
     outerLet(template).map((layer) => layer.values),
     (template as any)?.[VIEW_VALUES],
+    (template as any)?.[TEMPLATE_VALUES],
     (template as any)?.[SHARED_TYPES],
     cardValues,
     ...itemTemplatesReached(template, itemTemplates),

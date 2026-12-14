@@ -250,6 +250,7 @@
   "tools.health_unused": "Sjablonen die niets op dit dashboard gebruikt: {names}.",
 
   "tools.health_unknown_key": "Sjabloon {template} heeft {key}:, dat geen enkel sjabloon leest, dus het wordt genegeerd.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Hernoemen",
   "tools.rename_hint": "Wijzigt de naam hier en in elke kaart op dit dashboard die hem gebruikt. Kaarten op andere dashboards blijven onaangeraakt, ook die de sjablonen van dit dashboard lenen.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "de herhaling",
   "trace.from_handed_down": "doorgegeven",
   "trace.from_view": "de weergave",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "opgegeven standaard",
   "trace.from_default": "default:",
   "trace.from_dashboard": "dashboardstandaard",

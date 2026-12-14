@@ -250,6 +250,7 @@
   "tools.health_unused": "Bu kontrol panelinde hiçbir şeyin kullanmadığı şablonlar: {names}.",
 
   "tools.health_unknown_key": "{template} şablonunda {key}: var; hiçbir şablon bunu okumadığı için yok sayılır.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Yeniden adlandır",
   "tools.rename_hint": "Adı burada ve bu kontrol panelinde onu kullanan her kartta değiştirir. Diğer kontrol panellerindeki kartlara, bu kontrol panelinin şablonlarını ödünç alanlara bile, dokunulmaz.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "tekrar",
   "trace.from_handed_down": "üstten aktarılan",
   "trace.from_view": "görünüm",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "bildirilen varsayılan",
   "trace.from_default": "default:",
   "trace.from_dashboard": "kontrol paneli varsayılanı",

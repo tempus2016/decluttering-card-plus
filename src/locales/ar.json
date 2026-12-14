@@ -250,6 +250,7 @@
   "tools.health_unused": "قوالب لا يستخدمها شيء على لوحة التحكم هذه: {names}.",
 
   "tools.health_unknown_key": "يحتوي القالب {template} على {key}:، ولا يقرؤه أي قالب، لذا يتم تجاهله.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "إعادة التسمية",
   "tools.rename_hint": "يغيّر الاسم هنا وفي كل بطاقة على لوحة التحكم هذه تستخدمه. البطاقات على لوحات التحكم الأخرى لا تُمسّ، حتى التي تستعير قوالب هذه اللوحة.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "التكرار",
   "trace.from_handed_down": "موروث",
   "trace.from_view": "العرض",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "القيمة الافتراضية المعرَّفة",
   "trace.from_default": "default:",
   "trace.from_dashboard": "القيمة الافتراضية للوحة التحكم",

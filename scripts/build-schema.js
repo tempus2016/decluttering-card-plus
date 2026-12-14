@@ -363,6 +363,12 @@ function build() {
       type: 'object',
       additionalProperties: { $ref: `${BASE}template.json#/definitions/VariableDeclarationByName` },
     },
+    decluttering_template_defaults: {
+      description:
+        "Values for one template by name (#595): over that template's own defaults, under anything a card, view or section sets. Other templates never see them.",
+      type: 'object',
+      additionalProperties: valuesSchema,
+    },
     decluttering_templates_from: {
       description: 'Dashboards to borrow templates from, by url path; "*" for all of them.',
       anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],

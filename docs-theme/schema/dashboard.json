@@ -90,6 +90,23 @@
         "$ref": "https://tempus2016.github.io/decluttering-card-plus/schema/template.json#/definitions/VariableDeclarationByName"
       }
     },
+    "decluttering_template_defaults": {
+      "description": "Values for one template by name (#595): over that template's own defaults, under anything a card, view or section sets. Other templates never see them.",
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          {
+            "type": "object"
+          }
+        ]
+      }
+    },
     "decluttering_templates_from": {
       "description": "Dashboards to borrow templates from, by url path; \"*\" for all of them.",
       "anyOf": [
@@ -286,6 +303,23 @@
           "type": "object",
           "additionalProperties": {
             "$ref": "https://tempus2016.github.io/decluttering-card-plus/schema/template.json#/definitions/VariableDeclarationByName"
+          }
+        },
+        "decluttering_template_defaults": {
+          "description": "Values for one template by name (#595): over that template's own defaults, under anything a card, view or section sets. Other templates never see them.",
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              },
+              {
+                "type": "object"
+              }
+            ]
           }
         },
         "decluttering_templates_from": {

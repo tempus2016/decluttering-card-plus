@@ -250,6 +250,7 @@
   "tools.health_unused": "Modelos que nada neste painel usa: {names}.",
 
   "tools.health_unknown_key": "O modelo {template} tem {key}:, que nenhum modelo lê, por isso é ignorado.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Mudar o nome",
   "tools.rename_hint": "Muda o nome aqui e em todos os cartões deste painel que o usam. Cartões noutros painéis não são tocados, mesmo os que pedem emprestados os modelos deste painel.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "a repetição",
   "trace.from_handed_down": "herdada",
   "trace.from_view": "a vista",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "padrão declarado",
   "trace.from_default": "default:",
   "trace.from_dashboard": "padrão do painel",

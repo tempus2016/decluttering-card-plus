@@ -250,6 +250,7 @@
   "tools.health_unused": "Plantillas que nada en este panel usa: {names}.",
 
   "tools.health_unknown_key": "La plantilla {template} tiene {key}:, que ninguna plantilla lee, así que se ignora.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Renombrar",
   "tools.rename_hint": "Cambia el nombre aquí y en cada tarjeta de este panel que lo usa. Las tarjetas de otros paneles no se tocan, ni siquiera las que toman prestadas las plantillas de este.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "la repetición",
   "trace.from_handed_down": "heredada",
   "trace.from_view": "la vista",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "valor por defecto declarado",
   "trace.from_default": "default:",
   "trace.from_dashboard": "valor por defecto del panel",

@@ -250,6 +250,7 @@
   "tools.health_unused": "टेम्पलेट जिन्हें इस डैशबोर्ड पर कुछ भी इस्तेमाल नहीं करता: {names}।",
 
   "tools.health_unknown_key": "टेम्पलेट {template} में {key}: है, जिसे कोई टेम्पलेट नहीं पढ़ता, इसलिए इसे अनदेखा किया जाता है।",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "नाम बदलें",
   "tools.rename_hint": "नाम यहाँ और इस डैशबोर्ड के हर उस कार्ड में बदलता है जो इसे इस्तेमाल करता है। दूसरे डैशबोर्ड के कार्ड नहीं छुए जाते, वे भी नहीं जो इस डैशबोर्ड के टेम्पलेट उधार लेते हैं।",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "दोहराव",
   "trace.from_handed_down": "ऊपर से मिला",
   "trace.from_view": "व्यू",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "घोषित डिफ़ॉल्ट",
   "trace.from_default": "default:",
   "trace.from_dashboard": "डैशबोर्ड डिफ़ॉल्ट",

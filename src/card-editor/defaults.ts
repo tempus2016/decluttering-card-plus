@@ -249,6 +249,10 @@ export function defaultTarget(
       // A section's decluttering_defaults ride with the view's, nearest first.
       source = own(places.section, name) ? 'section' : 'view';
       break;
+    case 'template_defaults':
+      // decluttering_template_defaults (#595): written on the dashboard, or under it on the library.
+      source = 'dashboard';
+      break;
     case 'dashboard':
       // The library's values sit under the dashboard's own.
       source = !own(places.dashboard, name) && own(places.library, name) ? 'library' : 'dashboard';
