@@ -663,3 +663,117 @@ test(
     }
   },
 );
+
+// --templates= takes a wildcard in the file name (#597). Needs bin/cli-lint.cjs, built by rollup.
+if (fs.existsSync(bin)) {
+  const dcp = path.join(__dirname, '..', 'bin', 'dcp-lint.js');
+  const run = (...args) => spawnSync(process.execPath, [dcp, ...args], { encoding: 'utf8' });
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dcp-597-glob-'));
+  const define = (file, name) =>
+    fs.writeFileSync(file, `decluttering_templates:\n  ${name}:\n    card:\n      type: markdown\n      content: hi\n`);
+  // The templates that a run reports as missing, by name.
+  const missing = (result) =>
+    JSON.parse(result.stdout)
+      .filter((finding) => finding.level === 'error')
+      .map((finding) => finding.path.replace(/^template: /, ''))
+      .sort();
+  try {
+    const dir = path.join(tmp, 'config');
+    fs.mkdirSync(path.join(dir, 'sub'), { recursive: true });
+    define(path.join(dir, 'decluttering-a.yaml'), 'a');
+    define(path.join(dir, 'decluttering-b.yml'), 'b');
+    define(path.join(dir, 'other.yaml'), 'c');
+    define(path.join(dir, 'sub', 'decluttering-d.yaml'), 'd');
+    define(path.join(dir, '.decluttering-e.yaml'), 'e');
+    fs.writeFileSync(path.join(dir, 'notes.txt'), 'not yaml');
+    fs.mkdirSync(path.join(dir, 'decluttering-dir.yaml'));
+    const dashboard = path.join(tmp, 'dashboard.yaml');
+    fs.writeFileSync(
+      dashboard,
+      'views:\n  - cards:\n' +
+        ['a', 'b', 'c', 'd', 'e']
+          .map((name) => `      - type: custom:decluttering-card-plus\n        template: ${name}\n`)
+          .join(''),
+    );
+
+    // Before: every template is missing.
+    check('no --templates', missing(run('--format=json', dashboard)), ['a', 'b', 'c', 'd', 'e']);
+    // A pattern reads the matching yaml files in that one folder: not sub/, not other.yaml,
+    // not the dot-file, and a matching directory is skipped.
+    for (const pattern of ['decluttering*', 'decluttering-?.y*ml', 'decluttering-*.yaml']) {
+      const result = run('--format=json', `--templates=${path.join(dir, pattern)}`, dashboard);
+      check(`pattern ${pattern} status`, result.status, 1);
+      check(`pattern ${pattern}`, missing(result), pattern.endsWith('.yaml') ? ['b', 'c', 'd', 'e'] : ['c', 'd', 'e']);
+    }
+    // A pattern that starts with a dot reads dot-files.
+    check('dot pattern', missing(run('--format=json', `--templates=${path.join(dir, '.decl*')}`, dashboard)), [
+      'a',
+      'b',
+      'c',
+      'd',
+    ]);
+    // Case-sensitive on the name.
+    const upper = run(`--templates=${path.join(dir, 'Decluttering*')}`, dashboard);
+    check('case status', upper.status, 2);
+    // A relative pattern with no folder part reads the current folder.
+    const relative = spawnSync(process.execPath, [dcp, '--format=json', '--templates=decl*', dashboard], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+    check('relative', missing(relative), ['c', 'd', 'e']);
+
+    // Nothing matches.
+    const none = run(`--templates=${path.join(dir, 'nothing*.yaml')}`, dashboard);
+    check('none status', none.status, 2);
+    check('none message', /no \.yaml files found under --templates=.*nothing\*\.yaml/.test(none.stderr), true);
+    // Only a non-yaml file matches.
+    check('txt only', run(`--templates=${path.join(dir, 'notes*')}`, dashboard).status, 2);
+
+    // A wildcard in a folder part.
+    for (const bad of [path.join(tmp, '*', 'x.yaml'), path.join(tmp, 'con?ig', 'decl*')]) {
+      const result = run('--exit-zero', `--templates=${bad}`, dashboard);
+      check(`folder wildcard status ${bad}`, result.status, 2);
+      check(
+        `folder wildcard message ${bad}`,
+        /--templates= allows \* and \? only in the file name: /.test(result.stderr),
+        true,
+      );
+    }
+
+    // The pattern's folder does not exist.
+    const gone = run(`--templates=${path.join(tmp, 'gone', 'decl*')}`, dashboard);
+    check('gone status', gone.status, 2);
+    check('gone message', /cannot read .*gone/.test(gone.stderr), true);
+
+    // Regex-special characters in the literal parts match only themselves.
+    const odd = path.join(tmp, 'a+b (x)');
+    fs.mkdirSync(odd);
+    define(path.join(odd, 'dcp.t+(1).yaml'), 'a');
+    define(path.join(odd, 'dcpxtt1.yaml'), 'b');
+    check(
+      'special characters',
+      missing(run('--format=json', `--templates=${path.join(odd, 'dcp.t+(?).yaml')}`, dashboard)),
+      ['b', 'c', 'd', 'e'],
+    );
+    check(
+      'special characters with star',
+      missing(run('--format=json', `--templates=${path.join(odd, 'dcp.*')}`, dashboard)),
+      ['b', 'c', 'd', 'e'],
+    );
+
+    // A matching file that cannot be read is noted and makes the run a 2.
+    if (process.platform !== 'win32' && process.getuid && process.getuid() !== 0) {
+      const locked = path.join(tmp, 'locked');
+      fs.mkdirSync(locked);
+      define(path.join(locked, 'decluttering-a.yaml'), 'a');
+      define(path.join(locked, 'decluttering-z.yaml'), 'z');
+      fs.chmodSync(path.join(locked, 'decluttering-z.yaml'), 0);
+      const result = run('--exit-zero', '--format=json', `--templates=${path.join(locked, 'decl*')}`, dashboard);
+      check('unreadable match status', result.status, 2);
+      check('unreadable match message', /cannot read .*decluttering-z\.yaml/.test(result.stderr), true);
+      check('unreadable match still reads the rest', missing(result), ['b', 'c', 'd', 'e']);
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}

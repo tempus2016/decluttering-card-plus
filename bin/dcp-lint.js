@@ -7,6 +7,7 @@
  *   node bin/dcp-lint.js lint --format=vscode dashboards/     problems for a VS Code task
  *   node bin/dcp-lint.js lint --format=json file.yaml          machine-readable
  *   node bin/dcp-lint.js lint --templates=shared/ dashboards/  templates borrowed from other files
+ *   node bin/dcp-lint.js lint '--templates=/config/decluttering*.yaml' dashboards/
  *   node bin/dcp-lint.js lint --exit-zero dashboards/          findings never fail the run
  *
  * Run from a clone of the repo, or from the two files every GitHub release carries
@@ -18,9 +19,10 @@
  * declared are one finding each, at the place each is read.
  *
  * --format=vscode prints only the problem lines, with no summary; a note about !include goes
- * to stderr. --templates= names files or directories whose templates count as defined for every
- * dashboard linted (from decluttering_templates_from or the library dashboard); they are read,
- * not linted.
+ * to stderr. --templates= names files, directories or file-name patterns whose templates count
+ * as defined for every dashboard linted (from decluttering_templates_from or the library
+ * dashboard); they are read, not linted. A pattern may hold * and ? in its file name only, and
+ * reads the matching .yaml files in that one folder, not in the folders under it.
  *
  * Exit 0 when nothing is an error, 1 when something is (0 with --exit-zero), 2 when the command
  * itself could not run (no files, unreadable path). The checks are the template editor's own,
@@ -32,7 +34,7 @@ const path = require('path');
 const lib = require('./cli-lint.cjs');
 
 const USAGE = `Usage: decluttering-card-plus lint [--format=text|github|vscode|json] [--exit-zero]
-       [--templates=<file or directory>]... <file or directory>...
+       [--templates=<file, directory or pattern>]... <file or directory>...
 
 Checks YAML-mode dashboards for the problems the template editor would point out:
 placeholders that cannot work, variables declared but never read, cards passing
@@ -54,10 +56,14 @@ Unreadable files and bad arguments exit 2.
 --exit-zero keeps the exit code at 0 whatever is found; bad arguments and unreadable
 files still exit 2. For a VS Code task, which reports a non-zero exit as a failure.
 
---templates=<file or directory> reads the templates defined in those .yaml files and
-counts them as defined for every dashboard checked: the ones a dashboard borrows
-through decluttering_templates_from or from the library dashboard. Those files are not
-checked themselves. Give it more than once for several places.
+--templates=<file, directory or pattern> reads the templates defined in those .yaml
+files and counts them as defined for every dashboard checked: the ones a dashboard
+borrows through decluttering_templates_from or from the library dashboard. Those files
+are not checked themselves. Give it more than once for several places. A directory is
+read with every folder under it. A pattern may use * (any characters) and ? (one
+character) in the file name only: it reads the matching .yaml and .yml files in that
+one folder, not in the folders under it, and skips names starting with a dot unless the
+pattern does. Quote it in a shell: '--templates=/config/decluttering*.yaml'.
 
 --format=vscode prints one file:line:column: level: message line per finding, for a
 VS Code task's problem matcher, and nothing else: no summary, and the note about
@@ -89,6 +95,39 @@ function collect(target, out, unreadable, inside = false) {
   }
 }
 
+/*
+ * The .yaml files in one folder whose names match a --templates= pattern: * for any run of
+ * characters, ? for one, in the file name only. Not the folders under it; a matching directory
+ * is skipped. A dot-file only when the pattern starts with a dot. Throws when the folder cannot
+ * be read.
+ */
+function expandPattern(target) {
+  const dir = path.dirname(target);
+  const name = path.basename(target);
+  const source = name
+    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*/g, '[^/\\\\]*')
+    .replace(/\?/g, '[^/\\\\]');
+  const pattern = new RegExp(`^${source}$`);
+  const found = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') && !name.startsWith('.')) continue;
+    if (!pattern.test(entry.name) || !/\.ya?ml$/i.test(entry.name)) continue;
+    const file = path.join(dir, entry.name);
+    // A link is followed: one to a file counts, one to a folder or to nowhere does not.
+    let isFile = entry.isFile();
+    if (entry.isSymbolicLink()) {
+      try {
+        isFile = fs.statSync(file).isFile();
+      } catch {
+        isFile = false;
+      }
+    }
+    if (isFile) found.push(file);
+  }
+  return found.sort();
+}
+
 function main(argv) {
   const args = argv.slice(2);
   if (args[0] === 'lint') args.shift();
@@ -115,6 +154,10 @@ function main(argv) {
         console.error(`--templates= needs a file or directory\n\n${USAGE}`);
         return 2;
       }
+      if (/[*?]/.test(path.dirname(target))) {
+        console.error(`--templates= allows * and ? only in the file name: ${target}`);
+        return 2;
+      }
       templateTargets.push(target);
     } else if (arg.startsWith('-')) {
       console.error(`unknown option ${arg}\n\n${USAGE}`);
@@ -130,11 +173,13 @@ function main(argv) {
   // The templates borrowed from other files, read first; a later file wins a name both define.
   const borrowed = {};
   for (const target of templateTargets) {
-    const found = [];
+    const isPattern = /[*?]/.test(target);
+    let found = [];
     try {
-      collect(target, found, unreadable);
+      if (isPattern) found = expandPattern(target);
+      else collect(target, found, unreadable);
     } catch (err) {
-      console.error(`cannot read ${target}: ${err.message}`);
+      console.error(`cannot read ${isPattern ? path.dirname(target) : target}: ${err.message}`);
       return 2;
     }
     if (!found.length) {
