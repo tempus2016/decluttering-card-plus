@@ -10,6 +10,7 @@ import {
   getDeclarations,
   INHERIT_FLAG,
   normaliseVariables,
+  TEMPLATE_VALUES,
   OWN_DEFAULTS,
   ownVariables,
   templateDefaults,
@@ -266,11 +267,16 @@ export function checkUnreadVariables(ll: any, templates: Record<string, Template
       if (template) {
         // A name is reported once per card, from the first place the card wrote it.
         const said = new Set<string>();
+        // What decluttering_template_defaults gives this template (#595) reads names like a dashboard default.
+        const scoped = normaliseVariables((template as any)[TEMPLATE_VALUES]);
+        const withScoped = scoped.length
+          ? { lets: outside?.lets ?? [], defaults: [...(outside?.defaults ?? []), ...scoped] }
+          : outside;
         const report = (where: UnreadFinding['where'], variables: unknown): void => {
           // The card's own on_error: is built from its variables too, and so is its
           // for_each_from (#309); the template's on_error is part of the template, and
           // read with it. An item of its for_each can read the card's variables as well.
-          for (const each of unreadVariables(template, templates, variables as VariablesConfig[], outside, [
+          for (const each of unreadVariables(template, templates, variables as VariablesConfig[], withScoped, [
             node.on_error,
             node.for_each_from,
             node.for_each,

@@ -2068,7 +2068,14 @@ collectAllTemplates(hass, borrower).then((all) => {
       decluttering_templates: { tile: { card: { entity: '[[entity]]' } } },
       views: [{ cards: [{ type: 'custom:decluttering-card-plus', template: 'tile', variables: [{ entity: 'x' }] }] }],
     }),
-    { missingParents: [], missingTemplates: [], unsetVariables: [], unusedTemplates: [], unknownKeys: [] },
+    {
+      missingParents: [],
+      missingTemplates: [],
+      unsetVariables: [],
+      unusedTemplates: [],
+      unknownKeys: [],
+      unknownTemplateDefaults: [],
+    },
   );
 
   /* ---------------------------------------------------------- declutter this card */

@@ -250,6 +250,7 @@
   "tools.health_unused": "此仪表盘上未被使用的模板：{names}。",
 
   "tools.health_unknown_key": "模板 {template} 含有 {key}:，没有模板会读取它，因此会被忽略。",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "重命名",
   "tools.rename_hint": "修改此处的名称，以及此仪表盘上所有使用它的卡片。其他仪表盘上的卡片不受影响，即使它们借用了此仪表盘的模板。",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "重复项",
   "trace.from_handed_down": "继承而来",
   "trace.from_view": "视图",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "声明的默认值",
   "trace.from_default": "default:",
   "trace.from_dashboard": "仪表盘默认值",

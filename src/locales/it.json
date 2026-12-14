@@ -250,6 +250,7 @@
   "tools.health_unused": "Modelli non usati da nulla in questa plancia: {names}.",
 
   "tools.health_unknown_key": "Il modello {template} ha {key}:, che nessun modello legge, quindi viene ignorato.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Rinomina",
   "tools.rename_hint": "Cambia il nome qui e in ogni scheda di questa plancia che lo usa. Le schede di altre plance non vengono toccate, nemmeno quelle che prendono in prestito i modelli di questa plancia.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "la ripetizione",
   "trace.from_handed_down": "ereditato",
   "trace.from_view": "la vista",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "predefinito dichiarato",
   "trace.from_default": "default:",
   "trace.from_dashboard": "predefinito della plancia",

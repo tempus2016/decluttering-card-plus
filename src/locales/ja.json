@@ -250,6 +250,7 @@
   "tools.health_unused": "このダッシュボードで使われていないテンプレート: {names}。",
 
   "tools.health_unknown_key": "テンプレート {template} に {key}: がありますが、どのテンプレートも読まないため無視されます。",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "名前を変更",
   "tools.rename_hint": "ここでの名前と、このダッシュボードでそれを使うすべてのカードを変更します。他のダッシュボードのカードは、このダッシュボードのテンプレートを借りているものも含めて変更しません。",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "繰り返し",
   "trace.from_handed_down": "引き継ぎ",
   "trace.from_view": "ビュー",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "宣言のデフォルト",
   "trace.from_default": "default:",
   "trace.from_dashboard": "ダッシュボードのデフォルト",

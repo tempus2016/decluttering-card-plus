@@ -250,6 +250,7 @@
   "tools.health_unused": "이 대시보드에서 아무도 쓰지 않는 템플릿: {names}.",
 
   "tools.health_unknown_key": "템플릿 {template}에 {key}:가 있지만 어떤 템플릿도 읽지 않으므로 무시됩니다.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "이름 바꾸기",
   "tools.rename_hint": "여기와 이 대시보드에서 이것을 쓰는 모든 카드의 이름을 바꿉니다. 이 대시보드의 템플릿을 빌려 쓰는 카드라도 다른 대시보드의 카드는 건드리지 않습니다.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "반복",
   "trace.from_handed_down": "상위에서 전달",
   "trace.from_view": "뷰",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "선언된 기본값",
   "trace.from_default": "default:",
   "trace.from_dashboard": "대시보드 기본값",

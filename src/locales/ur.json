@@ -250,6 +250,7 @@
   "tools.health_unused": "ٹیمپلیٹس جو اس ڈیش بورڈ پر کوئی استعمال نہیں کرتا: {names}۔",
 
   "tools.health_unknown_key": "ٹیمپلیٹ {template} میں {key}: ہے، جسے کوئی ٹیمپلیٹ نہیں پڑھتا، اس لیے اسے نظر انداز کیا جاتا ہے۔",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "نام بدلیں",
   "tools.rename_hint": "یہاں اور اس ڈیش بورڈ کے ہر اس کارڈ میں نام بدلتا ہے جو اسے استعمال کرتا ہے۔ دوسرے ڈیش بورڈز کے کارڈ نہیں بدلتے، چاہے وہ اس ڈیش بورڈ کے ٹیمپلیٹس لیتے ہوں۔",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "دہرائی",
   "trace.from_handed_down": "اوپر سے ملا",
   "trace.from_view": "ویو",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "واضح کردہ طے شدہ قدر",
   "trace.from_default": "default:",
   "trace.from_dashboard": "ڈیش بورڈ کی طے شدہ قدر",

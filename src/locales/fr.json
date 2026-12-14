@@ -250,6 +250,7 @@
   "tools.health_unused": "Modèles que rien sur ce tableau de bord n'utilise : {names}.",
 
   "tools.health_unknown_key": "Le modèle {template} contient {key}:, qu'aucun modèle ne lit, donc il est ignoré.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Renommer",
   "tools.rename_hint": "Change le nom ici et dans chaque carte de ce tableau de bord qui l'utilise. Les cartes d'autres tableaux de bord ne sont pas touchées, même celles qui empruntent les modèles de celui-ci.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "la répétition",
   "trace.from_handed_down": "transmise",
   "trace.from_view": "la vue",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "valeur par défaut déclarée",
   "trace.from_default": "default:",
   "trace.from_dashboard": "valeur par défaut du tableau de bord",

@@ -250,6 +250,7 @@
   "tools.health_unused": "Szablony nieużywane przez nic na tym dashboardzie: {names}.",
 
   "tools.health_unknown_key": "Szablon {template} ma {key}:, którego żaden szablon nie czyta, więc jest pomijany.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Zmień nazwę",
   "tools.rename_hint": "Zmienia nazwę tutaj i w każdej karcie tego dashboardu, która jej używa. Karty na innych dashboardach pozostają nietknięte, nawet te, które zapożyczają szablony z tego dashboardu.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "powtórzenie",
   "trace.from_handed_down": "przekazane z góry",
   "trace.from_view": "widok",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "zadeklarowana wartość domyślna",
   "trace.from_default": "default:",
   "trace.from_dashboard": "wartość domyślna dashboardu",

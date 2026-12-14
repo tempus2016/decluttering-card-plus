@@ -250,6 +250,7 @@
   "tools.health_unused": "Mallar som inget på den här kontrollpanelen använder: {names}.",
 
   "tools.health_unknown_key": "Mallen {template} har {key}:, som ingen mall läser, så den ignoreras.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Byt namn",
   "tools.rename_hint": "Ändrar namnet här och i varje kort på den här kontrollpanelen som använder det. Kort på andra kontrollpaneler påverkas inte, inte ens de som lånar den här kontrollpanelens mallar.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "upprepningen",
   "trace.from_handed_down": "nedärvt",
   "trace.from_view": "vyn",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "deklarerat standardvärde",
   "trace.from_default": "default:",
   "trace.from_dashboard": "kontrollpanelens standardvärde",

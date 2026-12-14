@@ -250,6 +250,7 @@
   "tools.health_unused": "Templat yang tidak dipakai apa pun di dasbor ini: {names}.",
 
   "tools.health_unknown_key": "Template {template} memiliki {key}:, yang tidak dibaca oleh template mana pun, jadi diabaikan.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Ganti nama",
   "tools.rename_hint": "Mengubah nama di sini dan di setiap kartu di dasbor ini yang memakainya. Kartu di dasbor lain tidak diubah, termasuk yang meminjam templat dasbor ini.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "pengulangan",
   "trace.from_handed_down": "diwariskan",
   "trace.from_view": "tampilan",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "nilai bawaan deklarasi",
   "trace.from_default": "default:",
   "trace.from_dashboard": "nilai bawaan dasbor",

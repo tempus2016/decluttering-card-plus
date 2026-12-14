@@ -250,6 +250,7 @@
   "tools.health_unused": "এই ড্যাশবোর্ডে কিছুই ব্যবহার করে না এমন টেমপ্লেট: {names}।",
 
   "tools.health_unknown_key": "টেমপ্লেট {template}-এ {key}: আছে, যা কোনো টেমপ্লেট পড়ে না, তাই এটি উপেক্ষা করা হয়।",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "নাম বদলান",
   "tools.rename_hint": "এখানে এবং এই ড্যাশবোর্ডে এটি ব্যবহারকারী প্রতিটি কার্ডে নাম বদলায়। অন্য ড্যাশবোর্ডের কার্ড স্পর্শ করা হয় না, এমনকি যেগুলো এই ড্যাশবোর্ডের টেমপ্লেট ধার করে সেগুলোও না।",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "পুনরাবৃত্তি",
   "trace.from_handed_down": "উপর থেকে পাওয়া",
   "trace.from_view": "ভিউ",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "ঘোষিত ডিফল্ট",
   "trace.from_default": "default:",
   "trace.from_dashboard": "ড্যাশবোর্ড ডিফল্ট",

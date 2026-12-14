@@ -8,6 +8,7 @@ import {
   OWN_DEFAULTS,
   SHARED_TYPES,
   TYPES_KEY,
+  TEMPLATE_VALUES,
   VIEW_VALUES,
   VariableDeclaration,
   CONSUMER_TYPES,
@@ -49,6 +50,10 @@ const SOURCES_KEY = 'decluttering_templates_from';
 // by a library of templates is written once rather than repeated in each of their
 // `default:` lists. yaml anchors do this in yaml mode, and cannot in storage mode.
 const DEFAULTS_KEY = 'decluttering_defaults';
+
+// Values for one template by name (#595): a dashboard setting what a shared template is
+// built with, without touching every other template that uses a variable of the same name.
+export const TEMPLATE_DEFAULTS_KEY = 'decluttering_template_defaults';
 
 /*
  * A dashboard at this path is borrowed from by every other dashboard without being named,
@@ -117,6 +122,8 @@ export function checkDashboard(
   unsetVariables: { template: string; names: string[]; count: number }[];
   unusedTemplates: string[];
   unknownKeys: UnknownTemplateKey[];
+  // A decluttering_template_defaults name no template has (#595): its values reach nothing.
+  unknownTemplateDefaults: { template: string; closest?: string }[];
 } {
   const templates = collectTemplates(ll);
   // A view's or a section's decluttering_defaults and decluttering_let give names values
@@ -246,6 +253,13 @@ export function checkDashboard(
       .sort(),
     // A key no template reads is passed over without a word, so a misspelt one looks like it works (#494).
     unknownKeys: unknownTemplateKeys(ll),
+    unknownTemplateDefaults: Object.keys(collectTemplateDefaults(ll))
+      .filter((name) => templates[name] === undefined && !elsewhere.has(name))
+      .sort()
+      .map((template) => {
+        const closest = closestTemplate(template, available);
+        return closest ? { template, closest } : { template };
+      }),
   };
 }
 
@@ -916,6 +930,32 @@ export function collectDefaults(ll: LovelaceConfig | null | undefined): Variable
 }
 
 /**
+ * The values this dashboard gives single templates by name (#595), each as a flat list of one
+ * name each. No prototype, so a template called `constructor` or `__proto__` is an entry and
+ * not Object's. Anything that is not a mapping of mappings (or lists of them) is passed over.
+ */
+export function collectTemplateDefaults(ll: LovelaceConfig | null | undefined): Record<string, VariablesConfig[]> {
+  const out: Record<string, VariablesConfig[]> = Object.create(null);
+  const block = (ll as any)?.[TEMPLATE_DEFAULTS_KEY];
+  if (!isMapping(block)) return out;
+  for (const [name, values] of Object.entries(block)) {
+    if (!isMapping(values) && !Array.isArray(values)) continue;
+    const list = normaliseVariables(values as VariablesConfig[] | VariablesConfig);
+    if (list.length) out[name] = list;
+  }
+  return out;
+}
+
+/** Several of those, the earlier ones' values first, so they win a name both set. */
+function mergeTemplateDefaults(...layers: Record<string, VariablesConfig[]>[]): Record<string, VariablesConfig[]> {
+  const out: Record<string, VariablesConfig[]> = Object.create(null);
+  for (const layer of layers) {
+    for (const [name, values] of Object.entries(layer)) out[name] = [...(out[name] ?? []), ...values];
+  }
+  return out;
+}
+
+/**
  * The values one view sets for the cards rendered in it, with the ones set by the section
  * a card sits in ahead of them - a section is closer to the card than its view is. They
  * beat the template's own defaults - see VIEW_VALUES - where the dashboard-wide ones only
@@ -1040,9 +1080,12 @@ function withDefaults(
   view: VariablesConfig[],
   shared: VariablesConfig[],
   lets: LetLayer[] = [],
+  scoped: VariablesConfig[] = [],
 ): TemplateConfig {
-  if (!view.length && !shared.length && !lets.length) return template;
+  if (!view.length && !shared.length && !lets.length && !scoped.length) return template;
   const copy: any = { ...template };
+  // decluttering_template_defaults for this template (#595), beside the list like the view's.
+  if (scoped.length) copy[TEMPLATE_VALUES] = scoped;
   if (lets.length) copy[OUTER_LET] = lets;
   if (shared.length) {
     // `defaults:` folded into `default:` here, so the copy carries one list rather than two.
@@ -1232,7 +1275,7 @@ export function collectTemplates(
   if (!place) return templates;
 
   const out: Record<string, TemplateConfig> = Object.create(null);
-  for (const [name, template] of Object.entries(templates)) out[name] = withPlace(template, place);
+  for (const [name, template] of Object.entries(templates)) out[name] = withPlace(template, place, name);
   return out;
 }
 
@@ -1241,6 +1284,8 @@ interface PlaceGives {
   here: VariablesConfig[];
   shared: VariablesConfig[];
   lets: LetLayer[];
+  // decluttering_template_defaults by template name, the dashboard's ahead of the library's.
+  scoped: Record<string, VariablesConfig[]>;
   library: ReturnType<typeof libraryShares>;
 }
 
@@ -1250,16 +1295,18 @@ function placeGives(ll: LovelaceConfig | null | undefined, view?: number, sectio
   const here = collectViewDefaults(ll, view, section);
   const shared = [...collectDefaults(ll), ...library.defaults];
   const lets = [...placeLet(ll, view, section), ...dashboardLet(ll)];
+  const scoped = mergeTemplateDefaults(collectTemplateDefaults(ll), library.templateDefaults);
   const libraryTypes = Object.keys(library.types).length > 0;
-  if (!here.length && !shared.length && !lets.length && !library.declarations.length && !libraryTypes) {
+  const anyScoped = Object.keys(scoped).length > 0;
+  if (!here.length && !shared.length && !lets.length && !library.declarations.length && !libraryTypes && !anyScoped) {
     return undefined;
   }
-  return { here, shared, lets, library };
+  return { here, shared, lets, scoped, library };
 }
 
-function withPlace(template: TemplateConfig, place: PlaceGives): TemplateConfig {
+function withPlace(template: TemplateConfig, place: PlaceGives, name: string): TemplateConfig {
   const declared = withSharedTypes(withSharedDeclarations(template, place.library.declarations), place.library.types);
-  return withDefaults(declared, place.here, place.shared, place.lets);
+  return withDefaults(declared, place.here, place.shared, place.lets, place.scoped[name]);
 }
 
 /**
@@ -1452,10 +1499,15 @@ export function libraryShares(): {
   defaults: VariablesConfig[];
   declarations: VariableDeclaration[];
   types: Record<string, unknown>;
+  templateDefaults: Record<string, VariablesConfig[]>;
 } {
-  if (!libraryConfig || onLibraryDashboard()) return { defaults: [], declarations: [], types: {} };
+  if (!libraryConfig || onLibraryDashboard()) {
+    return { defaults: [], declarations: [], types: {}, templateDefaults: Object.create(null) };
+  }
   return {
     defaults: collectDefaults(libraryConfig),
+    // Its decluttering_template_defaults too (#595), under a dashboard's own for the same template.
+    templateDefaults: collectTemplateDefaults(libraryConfig),
     declarations: collectSharedDeclarations(libraryConfig),
     // Its decluttering_types too (#472), under a dashboard's own of the same name.
     types: collectSharedTypes(libraryConfig),
@@ -1467,7 +1519,12 @@ export function loadLibrary(hass: HomeAssistant): Promise<boolean> {
   if (onLibraryDashboard()) return Promise.resolve(false);
   return fetchDashboardConfig(hass, LIBRARY_DASHBOARD).then(() => {
     const shares = libraryShares();
-    return shares.defaults.length > 0 || shares.declarations.length > 0 || Object.keys(shares.types).length > 0;
+    return (
+      shares.defaults.length > 0 ||
+      shares.declarations.length > 0 ||
+      Object.keys(shares.types).length > 0 ||
+      Object.keys(shares.templateDefaults).length > 0
+    );
   });
 }
 
@@ -1550,6 +1607,8 @@ export async function collectAllTemplates(
   const letsHere = [...placeLet(ll, view, section), ...dashboardLet(ll)];
   // Read once the library has been, so this dashboard's own templates have its values.
   const library = libraryShares();
+  // Only this dashboard's and the library's (#595): a lender's are for its own cards.
+  const scoped = mergeTemplateDefaults(collectTemplateDefaults(ll), library.templateDefaults);
 
   /*
    * What each dashboard gives the templates that live on it. A borrowed template gets this
@@ -1622,7 +1681,7 @@ export async function collectAllTemplates(
       givenBy[name] === givesHere
         ? withSharedTypes(withSharedDeclarations(template, library.declarations), library.types)
         : template;
-    out[name] = withDefaults(declared, viewValues, shared, lets);
+    out[name] = withDefaults(declared, viewValues, shared, lets, scoped[name]);
   }
   return out;
 }
@@ -1702,7 +1761,7 @@ export function findTemplate(
   const found = Object.prototype.hasOwnProperty.call(templates, template) ? templates[template] : undefined;
   if (!found) return null;
   const place = placeGives(ll, view, section);
-  return place ? withPlace(found, place) : found;
+  return place ? withPlace(found, place, template) : found;
 }
 
 /**

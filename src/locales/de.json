@@ -250,6 +250,7 @@
   "tools.health_unused": "Vorlagen, die nichts auf diesem Dashboard verwendet: {names}.",
 
   "tools.health_unknown_key": "Die Vorlage {template} hat {key}:, das keine Vorlage liest, daher wird es ignoriert.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Umbenennen",
   "tools.rename_hint": "Ändert den Namen hier und in jeder Karte auf diesem Dashboard, die ihn verwendet. Karten auf anderen Dashboards bleiben unberührt, auch solche, die sich die Vorlagen dieses Dashboards leihen.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "die Wiederholung",
   "trace.from_handed_down": "weitergegeben",
   "trace.from_view": "die Ansicht",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "deklarierter Standard",
   "trace.from_default": "default:",
   "trace.from_dashboard": "Dashboard-Standard",

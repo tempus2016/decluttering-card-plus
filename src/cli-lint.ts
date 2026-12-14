@@ -386,7 +386,14 @@ export function lintDashboard(
   }
 
   const health = partial
-    ? { missingTemplates: [], missingParents: [], unsetVariables: [], unusedTemplates: [], unknownKeys: [] }
+    ? {
+        missingTemplates: [],
+        missingParents: [],
+        unsetVariables: [],
+        unusedTemplates: [],
+        unknownKeys: [],
+        unknownTemplateDefaults: [],
+      }
     : checkDashboard(config);
   for (const missing of health.missingParents) {
     findings.push({
@@ -447,6 +454,17 @@ export function lintDashboard(
         say('tools.health_unknown_key', { template: unknown.template, key: unknown.key }) +
         (unknown.closest ? say('error.did_you_mean', { closest: unknown.closest }) : ''),
       template: unknown.template,
+    });
+  }
+  for (const unknown of health.unknownTemplateDefaults) {
+    findings.push({
+      file,
+      level: 'warning',
+      line: 0,
+      path: `decluttering_template_defaults.${unknown.template}`,
+      message:
+        say('tools.health_unknown_template_defaults', { template: unknown.template }) +
+        (unknown.closest ? say('error.did_you_mean', { closest: unknown.closest }) : ''),
     });
   }
   for (const unread of partial ? [] : checkUnreadVariables(config, templates)) {

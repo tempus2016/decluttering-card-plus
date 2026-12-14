@@ -250,6 +250,7 @@
   "tools.health_unused": "Templates nothing on this dashboard uses: {names}.",
 
   "tools.health_unknown_key": "Template {template} has {key}:, which no template reads, so it is ignored.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Rename",
   "tools.rename_hint": "Changes the name here and in every card on this dashboard that uses it. Cards on other dashboards are not touched, even ones that borrow this dashboard's templates.",
@@ -365,6 +366,7 @@
   "trace.from_repeat": "the repeat",
   "trace.from_handed_down": "handed down",
   "trace.from_view": "the view",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "declared default",
   "trace.from_default": "default:",
   "trace.from_dashboard": "dashboard default",

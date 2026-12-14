@@ -10,6 +10,7 @@ import {
   outerLet,
   ownVariables,
   templateDefaults,
+  TEMPLATE_VALUES,
   VIEW_VALUES,
 } from './variables';
 import { CONSUMER_TYPES } from './templates';
@@ -398,6 +399,8 @@ export function variableRows(
     handedDown.includes(name) ? 'handed_down' : repeated.includes(name) ? 'repeat' : 'card',
   );
   add(ownVariables(t?.[VIEW_VALUES]), () => 'view');
+  // decluttering_template_defaults for this template by name (#595).
+  add(ownVariables(t?.[TEMPLATE_VALUES]), () => 'template_defaults');
   add(
     getDeclarations(template)
       .filter((declaration) => 'default' in declaration)
