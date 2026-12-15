@@ -53,12 +53,17 @@ Exit code 1 when anything is an error (a template that does not exist, an extend
 loop); warnings such as a misspelt step are printed with their line and exit 0.
 Unreadable files and bad arguments exit 2.
 
+A file that holds only templates, each top-level key a template's name (what
+decluttering_templates: !include templates.yaml brings in), is checked template by
+template. Nothing is said there about templates nothing uses: the cards are elsewhere.
+
 --exit-zero keeps the exit code at 0 whatever is found; bad arguments and unreadable
 files still exit 2. For a VS Code task, which reports a non-zero exit as a failure.
 
 --templates=<file, directory or pattern> reads the templates defined in those .yaml
 files and counts them as defined for every dashboard checked: the ones a dashboard
-borrows through decluttering_templates_from or from the library dashboard. Those files
+borrows through decluttering_templates_from or from the library dashboard, or that
+decluttering_templates: !include brings in. Those files
 are not checked themselves. Give it more than once for several places. A directory is
 read with every folder under it. A pattern may use * (any characters) and ? (one
 character) in the file name only: it reads the matching .yaml and .yml files in that

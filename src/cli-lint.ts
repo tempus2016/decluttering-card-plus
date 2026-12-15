@@ -627,6 +627,29 @@ export function lintDashboard(
   );
 }
 
+// The keys one of which makes a mapping a template: something to build, or a parent to build it from.
+const TEMPLATE_BODY_KEYS = ['card', 'row', 'badge', 'element', 'group', 'item', 'function', 'dashboard', 'extends'];
+
+/**
+ * Whether a file is the templates themselves rather than a dashboard: what
+ * `decluttering_templates: !include templates.yaml` brings in, each top-level key a template's
+ * name. No dashboard key in it, every entry a mapping, and at least one with something to build.
+ */
+export function isBareTemplates(config: unknown): boolean {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) return false;
+  const entries = Object.entries(config as Record<string, unknown>);
+  if (!entries.length) return false;
+  if (
+    entries.some(([key]) => key === 'views' || key === 'strategy' || key === 'title' || key.startsWith('decluttering_'))
+  ) {
+    return false;
+  }
+  const mappings = entries.every(([, value]) => !!value && typeof value === 'object' && !Array.isArray(value));
+  return (
+    mappings && entries.some(([, value]) => TEMPLATE_BODY_KEYS.some((key) => key in (value as Record<string, unknown>)))
+  );
+}
+
 /**
  * The templates a file defines, in decluttering_templates and in custom:decluttering-template
  * cards, for --templates= (#597). Nothing in the file is linted; one that will not parse
@@ -636,10 +659,42 @@ export function templatesFromText(text: string): Record<string, TemplateConfig> 
   const parsed = parseDashboard(text);
   if (!parsed.config) return {};
   try {
+    // A file of templates and nothing else gives every one of them.
+    if (isBareTemplates(parsed.config)) {
+      return collectTemplates({ decluttering_templates: parsed.config } as unknown as LovelaceConfig);
+    }
     return collectTemplates(parsed.config);
   } catch {
     return {};
   }
+}
+
+/*
+ * A file of templates and nothing else: each template is linted as a dashboard's would be.
+ * What uses them is in another file, so nothing is said about a template nobody uses or a
+ * variable no card sets. Lines are found by reading the text as the block it would be under
+ * `decluttering_templates:`, and counted back to the file's own.
+ */
+function lintBare(
+  config: LovelaceConfig | null,
+  file: string,
+  text: string,
+  borrowed: Record<string, TemplateConfig>,
+): CliFinding[] {
+  const asBlock = `decluttering_templates:\n${text
+    .split('\n')
+    .map((line) => (line.trim() ? `  ${line}` : line))
+    .join('\n')}`;
+  const wrapped = { decluttering_templates: config } as unknown as LovelaceConfig;
+  return lintDashboard(wrapped, file, asBlock, true, borrowed).map((finding) =>
+    finding.line > 0
+      ? {
+          ...finding,
+          line: finding.line - 1,
+          ...(finding.column !== undefined ? { column: Math.max(1, finding.column - 2) } : {}),
+        }
+      : finding,
+  );
 }
 
 /** Parse and lint one file's text. A file that will not parse is one error. */
@@ -665,6 +720,8 @@ export function lintText(
     };
   }
   try {
+    if (isBareTemplates(parsed.config))
+      return { findings: lintBare(parsed.config, file, text, borrowed), tags: parsed.tags };
     return { findings: lintDashboard(parsed.config, file, text, parsed.tags.length > 0, borrowed), tags: parsed.tags };
   } catch (err) {
     // A shape no check expected: one finding for the file, and the files after it are still read.
