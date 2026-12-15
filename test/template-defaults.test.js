@@ -184,3 +184,37 @@ section('extends children do not inherit the parent block', () => {
   ll.decluttering_templates.child = { extends: 'tpl_a' };
   check('child keeps the parent own default', build(collectTemplates(ll), 'child').c, 'red');
 });
+
+section('a name the block gives is not one every card has to set (#595)', () => {
+  setLibraryForTest(undefined);
+  const { lintTemplate, givenNames } = require('../.test-build/lint.js');
+  const ll = {
+    decluttering_let: { worked: '[[camera|upper]]' },
+    decluttering_template_defaults: { cam: { cameras: { front: { light: 'switch.front' } }, color: 'blue' } },
+    decluttering_templates: {
+      cam: { card: { type: 'x', l: '[[cameras.[[camera]].light?]]', c: '[[color]]', w: '[[worked]]' } },
+      other: { card: { type: 'x', c: '[[color]]' } },
+    },
+    views: [{ cards: [{ type: 'custom:decluttering-card', template: 'cam', variables: [{ camera: 'front' }] }] }],
+  };
+  const all = collectTemplates(ll);
+  check(
+    'the names given',
+    givenNames(all.cam)
+      .filter((name) => !name.includes('.'))
+      .sort(),
+    ['cameras', 'color', 'worked'],
+  );
+  check('none for a template as written', givenNames(ll.decluttering_templates.cam), []);
+  const undeclared = (name) =>
+    lintTemplate(all[name], [], { name })
+      .filter((f) => f.key === 'lint.undeclared')
+      .map((f) => f.params.names);
+  check('only the name a card sets is left', undeclared('cam'), ['camera']);
+  check('another template still has to be given it', undeclared('other'), ['color']);
+  const said = cli.lintDashboard(ll, 'f.yaml').filter((f) => f.message.includes('neither declared'));
+  check('the command-line linter agrees', said.map((f) => `${f.template}: ${f.message.split(': ')[1]}`).sort(), [
+    'cam: camera.',
+    'other: color.',
+  ]);
+});

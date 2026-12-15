@@ -12,8 +12,10 @@ import {
   GROUPS_KEY,
   isWellFormedCondition,
   normaliseVariables,
+  outerLet,
   POSITION_NAMES,
   TEMPLATE_PLACEHOLDERS,
+  TEMPLATE_VALUES,
   templateDefaults,
   variableName,
   VariableDeclaration,
@@ -362,6 +364,22 @@ export function definedNames(template: TemplateConfig | undefined): string[] {
   return [...names];
 }
 
+/**
+ * The names the template's dashboard gives it rather than a card: what
+ * `decluttering_template_defaults` sets for it by name (#595), and what a `decluttering_let`
+ * around it works out. A resolved copy carries them; a template as written has none.
+ */
+export function givenNames(template: TemplateConfig | undefined): string[] {
+  const names = new Set<string>();
+  const entries = [...normaliseVariables((template as any)?.[TEMPLATE_VALUES])];
+  for (const layer of outerLet(template)) entries.push(...normaliseVariables(layer.values));
+  for (const entry of entries) {
+    const name = variableName(entry);
+    if (name !== undefined) names.add(name);
+  }
+  return [...names];
+}
+
 /** show_if and hide_if (#347) are `if:` conditions without the `if:`, not placeholders. */
 function lintVisibility(written: Pick<VariableDeclaration, 'show_if' | 'hide_if'>, at: string, scan: Scan): void {
   for (const key of ['show_if', 'hide_if'] as const) {
@@ -655,6 +673,7 @@ export function lintTemplate(
   const isItem = isItemTemplate(template);
   const defined = new Set([
     ...definedNames(template),
+    ...givenNames(template),
     ...known,
     ...POSITION_NAMES,
     ...TEMPLATE_PLACEHOLDERS,
