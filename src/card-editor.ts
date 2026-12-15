@@ -25,6 +25,7 @@ import {
   borrowedFrom,
   moveItem,
   collectDefaults,
+  collectTemplateDefaults,
   libraryShares,
   libraryRead,
   unreadDashboards,
@@ -1264,8 +1265,19 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
         : (ll as { views?: { sections?: { decluttering_defaults?: VariablesConfig[] }[] }[] } | undefined)?.views?.[
             place.view
           ]?.sections?.[place.section]?.decluttering_defaults;
+    const library = libraryShares();
+    const name = this._config?.template;
+    const scopedFor = (block: Record<string, VariablesConfig[]>): VariablesConfig[] | undefined =>
+      typeof name === 'string' && Object.prototype.hasOwnProperty.call(block, name) ? block[name] : undefined;
     return {
-      places: { section, dashboard: collectDefaults(ll), library: libraryShares().defaults },
+      places: {
+        section,
+        dashboard: collectDefaults(ll),
+        library: library.defaults,
+        // Own entries only: a template called `constructor` has none of Object's.
+        dashboardScoped: scopedFor(collectTemplateDefaults(ll)),
+        libraryScoped: scopedFor(library.templateDefaults),
+      },
       extras: { itemTemplates: itemTemplatesOf(ll), context: sourceContext(ll) },
       // Read with the states the card rebuilds on, as the shown defaults are (#411).
       hass: withStateScope(this.hass, this._rebuildOnFor(template)),
