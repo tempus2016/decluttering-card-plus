@@ -279,6 +279,31 @@ check('a cleared field is not the shown value', isShownValue(undefined, 'red'), 
     resetTarget('size', [{ size: 'small' }], shared, { dashboard: [], library: [{ size: 'big' }] }),
     { value: 'big', source: 'library' },
   );
+  // decluttering_template_defaults (#595) ride on the template copy; the place says whose block it was.
+  const { TEMPLATE_VALUES } = require('../.test-build/variables');
+  const scoped = { ...tpl, variables: [...tpl.variables, { name: 'size' }] };
+  scoped[TEMPLATE_VALUES] = [{ size: 'huge' }];
+  check(
+    "a dashboard's decluttering_template_defaults are the dashboard's",
+    resetTarget('size', [{ size: 'small' }], scoped, { dashboardScoped: [{ size: 'huge' }] }),
+    { value: 'huge', source: 'dashboard' },
+  );
+  check(
+    "the library's, which the dashboard does not set for this template, are the library's",
+    resetTarget('size', [{ size: 'small' }], scoped, {
+      dashboardScoped: [{ other: 1 }],
+      libraryScoped: [{ size: 'huge' }],
+    }),
+    { value: 'huge', source: 'library' },
+  );
+  check(
+    'set in both, the dashboard wins and is named',
+    resetTarget('size', [{ size: 'small' }], scoped, {
+      dashboardScoped: [{ size: 'huge' }],
+      libraryScoped: [{ size: 'x' }],
+    }).source,
+    'dashboard',
+  );
   check(
     "and the template's own are still the template's",
     resetTarget('colour', [{ colour: 'red' }], shared, { dashboard: [{ size: 'big' }] }).source,

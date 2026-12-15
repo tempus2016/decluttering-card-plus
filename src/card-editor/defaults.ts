@@ -167,6 +167,9 @@ export interface DefaultPlaces {
   section?: VariablesConfig[] | VariablesConfig;
   dashboard?: VariablesConfig[] | VariablesConfig;
   library?: VariablesConfig[] | VariablesConfig;
+  /** What decluttering_template_defaults gives this card's template (#595): the dashboard's own block, and the library's. */
+  dashboardScoped?: VariablesConfig[] | VariablesConfig;
+  libraryScoped?: VariablesConfig[] | VariablesConfig;
 }
 
 const own = (values: VariablesConfig[] | VariablesConfig | undefined, name: string): boolean =>
@@ -251,7 +254,7 @@ export function defaultTarget(
       break;
     case 'template_defaults':
       // decluttering_template_defaults (#595): written on the dashboard, or under it on the library.
-      source = 'dashboard';
+      source = !own(places.dashboardScoped, name) && own(places.libraryScoped, name) ? 'library' : 'dashboard';
       break;
     case 'dashboard':
       // The library's values sit under the dashboard's own.
