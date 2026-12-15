@@ -353,6 +353,21 @@ check(
   const dotted = run({ v: '[[held.a]]' }, { traced: true });
   check('a log in a value read by a dotted name writes once', dotted.lines, [['held:', { a: 1, b: 2 }]]);
   check('and the dotted name still reads', dotted.out, { v: 1 });
+  // One build reading the same worked-out value several ways says it once; the next build says it again.
+  const several = { a: '[[via|upper]]', b: '[[via|lower]]', c: '[[via]]', d: '[[other|if:via]]', e: '[[via]]' };
+  check('a value read five ways in one build writes once', run(several, { traced: true }).lines, [['inlet:', 'Hall']]);
+  check('and once again in the next build', run(several, { traced: true }).lines, [['inlet:', 'Hall']]);
+  check(
+    'a dotted name read twice writes once',
+    run({ a: '[[held.a]]', b: '[[held.b|upper]]' }, { traced: true }).lines.length,
+    1,
+  );
+  // A log written in the content itself is each copy's own line, the same value or not.
+  check(
+    'the same log step in the content twice writes twice',
+    run({ a: '[[name|log:own]]', b: '[[name|log:own]]' }, { traced: true }).lines.length,
+    2,
+  );
   for (const [what, content] of [
     ['bare', { v: '[[via]]' }],
     ['through a chain', { v: '[[via|upper]]' }],

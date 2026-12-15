@@ -84,6 +84,7 @@ import {
   onlyLogSteps,
   withoutLogSteps,
   activeLogContext,
+  clearBuildLogs,
   withLogContext,
   activeStepWarnings,
   withStepWarnings,
@@ -3032,6 +3033,15 @@ function shownAsWritten(value: any): any {
 // Set just before a function template's body is built (#557), and read and cleared by that build alone.
 let bodyOfCall = false;
 
+/*
+ * Where a value worked out on the way logs: under the card around it, each line once a build.
+ * A `let:` entry read by three placeholders is worked out three times, and said once.
+ */
+function settledLogContext(): ReturnType<typeof activeLogContext> {
+  const around = activeLogContext();
+  return around && !around.settled ? { ...around, settled: true } : around;
+}
+
 // Set just before a value the build reads is worked out on the way (#587), and read and cleared by that build alone.
 let settleOfBuild = false;
 
@@ -3105,9 +3115,11 @@ function deepReplace(
   const logging =
     trace?.logAs !== undefined
       ? { card: trace.logAs }
-      : quiet === true && !call && !settling
-        ? undefined
-        : activeLogContext();
+      : settling
+        ? settledLogContext()
+        : quiet === true && !call
+          ? undefined
+          : activeLogContext();
   /*
    * Where a step's warning is noted (#584): a traced build notes it for `debug: report` - even one
    * kept quiet while the dashboard's library loads, which is still the card's own build. A quiet
@@ -3122,7 +3134,10 @@ function deepReplace(
     );
   } finally {
     building -= 1;
-    if (!building) FILLED.clear();
+    if (!building) {
+      FILLED.clear();
+      clearBuildLogs();
+    }
   }
 }
 
