@@ -250,6 +250,7 @@
   "tools.health_unused": "Bu kontrol panelinde hiçbir şeyin kullanmadığı şablonlar: {names}.",
 
   "tools.health_unknown_key": "{template} şablonunda {key}: var; hiçbir şablon bunu okumadığı için yok sayılır.",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
   "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Yeniden adlandır",

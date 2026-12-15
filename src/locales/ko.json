@@ -250,6 +250,7 @@
   "tools.health_unused": "이 대시보드에서 아무도 쓰지 않는 템플릿: {names}.",
 
   "tools.health_unknown_key": "템플릿 {template}에 {key}:가 있지만 어떤 템플릿도 읽지 않으므로 무시됩니다.",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
   "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "이름 바꾸기",

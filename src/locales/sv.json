@@ -250,6 +250,7 @@
   "tools.health_unused": "Mallar som inget på den här kontrollpanelen använder: {names}.",
 
   "tools.health_unknown_key": "Mallen {template} har {key}:, som ingen mall läser, så den ignoreras.",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
   "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Byt namn",

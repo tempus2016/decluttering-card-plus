@@ -250,6 +250,7 @@
   "tools.health_unused": "قوالب لا يستخدمها شيء على لوحة التحكم هذه: {names}.",
 
   "tools.health_unknown_key": "يحتوي القالب {template} على {key}:، ولا يقرؤه أي قالب، لذا يتم تجاهله.",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
   "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "إعادة التسمية",

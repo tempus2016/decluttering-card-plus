@@ -13,7 +13,7 @@ import {
 } from './templates';
 import { checkExamples } from './examples';
 import { localize, onLanguageLoaded } from './localize';
-import { checkUnreadVariables } from './unread';
+import { checkUnreadTemplateDefaults, checkUnreadVariables } from './unread';
 import { olderElsewhere, renameVariableOnCards, withVersionNotes } from './version-check';
 import { pageDashboard, rewriteDashboards } from './shared';
 import { BUILD_LOG, slowestBuilds } from './trace';
@@ -232,7 +232,10 @@ export class DeclutteringHealthPanel extends LitElement {
     const known = this._borrowed?.templates ?? collectTemplates(ll);
     // Each finding carries the change note that explains it, when its template keeps one (idea 43).
     const unread = withVersionNotes(checkUnreadVariables(ll, known), known);
+    // A decluttering_template_defaults name its template never reads (#595). Held back like the rest while borrowed templates load.
+    const unreadDefaults = pending ? [] : checkUnreadTemplateDefaults(known);
     const healthy =
+      !unreadDefaults.length &&
       !report.missingTemplates.length &&
       !report.missingParents.length &&
       !report.unsetVariables.length &&
@@ -380,6 +383,16 @@ export class DeclutteringHealthPanel extends LitElement {
                       ${localize('tools.health_unknown_template_defaults', { template: each.template }, this.hass)}${
                         each.closest ? localize('error.did_you_mean', { closest: each.closest }, this.hass) : ''
                       }
+                    </ha-alert>`,
+                )}
+                ${unreadDefaults.map(
+                  (each) =>
+                    html`<ha-alert alert-type="warning">
+                      ${localize(
+                        'tools.health_unread_template_defaults',
+                        { template: each.template, name: each.name },
+                        this.hass,
+                      )}${each.closest ? localize('error.did_you_mean', { closest: each.closest }, this.hass) : ''}
                     </ha-alert>`,
                 )}
                 ${older.map(

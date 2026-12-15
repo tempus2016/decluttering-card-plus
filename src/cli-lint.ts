@@ -23,7 +23,7 @@ import {
   extendsLoops,
 } from './templates';
 import { TemplateConfig } from './types';
-import { checkUnreadVariables } from './unread';
+import { checkUnreadTemplateDefaults, checkUnreadVariables } from './unread';
 import { localize } from './localize';
 
 export type CliLevel = 'error' | 'warning' | 'info';
@@ -551,6 +551,19 @@ export function lintDashboard(
       message:
         say('tools.health_unknown_template_defaults', { template: unknown.template }) +
         (unknown.closest ? say('error.did_you_mean', { closest: unknown.closest }) : ''),
+    });
+  }
+  for (const unread of partial ? [] : checkUnreadTemplateDefaults(templates)) {
+    const path = `decluttering_template_defaults.${unread.template}.${unread.name}`;
+    findings.push({
+      file,
+      level: 'warning',
+      ...lineOrNone(lineOfTopPath(text, path)),
+      path,
+      message:
+        say('tools.health_unread_template_defaults', { template: unread.template, name: unread.name }) +
+        (unread.closest ? say('error.did_you_mean', { closest: unread.closest }) : ''),
+      template: unread.template,
     });
   }
   for (const unread of partial ? [] : checkUnreadVariables(config, templates)) {

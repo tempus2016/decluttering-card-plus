@@ -11,6 +11,7 @@ import {
   INHERIT_FLAG,
   normaliseVariables,
   itemTemplatesReached,
+  outerLet,
   TEMPLATE_VALUES,
   OWN_DEFAULTS,
   ownVariables,
@@ -325,4 +326,28 @@ export function checkUnreadVariables(ll: any, templates: Record<string, Template
   return [...found.values()].map(({ view, template, name, closest, where, count }) =>
     closest ? { view, template, name, closest, where, count } : { view, template, name, where, count },
   );
+}
+
+/**
+ * The names `decluttering_template_defaults` gives a template that the template never reads
+ * (#595): `colour` for a template that reads `[[color]]`. The value reaches nothing, and
+ * nothing else would say so. A name another of the block's values reads is read; so is one a
+ * `decluttering_let` around the template reads. Templates are the resolved ones, which carry
+ * their block.
+ */
+export function checkUnreadTemplateDefaults(
+  templates: Record<string, TemplateConfig>,
+): { template: string; name: string; closest?: string }[] {
+  const found: { template: string; name: string; closest?: string }[] = [];
+  for (const template of Object.keys(templates).sort()) {
+    const resolved = templates[template];
+    const scoped = normaliseVariables((resolved as any)?.[TEMPLATE_VALUES]);
+    if (!scoped.length) continue;
+    const lets: VariablesConfig[] = [];
+    for (const layer of outerLet(resolved)) lets.push(...normaliseVariables(layer.values));
+    for (const each of unreadVariables(resolved, templates, scoped, { lets, defaults: [] })) {
+      found.push({ template, ...each });
+    }
+  }
+  return found;
 }

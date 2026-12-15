@@ -250,6 +250,7 @@
   "tools.health_unused": "এই ড্যাশবোর্ডে কিছুই ব্যবহার করে না এমন টেমপ্লেট: {names}।",
 
   "tools.health_unknown_key": "টেমপ্লেট {template}-এ {key}: আছে, যা কোনো টেমপ্লেট পড়ে না, তাই এটি উপেক্ষা করা হয়।",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
   "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "নাম বদলান",

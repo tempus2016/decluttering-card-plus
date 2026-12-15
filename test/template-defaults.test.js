@@ -218,3 +218,53 @@ section('a name the block gives is not one every card has to set (#595)', () => 
     'other: color.',
   ]);
 });
+
+section('a name the block gives that its template never reads is said (#595)', () => {
+  setLibraryForTest(undefined);
+  const { checkUnreadTemplateDefaults } = require('../.test-build/unread.js');
+  const text = `decluttering_let:
+  worked: '[[let_feeder]]'
+decluttering_template_defaults:
+  cam:
+    colour: blue
+    cameras:
+      front: {light: switch.front}
+    feeder: '[[second_feeder]]'
+    second_feeder: x
+    label: '[[feeder]]'
+    let_feeder: y
+    in_row: z
+  quiet:
+    color: red
+decluttering_templates:
+  row:
+    item: {a: '[[in_row]]'}
+  cam:
+    card: {type: x, l: '[[cameras.[[camera]].light?]]', c: '[[color]]', n: '[[label]]', w: '[[worked]]', r: '[[row|with]]'}
+  quiet:
+    card: {type: x, c: '[[color]]'}
+views:
+  - cards:
+      - {type: 'custom:decluttering-card', template: cam, variables: [{camera: front}, {color: red}]}
+      - {type: 'custom:decluttering-card', template: quiet}
+`;
+  const ll = require('js-yaml').load(text);
+  check(
+    'only the name nothing reads, with the one it was meant to be',
+    checkUnreadTemplateDefaults(collectTemplates(ll)),
+    [{ template: 'cam', name: 'colour', closest: 'color' }],
+  );
+  check(
+    'the command-line linter says it at its line',
+    cli
+      .lintText(text, 'f.yaml')
+      .findings.filter((f) => f.path.startsWith('decluttering_template_defaults.'))
+      .map((f) => `${f.line}:${f.column} ${f.level} ${f.path} ${f.message.includes('Did you mean "color"?')}`),
+    ['5:5 warning decluttering_template_defaults.cam.colour true'],
+  );
+  check(
+    'nothing to say without the block',
+    checkUnreadTemplateDefaults(collectTemplates({ decluttering_templates: ll.decluttering_templates })),
+    [],
+  );
+});
