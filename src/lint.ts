@@ -86,6 +86,8 @@ const LINTED_KEYS = [
   'style',
   'let',
   'default',
+  // The same list spelled plural, which is what people keep writing (discussion #175).
+  'defaults',
   'grid_options',
   'name',
   'alert',
@@ -95,6 +97,9 @@ const LINTED_KEYS = [
 
 // A page template's whole dashboard (idea 33), read apart from the rest: see lintTemplate.
 const PAGE_KEY = 'dashboard';
+
+// An item template's body, read for how it is written only: see lintTemplate.
+const ITEM_KEY = 'item';
 
 // Innermost placeholders: no bracket inside. A lookup like `[[colours.[[level]]]]` is read
 // from the inside out, the inner one standing in as a plain word for the outer.
@@ -631,6 +636,17 @@ export function lintTemplate(
   for (const key of LINTED_KEYS) {
     const value = (template as any)[key];
     if (value !== undefined) walkHoisted(value, key);
+  }
+  /*
+   * An item template's body is filled in by the `with:` or `repeat:` that names it, from that
+   * step's pairs and the variables of the card around it, which nobody can name here. So it is
+   * read for mistakes in how it is written - a step nobody has heard of, brackets that do not
+   * pair up - and not for whose names it uses.
+   */
+  if ((template as any)[ITEM_KEY] !== undefined) {
+    const hoisted = hoistInlineBodies((template as any)[ITEM_KEY], []);
+    walk(hoisted.content, ITEM_KEY, inBodies);
+    for (const entry of hoisted.added) walk(Object.values(entry)[0], ITEM_KEY, inBodies);
   }
   if ((template as any)[PAGE_KEY] !== undefined) {
     // The page's own template keys are definitions, each linted where it is used. A repeat's
