@@ -3112,9 +3112,10 @@ function deepReplace(
    * Where a step's warning is noted (#584): a traced build notes it for `debug: report` - even one
    * kept quiet while the dashboard's library loads, which is still the card's own build. A quiet
    * build with no trace of its own - the editor's checks, a lint, a value settled ahead - notes
-   * nothing. Any other build, and a function's body, keeps the one around it.
+   * nothing. Any other build keeps the one around it, and so do a function's body and a value the
+   * build reads worked out on the way - a `let:` or `default:` entry read through a step.
    */
-  const stepsSay = trace ? trace.warnings : quiet === true && !call ? undefined : activeStepWarnings();
+  const stepsSay = trace ? trace.warnings : quiet === true && !call && !settling ? undefined : activeStepWarnings();
   try {
     return withLogContext(logging, () =>
       withStepWarnings(stepsSay, () => hostedBuild(body, depth, hass, quiet, trace, templateName, extras, content)),
