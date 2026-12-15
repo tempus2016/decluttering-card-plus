@@ -777,3 +777,62 @@ if (fs.existsSync(bin)) {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
+
+/*
+ * The dashboard's decluttering_defaults are linted once, where they are written, and not once
+ * for every template they are folded into; a template's own defaults keep the path they were
+ * written with; a file that will not parse points at the line the parser stopped on.
+ */
+const sharedText = `decluttering_defaults:
+  shade: '[[sh|uper]]'
+  tint: 1
+decluttering_template_defaults:
+  nobody:
+    a: 1
+decluttering_templates:
+  a:
+    default:
+      en: 1
+      is_en: '[[nothere|upper]]'
+    card: {type: x, v: '[[is_en]] [[shade]] [[tint]]'}
+  b:
+    card: {type: x, v: '[[shade]]'}
+views:
+  - cards:
+      - {type: 'custom:decluttering-card', template: a}
+      - {type: 'custom:decluttering-card', template: b}
+`;
+const sharedFound = cli.lintText(sharedText, 'shared.yaml').findings;
+const briefly = (f) => `${f.line}:${f.column} ${f.level} ${f.path}`;
+check(
+  'a slip in decluttering_defaults is said once, at its own line',
+  sharedFound.filter((f) => f.message.includes('"uper"')).map(briefly),
+  ['2:3 warning decluttering_defaults.shade'],
+);
+check(
+  "a template's own default keeps its written path and line",
+  sharedFound.filter((f) => f.message.includes('nothere.')).map(briefly),
+  ['11:7 info a.default.is_en'],
+);
+check(
+  'a shared default is not a name every card has to set',
+  sharedFound.filter((f) => /neither declared.*(shade|tint)/.test(f.message)).length,
+  0,
+);
+check(
+  'an unknown decluttering_template_defaults name has its line',
+  sharedFound.filter((f) => f.path === 'decluttering_template_defaults.nobody').map(briefly),
+  ['5:3 warning decluttering_template_defaults.nobody'],
+);
+check('lineOfTopPath: a key of the dashboard', cli.lineOfTopPath(sharedText, 'decluttering_defaults'), {
+  line: 1,
+  column: 1,
+});
+check('lineOfTopPath: nothing for a key the file lacks', cli.lineOfTopPath(sharedText, 'nowhere.x').line, 0);
+check(
+  'a file that will not parse points at the line the parser stopped on',
+  cli
+    .lintText('decluttering_templates:\n  a:\n    variables:\n      -name: x\n      - name: y\n', 'bad.yaml')
+    .findings.map((f) => `${f.line}:${f.column} ${f.level}`),
+  ['5:7 error'],
+);

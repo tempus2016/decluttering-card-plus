@@ -15,6 +15,7 @@ import { functionNamesOf, isFunctionTemplate } from './functions';
 import { isItemTemplate } from './structure';
 import {
   checkDashboard,
+  collectDefaults,
   collectSharedDeclarations,
   collectRawTemplates,
   collectTemplates,
@@ -39,6 +40,12 @@ export interface CliFinding {
   message: string;
   template?: string;
 }
+
+// The dashboard's shared defaults, and the findings about whose names a template reads.
+const DEFAULTS_KEY = 'decluttering_defaults';
+const NAME_FINDINGS = ['lint.undeclared', 'lint.undeclared_item', 'lint.target_unknown'];
+const lineOrNone = (where: { line: number; column: number }): { line: number; column?: number } =>
+  where.line ? where : { line: 0 };
 
 // The CLI speaks English: there is no viewer whose language it could follow.
 const EN = { language: 'en' };
@@ -81,6 +88,8 @@ export interface ParsedDashboard {
   /** The tags met while parsing, `!include` and friends, each once. */
   tags: string[];
   error?: string;
+  /** Where the parser stopped, 1-based, when it said. */
+  errorAt?: { line: number; column: number };
 }
 
 const isTagText = (value: unknown): boolean =>
@@ -113,7 +122,12 @@ export function parseDashboard(text: string): ParsedDashboard {
     }
     return { config: (tags.length ? withoutTags(config) : config) as LovelaceConfig, tags };
   } catch (err) {
-    return { config: null, tags: [], error: (err as Error).message.split('\n')[0] };
+    const mark = (err as { mark?: { line?: unknown; column?: unknown } }).mark;
+    const errorAt =
+      mark && typeof mark.line === 'number' && typeof mark.column === 'number'
+        ? { line: mark.line + 1, column: mark.column + 1 }
+        : undefined;
+    return { config: null, tags: [], error: (err as Error).message.split('\n')[0], ...(errorAt ? { errorAt } : {}) };
   }
 }
 
@@ -230,6 +244,31 @@ export function lineOfPath(text: string | undefined, template: string, path: str
     if (card < 0) return { line: 0, column: 1 };
     return { line: card + 1, column: lines[card].indexOf('template') + 1 };
   }
+  return descend(lines, defined, path);
+}
+
+/**
+ * The line and column of a path that starts at a key of the dashboard itself:
+ * `decluttering_defaults.shade`. The key's own line when the rest cannot be followed; line 0
+ * when the file has no such key.
+ */
+export function lineOfTopPath(text: string | undefined, path: string): { line: number; column: number } {
+  if (!text) return { line: 0, column: 1 };
+  const [top, ...rest] = segmentsOf(path);
+  if (typeof top !== 'string') return { line: 0, column: 1 };
+  const lines = text.split('\n');
+  const asKey = new RegExp(`^(['"]?)${escapeRegExp(top)}\\1\\s*:(\\s|$)`);
+  const defined = lines.findIndex((line) => asKey.test(line));
+  if (defined < 0) return { line: 0, column: 1 };
+  return descend(
+    lines,
+    defined,
+    rest.map((segment) => (typeof segment === 'number' ? `[${segment}]` : segment)).join('.'),
+  );
+}
+
+/* The walk both of those make: down from the line a key is on, one key or list item at a time. */
+function descend(lines: string[], defined: number, path: string): { line: number; column: number } {
   // Where the walk is: a line, the column its node starts at, and the indent its children
   // must be deeper than - a key's own, or a list item's `- `.
   let row = defined;
@@ -368,10 +407,21 @@ export function lintDashboard(
     ...shared,
     ...Object.keys(reachable).filter((name) => isItemTemplate(reachable[name]) || isFunctionTemplate(reachable[name])),
   ];
+  /*
+   * The dashboard's decluttering_defaults are folded into every template's `default:` for a
+   * build. Linted that way, a slip in one of them was said once for each template, at a
+   * `default[5]` the template never wrote. So each template is linted with its own defaults,
+   * the shared names counted as given, and the shared block is linted once below, where it is.
+   */
+  const sharedDefaults = collectDefaults(config);
+  const written = sharedDefaults.length
+    ? collectTemplates({ ...(config as LovelaceConfig), [DEFAULTS_KEY]: undefined } as LovelaceConfig)
+    : templates;
+  for (const entry of sharedDefaults) known.push(...Object.keys(entry));
   // Resolved templates hold variables: as a list, so a key written `-name:` (#590) is looked for as written.
   const raw = collectRawTemplates(config);
   for (const name of Object.keys(templates).sort()) {
-    const linted = lintTemplate(templates[name], known, { name, functions });
+    const linted = lintTemplate(written[name] ?? templates[name], known, { name, functions });
     const dashes = missingDashSpaces(raw[name]).filter((one) => !linted.some((seen) => seen.path === one.path));
     for (const finding of [...linted, ...dashes]) {
       // Several variables read but not declared: one finding each, at the place it is read,
@@ -391,6 +441,23 @@ export function lintDashboard(
           template: name,
         });
       }
+    }
+  }
+
+  // The shared block itself: how its placeholders are written. Whose names they read is each template's affair.
+  const sharedBlock = (config as unknown as Record<string, unknown> | null | undefined)?.[DEFAULTS_KEY];
+  if (sharedBlock && typeof sharedBlock === 'object') {
+    for (const finding of lintTemplate({ default: sharedBlock } as TemplateConfig, known, { functions })) {
+      if (NAME_FINDINGS.includes(finding.key) || !finding.path.startsWith('default')) continue;
+      const path = DEFAULTS_KEY + finding.path.slice('default'.length);
+      const where = lineOfTopPath(text, path);
+      findings.push({
+        file,
+        level: finding.level,
+        ...(where.line ? where : { line: 0 }),
+        path,
+        message: say(finding.key, finding.params),
+      });
     }
   }
 
@@ -479,7 +546,7 @@ export function lintDashboard(
     findings.push({
       file,
       level: 'warning',
-      line: 0,
+      ...lineOrNone(lineOfTopPath(text, `decluttering_template_defaults.${unknown.template}`)),
       path: `decluttering_template_defaults.${unknown.template}`,
       message:
         say('tools.health_unknown_template_defaults', { template: unknown.template }) +
@@ -572,7 +639,14 @@ export function lintText(
   if (parsed.error !== undefined) {
     return {
       findings: [
-        { file, level: 'error', line: 0, path: '', message: `could not read the file as a dashboard: ${parsed.error}` },
+        {
+          file,
+          level: 'error',
+          // At the place the parser stopped, so an editor opens on the line to fix.
+          ...(parsed.errorAt ?? { line: 0 }),
+          path: '',
+          message: `could not read the file as a dashboard: ${parsed.error}`,
+        },
       ],
       tags: parsed.tags,
     };
