@@ -445,3 +445,38 @@ check(
   lint({ card: { type: 'tile', name: '[[item]]' } }),
   ['info lint.undeclared {"names":"item"} @card.name'],
 );
+
+// `defaults:` is `default:` spelled plural, and is read for mistakes the same way.
+check(
+  'a misspelt step in defaults: is found',
+  lint({ defaults: { a: '[[b|uper]]' }, variables: [{ name: 'b' }], card: { type: 'x', v: '[[a]]' } }).map((line) =>
+    line.replace(/ \{.*\}/, ''),
+  ),
+  ['warning lint.unknown_step @defaults.a'],
+);
+check(
+  'a name read in defaults: and never given is found',
+  lint({ defaults: { a: '[[foo|upper]]' }, card: { type: 'x', v: '[[a]]' } }),
+  ['info lint.undeclared {"names":"foo"} @defaults.a'],
+);
+check('a list under defaults: too', lint({ defaults: [{ a: '[[foo]]' }], card: { type: 'x', v: '[[a]]' } }), [
+  'info lint.undeclared {"names":"foo"} @defaults[0].a',
+]);
+check(
+  'an item template reading an undeclared name in defaults: says so in its own words',
+  lint({ defaults: { a: '[[foo]]' }, item: { name: '[[a]]' } }),
+  ['info lint.undeclared_item {"names":"foo"} @defaults.a'],
+);
+
+// An item template's body is read for how it is written, not for whose names it uses.
+check(
+  'a misspelt step in an item body is found',
+  lint({ item: { name: '[[item|uper]]' } }).map((line) => line.replace(/ \{.*\}/, '')),
+  ['warning lint.unknown_step @item.name'],
+);
+check("a name an item body reads is the caller's to give", lint({ item: { name: '[[anything]] [[item]]' } }), []);
+check(
+  'an if: in an item body naming something from the caller is left alone',
+  lint({ item: { name: '[[item|if:shown|or:other]]' } }),
+  [],
+);
