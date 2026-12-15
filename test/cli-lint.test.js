@@ -836,3 +836,55 @@ check(
     .findings.map((f) => `${f.line}:${f.column} ${f.level}`),
   ['5:7 error'],
 );
+
+/*
+ * A file that is the templates themselves - what `decluttering_templates: !include` brings in -
+ * is linted template by template, and gives its templates to --templates=.
+ */
+const bareText = `# shared templates
+plain:
+  card:
+    type: tile
+    name: '[[title|uper]]'
+
+row_item:
+  item: {a: '[[item]]'}
+child:
+  extends: plain
+`;
+check('a file of templates is told from a dashboard', cli.isBareTemplates(cli.parseDashboard(bareText).config), true);
+check('a dashboard is not', cli.isBareTemplates({ views: [], decluttering_templates: {} }), false);
+check('nor a mapping with nothing to build in it', cli.isBareTemplates({ a: { b: 1 }, c: { d: 2 } }), false);
+check('nor one with a dashboard key', cli.isBareTemplates({ decluttering_defaults: { a: 1 }, t: { card: {} } }), false);
+check(
+  'its templates are linted at their own lines',
+  cli
+    .lintText(bareText, 'bare.yaml')
+    .findings.filter((f) => f.message.includes('"uper"'))
+    .map((f) => `${f.line}:${f.column} ${f.level} ${f.path}`),
+  // The child says it too, at its own line: it builds the card it inherits.
+  ['5:5 warning plain.card.name', '9:1 warning child.card.name'],
+);
+check(
+  'nothing is said about templates no card here uses',
+  cli
+    .lintText(bareText, 'bare.yaml')
+    .findings.filter((f) => /nothing on this dashboard uses|doesn't exist/.test(f.message)),
+  [],
+);
+check('--templates= reads its templates', Object.keys(cli.templatesFromText(bareText)).sort(), [
+  'child',
+  'plain',
+  'row_item',
+]);
+check(
+  'a dashboard using them is not told they are missing',
+  cli
+    .lintText(
+      "views:\n  - cards:\n      - {type: 'custom:decluttering-card', template: plain, variables: [{title: a}]}\n",
+      'dash.yaml',
+      cli.templatesFromText(bareText),
+    )
+    .findings.filter((f) => f.level === 'error'),
+  [],
+);
