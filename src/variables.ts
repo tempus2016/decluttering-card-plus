@@ -2534,6 +2534,27 @@ export function withFunctionHost<T>(host: FunctionHost | undefined, run: () => T
 export interface LogContext {
   /** The card's name in the console, as traceLabel gives it. */
   card: string;
+  /**
+   * Set while a value the build reads is worked out on the way (#587). A `let:` or `default:`
+   * entry is worked out again for each placeholder that reads it, and one line for the value
+   * says as much as five - so such a line is written once a build.
+   */
+  settled?: boolean;
+}
+
+/*
+ * The `log` lines one outermost build has written: the ones from values worked out on the way,
+ * and the rest. A line from a worked-out value is skipped when either has it; any other line -
+ * a copy of a `repeat:` saying the same as the copy before it - only when a worked-out value
+ * said it already, since the same entry read plainly is that value again.
+ */
+const settledLogs = new Set<string>();
+const plainLogs = new Set<string>();
+
+/** Forgets them, when the outermost build is done. */
+export function clearBuildLogs(): void {
+  settledLogs.clear();
+  plainLogs.clear();
 }
 
 let logContext: LogContext | undefined;
@@ -2585,6 +2606,16 @@ function logClock(): string {
 function writeLog(step: string, value: unknown, hass?: any): void {
   const context = logContext;
   if (!context) return;
+  // Told apart by the step and the start of the value: the same line twice is one line.
+  let text: string;
+  try {
+    text = typeof value === 'string' ? value : (JSON.stringify(value) ?? '');
+  } catch {
+    text = String(value);
+  }
+  const id = `${context.card}|${step}|${text.length > 500 ? text.slice(0, 500) : text}`;
+  if (settledLogs.has(id) || (context.settled && plainLogs.has(id))) return;
+  (context.settled ? settledLogs : plainLogs).add(id);
   const { label, level } = logArgs(step);
   const prefix = localize(
     label === undefined ? 'log.prefix' : 'log.prefix_label',
