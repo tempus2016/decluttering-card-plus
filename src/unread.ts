@@ -10,6 +10,7 @@ import {
   getDeclarations,
   INHERIT_FLAG,
   normaliseVariables,
+  itemTemplatesReached,
   TEMPLATE_VALUES,
   OWN_DEFAULTS,
   ownVariables,
@@ -17,6 +18,8 @@ import {
   variableName,
 } from './variables';
 import { CONSUMER_TYPES, closestTemplate, forEachPlace, placeValues } from './templates';
+import { isItemTemplate } from './structure';
+import { isFunctionTemplate } from './functions';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -129,6 +132,20 @@ export function templateReads(
     if (name !== undefined) names.add(name);
   }
   for (const name of readsIn(template)) names.add(name);
+  /*
+   * An item template it fills in - `[[row|with]]`, `[[row|repeat:list]]` - or a function it
+   * calls is built with the card's variables to hand, so a name read only in there is read.
+   * Only item and function templates are followed: a card template that happens to share a
+   * variable's name is not reached by `[[name|upper]]`.
+   */
+  const fillable: Record<string, TemplateConfig> = Object.create(null);
+  for (const [name, each] of Object.entries(templates)) {
+    if (isItemTemplate(each) || isFunctionTemplate(each)) fillable[name] = each;
+  }
+  for (const reached of itemTemplatesReached(template, fillable)) {
+    const own = OWN_DEFAULTS in reached ? { ...reached, default: (reached as any)[OWN_DEFAULTS] } : reached;
+    for (const name of readsIn(own)) names.add(name);
+  }
 
   let complete = true;
   for (const nested of inheritingTemplates(template)) {
