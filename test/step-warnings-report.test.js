@@ -120,4 +120,40 @@ check(
   1,
 );
 
+/*
+ * A value the build reads worked out on the way - a `let:` or `default:` entry, a declaration's
+ * default - read through another step, by `if:` or by a dotted name: its step's warning is the
+ * card's too, the way its `log` step is (#587).
+ */
+const settled = (label, shape, value) => {
+  const trace = newTrace();
+  const made = { ...shape, card: shape.card ?? { type: 'tile', color: '[[h|upper]]' } };
+  deepReplace([{ c: value }], made, made.card, 'colours', undefined, new Set(), undefined, 0, trace);
+  check(`${label} reaches the report (#584)`, everyWarning(trace).filter(notColour(value)).length, 1);
+};
+settled('a let: value read through a step', { let: { h: '[[c|to_hex]]' } }, 'let-ish');
+settled('a default: value read through a step', { default: [{ h: '[[c|to_hex]]' }] }, 'default-ish');
+settled(
+  "a declaration's default read through a step",
+  { variables: [{ name: 'h', default: '[[c|to_hex]]' }] },
+  'declared-ish',
+);
+settled(
+  'a let: value read by if:',
+  { let: { h: '[[c|to_hex]]' }, card: { type: 'tile', color: '[[c|if:h]]' } },
+  'if-ish',
+);
+
+// An editor check - quiet, no trace - still notes nothing from a value it works out on the way.
+const around = newTrace();
+const checked = { let: { h: '[[c|to_hex]]' }, card: { type: 'tile', color: '[[h|upper]]' } };
+withStepWarnings(around.warnings, () =>
+  deepReplace([{ c: 'check-ish' }], checked, checked.card, 'colours', undefined, true),
+);
+check(
+  'an untraced quiet build notes nothing from a let: (#584)',
+  around.warnings.filter(notColour('check-ish')).length,
+  0,
+);
+
 console.warn = realWarn;
