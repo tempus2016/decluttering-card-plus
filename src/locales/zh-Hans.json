@@ -250,6 +250,7 @@
   "tools.health_unused": "此仪表盘上未被使用的模板：{names}。",
 
   "tools.health_unknown_key": "模板 {template} 含有 {key}:，没有模板会读取它，因此会被忽略。",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
   "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "重命名",

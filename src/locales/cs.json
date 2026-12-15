@@ -250,6 +250,7 @@
   "tools.health_unused": "Šablony, které nic na tomto ovládacím panelu nepoužívá: {names}.",
 
   "tools.health_unknown_key": "Šablona {template} má {key}:, které žádná šablona nečte, takže se ignoruje.",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
   "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Přejmenovat",

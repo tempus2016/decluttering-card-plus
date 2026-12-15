@@ -250,6 +250,7 @@
   "tools.health_unused": "このダッシュボードで使われていないテンプレート: {names}。",
 
   "tools.health_unknown_key": "テンプレート {template} に {key}: がありますが、どのテンプレートも読まないため無視されます。",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
   "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "名前を変更",
