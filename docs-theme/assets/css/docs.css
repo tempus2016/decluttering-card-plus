@@ -265,8 +265,14 @@ pre {
 code.highlighter-rouge { border: 0; }
 /* Inline code has no spaces to wrap at, so a long placeholder in a table cell set the table's
    narrowest width and pushed it out of the column, over "on this page" (#507). `anywhere`,
-   not `break-word`: only `anywhere` lets the table shrink to fit. */
+   not `break-word`: only `anywhere` lets the table shrink to fit.
+   In a table that went too far: `anywhere` lets every code span shrink to one character, so
+   the table gave a column of short words like `boolean` almost no room and broke them
+   mid-word (#619). In cells, unescape_pipes.py puts <wbr> after the punctuation of long keys,
+   so the table can still shrink at those, and `break-word` only splits a word as a last
+   resort, without making it the table's choice. */
 .content :not(pre) > code { overflow-wrap: anywhere; }
+.content td code, .content th code { overflow-wrap: break-word; }
 pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
 
 /* Rouge, on the slab. Only the shapes YAML actually produces are worth naming. */
@@ -586,6 +592,10 @@ blockquote > :last-child { margin-bottom: 0; }
   /* Under the bar's full width, not the box's, so a result has room for a line. */
   .search { position: static; }
   .search-results { left: .5rem; right: .5rem; width: auto; top: calc(var(--bar-h) - .25rem); }
+  /* Four columns of code do not fit a phone unless words break anywhere, which is what
+     squeezed `boolean` onto two lines (#619). Such a table scrolls on its own instead of
+     the whole page scrolling sideways. */
+  .content table { display: block; overflow-x: auto; }
 }
 
 /* Live demo (live-demo.html): Home Assistant's embedded dashboard scrolls inside itself,
