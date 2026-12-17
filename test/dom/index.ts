@@ -24,6 +24,7 @@ import './translations.test';
 import './try-template.test';
 import './report-idle.test';
 import './report-width.test';
+import './health-panel.test';
 import { run } from './runner';
 
 declare global {
