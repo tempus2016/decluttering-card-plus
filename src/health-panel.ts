@@ -2,19 +2,11 @@ import { LitElement, html, TemplateResult, css, CSSResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { HomeAssistant, LovelaceConfig } from 'custom-card-helpers';
 import { TemplateConfig } from './types';
-import {
-  collectTemplates,
-  collectAllTemplates,
-  mayBorrowTemplates,
-  checkDashboard,
-  extendsLoops,
-  deprecatedInUse,
-  borrowedTemplateSources,
-} from './templates';
+import { collectTemplates, collectAllTemplates, mayBorrowTemplates, borrowedTemplateSources } from './templates';
 import { checkExamples } from './examples';
 import { localize, onLanguageLoaded } from './localize';
-import { checkUnreadTemplateDefaults, checkUnreadVariables } from './unread';
-import { olderElsewhere, renameVariableOnCards, withVersionNotes } from './version-check';
+import { renameVariableOnCards } from './version-check';
+import { HealthSweep } from './health-findings';
 import { pageDashboard, rewriteDashboards } from './shared';
 import { BUILD_LOG, slowestBuilds } from './trace';
 import { STATS_SNAPSHOT_KEY, StatsSnapshot, buildStats, snapshotOf, sortRows, statsAsMarkdown } from './stats';
@@ -56,6 +48,9 @@ export class DeclutteringHealthPanel extends LitElement {
   private _examplesChecked?: { ll: unknown; borrowed?: string[]; failed: ReturnType<typeof checkExamples> };
   // What the lenders wrote, for the version comparison (idea 43); fetched once per dashboard config.
   @state() private _lenders?: { ll: unknown; templates: Record<string, TemplateConfig>; from: Record<string, string> };
+  // The sweep, kept until the dashboard, the borrowed templates or the lenders change (#617):
+  // a new hass alone redraws the panel and must not walk the dashboard again.
+  private _sweep = new HealthSweep();
 
   static get styles(): CSSResult {
     return css`
@@ -108,6 +103,11 @@ export class DeclutteringHealthPanel extends LitElement {
       .kpis small {
         color: var(--secondary-text-color);
       }
+      /* A long name or message wraps, and a table still too wide scrolls in its own box (#617). */
+      .table-wrap {
+        overflow-x: auto;
+        max-width: 100%;
+      }
       table.stats {
         width: 100%;
         border-collapse: collapse;
@@ -130,6 +130,7 @@ export class DeclutteringHealthPanel extends LitElement {
         padding: 6px 8px;
         border-bottom: 1px solid var(--divider-color);
         vertical-align: top;
+        overflow-wrap: anywhere;
       }
       table.stats td.num {
         text-align: end;
@@ -205,19 +206,17 @@ export class DeclutteringHealthPanel extends LitElement {
   /*
    * Everything the console would have muttered about this dashboard, in one place: cards
    * pointing at templates that are not there, cards leaving variables unset, templates
-   * nothing uses. The sweep is cheap and honest, so it simply runs.
+   * nothing uses. Worked out once per dashboard config and kept (#617).
    */
   protected render(): TemplateResult {
     const ll = this.lovelace;
     const borrowing = mayBorrowTemplates(ll);
-    const older = this._lenders
-      ? olderElsewhere(collectTemplates(ll), this._lenders.templates, this._lenders.from)
-      : [];
-    const pending = borrowing && !this._borrowed?.names;
-    const full = checkDashboard(ll, borrowing ? (this._borrowed?.names ?? []) : []);
-    const report = pending ? { ...full, missingTemplates: [], missingParents: [], unknownTemplateDefaults: [] } : full;
-    const loops = extendsLoops(ll);
-    const retired = deprecatedInUse(ll);
+    const { pending, report, loops, retired, older, unread, unreadDefaults } = this._sweep.findings(
+      ll,
+      borrowing,
+      this._borrowed,
+      this._lenders,
+    );
     // Held back, like a missing template, until the borrowed names are known.
     const lent = this._borrowed?.names;
     const checked = this._examplesChecked;
@@ -229,11 +228,6 @@ export class DeclutteringHealthPanel extends LitElement {
       };
     }
     const failedExamples = pending ? [] : (this._examplesChecked?.failed ?? []);
-    const known = this._borrowed?.templates ?? collectTemplates(ll);
-    // Each finding carries the change note that explains it, when its template keeps one (idea 43).
-    const unread = withVersionNotes(checkUnreadVariables(ll, known), known);
-    // A decluttering_template_defaults name its template never reads (#595). Held back like the rest while borrowed templates load.
-    const unreadDefaults = pending ? [] : checkUnreadTemplateDefaults(known);
     const healthy =
       !unreadDefaults.length &&
       !report.missingTemplates.length &&
@@ -544,53 +538,55 @@ export class DeclutteringHealthPanel extends LitElement {
       ${
         rows.length
           ? html`
-              <table class="stats">
-                <thead>
-                  <tr>
-                    ${headings.map(
-                      (key) =>
-                        html`<th
-                          class=${key === 'views' ? '' : 'sortable'}
-                          aria-sort=${this._sortBy === key ? 'descending' : 'none'}
-                          @click=${(): void => {
-                            if (key !== 'views') this._sortBy = key;
-                          }}
-                        >
-                          ${headingText(key)}
-                        </th>`,
+              <div class="table-wrap">
+                <table class="stats">
+                  <thead>
+                    <tr>
+                      ${headings.map(
+                        (key) =>
+                          html`<th
+                            class=${key === 'views' ? '' : 'sortable'}
+                            aria-sort=${this._sortBy === key ? 'descending' : 'none'}
+                            @click=${(): void => {
+                              if (key !== 'views') this._sortBy = key;
+                            }}
+                          >
+                            ${headingText(key)}
+                          </th>`,
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${rows.map(
+                      (row) => html`
+                        <tr>
+                          <td><code>${row.template}</code></td>
+                          <td>${row.views.join(', ')}</td>
+                          <td class="num">${row.builds}</td>
+                          <td class="num">
+                            <span
+                              class="bar ${row.total === biggest && rows.length > 1 ? 'slow' : ''}"
+                              style="width: ${Math.max(4, Math.round((row.total / biggest) * 80))}px"
+                            ></span
+                            >${row.total} ms
+                          </td>
+                          <td class="num">${row.slowest} ms</td>
+                          <td
+                            class="trend ${row.delta === undefined ? '' : row.delta > 0 ? 'up' : row.delta < 0 ? 'down' : ''}"
+                          >
+                            ${
+                              row.delta === undefined
+                                ? ''
+                                : `${row.delta > 0 ? '+' : row.delta < 0 ? '−' : '±'}${Math.abs(row.delta)} ms`
+                            }
+                            ${row.reason ? html`<small>${localize(`stats.reason_${row.reason}`, undefined, this.hass)}</small>` : ''}
+                          </td>
+                        </tr>
+                      `,
                     )}
-                  </tr>
-                </thead>
-                <tbody>
-                  ${rows.map(
-                    (row) => html`
-                      <tr>
-                        <td><code>${row.template}</code></td>
-                        <td>${row.views.join(', ')}</td>
-                        <td class="num">${row.builds}</td>
-                        <td class="num">
-                          <span
-                            class="bar ${row.total === biggest && rows.length > 1 ? 'slow' : ''}"
-                            style="width: ${Math.max(4, Math.round((row.total / biggest) * 80))}px"
-                          ></span
-                          >${row.total} ms
-                        </td>
-                        <td class="num">${row.slowest} ms</td>
-                        <td
-                          class="trend ${row.delta === undefined ? '' : row.delta > 0 ? 'up' : row.delta < 0 ? 'down' : ''}"
-                        >
-                          ${
-                            row.delta === undefined
-                              ? ''
-                              : `${row.delta > 0 ? '+' : row.delta < 0 ? '−' : '±'}${Math.abs(row.delta)} ms`
-                          }
-                          ${row.reason ? html`<small>${localize(`stats.reason_${row.reason}`, undefined, this.hass)}</small>` : ''}
-                        </td>
-                      </tr>
-                    `,
-                  )}
-                </tbody>
-              </table>
+                  </tbody>
+                </table>
+              </div>
               <p class="hint">${localize('stats.hint', undefined, this.hass)}</p>
               <ha-button appearance="plain" @click=${this._copyStats}>
                 ${localize(this._copiedStats ? 'share.copied' : 'stats.copy', undefined, this.hass)}
@@ -633,26 +629,28 @@ export class DeclutteringHealthPanel extends LitElement {
     const shown = said.slice(-50).reverse();
     return html`
       <h4 class="timings-header">${localize('stats.said_header', undefined, this.hass)}</h4>
-      <table class="stats said">
-        <thead>
-          <tr>
-            <th>${localize('stats.said_when', undefined, this.hass)}</th>
-            <th>${localize('stats.said_card', undefined, this.hass)}</th>
-            <th>${localize('stats.said_what', undefined, this.hass)}</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${shown.map(
-            (warning) => html`
-              <tr>
-                <td class="num">${Math.max(0, (warning.at - first) / 1000).toFixed(2)} s</td>
-                <td>${warning.card ?? warning.template ?? ''}</td>
-                <td>${warning.message}</td>
-              </tr>
-            `,
-          )}
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table class="stats said">
+          <thead>
+            <tr>
+              <th>${localize('stats.said_when', undefined, this.hass)}</th>
+              <th>${localize('stats.said_card', undefined, this.hass)}</th>
+              <th>${localize('stats.said_what', undefined, this.hass)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${shown.map(
+              (warning) => html`
+                <tr>
+                  <td class="num">${Math.max(0, (warning.at - first) / 1000).toFixed(2)} s</td>
+                  <td>${warning.card ?? warning.template ?? ''}</td>
+                  <td>${warning.message}</td>
+                </tr>
+              `,
+            )}
+          </tbody>
+        </table>
+      </div>
       ${said.length > shown.length ? html`<p class="hint">${localize('stats.said_more', { count: said.length - shown.length }, this.hass)}</p>` : ''}
     `;
   }
