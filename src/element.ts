@@ -603,6 +603,15 @@ export abstract class DeclutteringElement extends LitElement {
       .report {
         margin-top: 8px;
         padding: 12px 16px;
+        /*
+         * The report takes the width the card is given and never asks for more (#618). Its
+         * widest table would otherwise set the card's narrowest width, and a slot that grows
+         * to fit that - a 1fr grid track, a flex item - ran past the column and was cut off,
+         * leaving the table's own scroll box nothing to scroll. A browser without it ignores it.
+         * Containment needs a block box, which ha-card is once it is defined; this holds before.
+         */
+        display: block;
+        contain: inline-size;
       }
       .report.folded {
         padding: 4px 8px 4px 16px;

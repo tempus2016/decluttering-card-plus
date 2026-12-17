@@ -23,6 +23,7 @@ import './ui-fixes.test';
 import './translations.test';
 import './try-template.test';
 import './report-idle.test';
+import './report-width.test';
 import { run } from './runner';
 
 declare global {
