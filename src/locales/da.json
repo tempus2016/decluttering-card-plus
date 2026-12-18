@@ -97,6 +97,7 @@
   "editor.unused_many": "Disse variabler er angivet her, men bruges aldrig af skabelonen: {names}.",
   "editor.unused_via_set": "{name} bruges kun af standardværdien for {via}, og dette kort angiver selv {via}, så den standardværdi (og {name} med den) læses aldrig.",
   "editor.unused_via_unread": "{name} bruges kun af standardværdien for {via}, og intet i skabelonen bruger {via} endnu, så {name} har ingen virkning.",
+  "editor.allowed_unfilled": "Valgene for {name} kommer fra {allowed}, som ikke kunne udfyldes, så feltet er et tekstfelt.",
   "editor.invalid_value": "Værdien af {name} accepteres ikke af skabelonen. Den forventer: {expected}.",
   "editor.invalid_value_now": "Den er nu: {value}.",
   "editor.card_variable_clear": "Vælg et andet kort",

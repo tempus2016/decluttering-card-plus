@@ -660,6 +660,8 @@ export function lintTemplate(
   }
   getDeclarations(template).forEach((declaration, index) => {
     if (declaration.default !== undefined) walkHoisted(declaration.default, `variables[${index}].default`);
+    // An allowed: made from a placeholder (#491) reads names the way a default does (#624).
+    if (declaration.allowed !== undefined) walkHoisted(declaration.allowed, `variables[${index}].allowed`);
     lintVisibility(declaration, `variables[${index}]`, scan);
   });
 

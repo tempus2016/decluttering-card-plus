@@ -480,3 +480,30 @@ check(
   lint({ item: { name: '[[item|if:shown|or:other]]' } }),
   [],
 );
+
+/* ------------------------------------------------------------------ allowed: from a placeholder (#624) */
+
+check(
+  "an unset name in a declaration's allowed: is said, with where it is",
+  lint({ variables: [{ name: 'pick', allowed: '[[pick_choices:with]]' }], card: { type: 'tile', name: '[[pick]]' } }),
+  ['info lint.undeclared {"names":"pick_choices:with"} @variables[0].allowed'],
+);
+check(
+  'an allowed: filled by an item template on the dashboard says nothing',
+  lint({ variables: [{ name: 'pick', allowed: '[[pick_choices|with]]' }], card: { type: 'tile', name: '[[pick]]' } }, [
+    'pick_choices',
+  ]),
+  [],
+);
+check(
+  'an allowed: read from a name the dashboard gives says nothing',
+  lint({ variables: [{ name: 'pick', allowed: '[[choices]]' }], card: { type: 'tile', name: '[[pick]]' } }, [
+    'choices',
+  ]),
+  [],
+);
+check(
+  'a written allowed: list says nothing',
+  lint({ variables: [{ name: 'pick', allowed: ['a', 'b'] }], card: { type: 'tile', name: '[[pick]]' } }),
+  [],
+);

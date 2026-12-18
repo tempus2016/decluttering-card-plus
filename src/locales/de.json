@@ -97,6 +97,7 @@
   "editor.unused_many": "Diese Variablen sind hier gesetzt, werden von der Vorlage aber nie verwendet: {names}.",
   "editor.unused_via_set": "{name} wird nur vom Standardwert von {via} verwendet, und diese Karte setzt {via} selbst, also wird dieser Standardwert (und damit {name}) nie gelesen.",
   "editor.unused_via_unread": "{name} wird nur vom Standardwert von {via} verwendet, und nichts in der Vorlage verwendet {via} bisher, also hat {name} keine Wirkung.",
+  "editor.allowed_unfilled": "Die Auswahl für {name} kommt aus {allowed}, das nicht ausgefüllt werden konnte, daher ist das Feld ein Textfeld.",
   "editor.invalid_value": "Der Wert von {name} ist keiner, den die Vorlage akzeptiert. Sie erwartet: {expected}.",
   "editor.invalid_value_now": "Er ist jetzt: {value}.",
   "editor.card_variable_clear": "Eine andere Karte wählen",

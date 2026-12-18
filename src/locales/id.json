@@ -97,6 +97,7 @@
   "editor.unused_many": "Variabel-variabel ini diatur di sini tetapi tidak pernah dipakai templat: {names}.",
   "editor.unused_via_set": "{name} hanya dipakai oleh nilai bawaan {via}, dan kartu ini mengatur {via} sendiri, jadi nilai bawaan itu (dan {name} bersamanya) tidak pernah dibaca.",
   "editor.unused_via_unread": "{name} hanya dipakai oleh nilai bawaan {via}, dan belum ada bagian templat yang memakai {via}, jadi {name} tidak berpengaruh.",
+  "editor.allowed_unfilled": "Pilihan untuk {name} berasal dari {allowed}, yang tidak dapat diisi, jadi kolomnya berupa kotak teks.",
   "editor.invalid_value": "Nilai {name} tidak diterima templat. Yang diharapkan: {expected}.",
   "editor.invalid_value_now": "Sekarang: {value}.",
   "editor.card_variable_clear": "Pilih kartu lain",

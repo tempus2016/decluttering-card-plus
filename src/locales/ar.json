@@ -97,6 +97,7 @@
   "editor.unused_many": "هذه المتغيرات مضبوطة هنا لكن القالب لا يستخدمها أبداً: {names}.",
   "editor.unused_via_set": "{name} مستخدم فقط في القيمة الافتراضية لـ {via}، وهذه البطاقة تضبط {via} بنفسها، لذا لا تُقرأ تلك القيمة الافتراضية (ولا {name} معها) أبداً.",
   "editor.unused_via_unread": "{name} مستخدم فقط في القيمة الافتراضية لـ {via}، ولا شيء في القالب يستخدم {via} بعد، لذا ليس لـ {name} أي أثر.",
+  "editor.allowed_unfilled": "تأتي خيارات {name} من {allowed}، الذي تعذّر ملؤه، لذا فالحقل مربع نص.",
   "editor.invalid_value": "قيمة {name} ليست مما يقبله القالب. المتوقع: {expected}.",
   "editor.invalid_value_now": "القيمة الآن: {value}.",
   "editor.card_variable_clear": "اختر بطاقة أخرى",

@@ -97,6 +97,7 @@
   "editor.unused_many": "這些變數已在此設定，但模板從未使用：{names}。",
   "editor.unused_via_set": "{name} 只在 {via} 的預設值中使用，而此卡片自己設定了 {via}，所以該預設值（連同 {name}）從不會被讀取。",
   "editor.unused_via_unread": "{name} 只在 {via} 的預設值中使用，而模板中還沒有任何地方使用 {via}，所以 {name} 不起作用。",
+  "editor.allowed_unfilled": "{name} 的選項來自 {allowed}，但它無法填入，所以該欄位是文字方塊。",
   "editor.invalid_value": "{name} 的值不是模板接受的值。預期為：{expected}。",
   "editor.invalid_value_now": "目前的值：{value}。",
   "editor.card_variable_clear": "選擇其他面板",

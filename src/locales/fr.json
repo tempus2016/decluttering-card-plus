@@ -97,6 +97,7 @@
   "editor.unused_many": "Ces variables sont définies ici mais le modèle ne les utilise jamais : {names}.",
   "editor.unused_via_set": "{name} n'est utilisée que par la valeur par défaut de {via}, et cette carte définit {via} elle-même : cette valeur par défaut (et {name} avec elle) n'est donc jamais lue.",
   "editor.unused_via_unread": "{name} n'est utilisée que par la valeur par défaut de {via}, et rien dans le modèle n'utilise encore {via} : {name} n'a donc aucun effet.",
+  "editor.allowed_unfilled": "Les choix de {name} viennent de {allowed}, qui n'a pas pu être rempli, le champ est donc une zone de texte.",
   "editor.invalid_value": "La valeur de {name} n'est pas une valeur que le modèle accepte. Il attend : {expected}.",
   "editor.invalid_value_now": "Elle vaut maintenant : {value}.",
   "editor.card_variable_clear": "Choisir une autre carte",

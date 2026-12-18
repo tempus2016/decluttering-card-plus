@@ -97,6 +97,7 @@
   "editor.unused_many": "یہ متغیرات یہاں سیٹ ہیں لیکن ٹیمپلیٹ انہیں کبھی استعمال نہیں کرتا: {names}۔",
   "editor.unused_via_set": "{name} صرف {via} کی ڈیفالٹ قدر میں استعمال ہوتا ہے، اور یہ کارڈ {via} خود سیٹ کرتا ہے، اس لیے وہ ڈیفالٹ (اور اس کے ساتھ {name}) کبھی نہیں پڑھا جاتا۔",
   "editor.unused_via_unread": "{name} صرف {via} کی ڈیفالٹ قدر میں استعمال ہوتا ہے، اور ٹیمپلیٹ میں ابھی کچھ بھی {via} استعمال نہیں کرتا، اس لیے {name} کا کوئی اثر نہیں۔",
+  "editor.allowed_unfilled": "{name} کے انتخابات {allowed} سے آتے ہیں، جسے بھرا نہیں جا سکا، اس لیے یہ خانہ ایک متن خانہ ہے۔",
   "editor.invalid_value": "{name} کی قدر ٹیمپلیٹ کو قبول نہیں۔ متوقع: {expected}۔",
   "editor.invalid_value_now": "ابھی قدر: {value}۔",
   "editor.card_variable_clear": "دوسرا کارڈ منتخب کریں",

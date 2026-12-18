@@ -97,6 +97,7 @@
   "editor.unused_many": "これらの変数はここで設定されていますが、テンプレートでは使われていません: {names}。",
   "editor.unused_via_set": "{name} は {via} のデフォルト値でのみ使われていますが、このカードが {via} を自分で設定しているため、そのデフォルト値（と {name}）は読まれません。",
   "editor.unused_via_unread": "{name} は {via} のデフォルト値でのみ使われていますが、テンプレートではまだ {via} を使っていないため、{name} は効果がありません。",
+  "editor.allowed_unfilled": "{name} の選択肢は {allowed} から作られますが、埋められなかったため、このフィールドはテキストボックスになっています。",
   "editor.invalid_value": "{name} の値はテンプレートで使用できません。使用できる値: {expected}。",
   "editor.invalid_value_now": "現在の値: {value}。",
   "editor.card_variable_clear": "別のカードを選ぶ",

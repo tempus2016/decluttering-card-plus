@@ -97,6 +97,7 @@
   "editor.unused_many": "এই ভেরিয়েবলগুলো এখানে সেট করা কিন্তু টেমপ্লেট কখনো ব্যবহার করে না: {names}।",
   "editor.unused_via_set": "{name} শুধু {via}-এর ডিফল্টে ব্যবহৃত, আর এই কার্ড নিজেই {via} সেট করে, তাই সেই ডিফল্ট (এবং তার সাথে {name}) কখনো পড়া হয় না।",
   "editor.unused_via_unread": "{name} শুধু {via}-এর ডিফল্টে ব্যবহৃত, আর টেমপ্লেটে এখনো কিছুই {via} ব্যবহার করে না, তাই {name}-এর কোনো প্রভাব নেই।",
+  "editor.allowed_unfilled": "{name}-এর বিকল্পগুলি {allowed} থেকে আসে, যা পূরণ করা যায়নি, তাই ঘরটি একটি টেক্সট বক্স।",
   "editor.invalid_value": "{name}-এর মান টেমপ্লেট গ্রহণ করে না। প্রত্যাশিত: {expected}।",
   "editor.invalid_value_now": "এখন মান: {value}।",
   "editor.card_variable_clear": "অন্য একটি কার্ড বেছে নিন",

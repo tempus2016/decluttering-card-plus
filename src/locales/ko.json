@@ -97,6 +97,7 @@
   "editor.unused_many": "이 변수들은 여기서 설정했지만 템플릿에서 사용하지 않습니다: {names}.",
   "editor.unused_via_set": "{name}은(는) {via}의 기본값에서만 사용되는데, 이 카드가 {via}을(를) 직접 설정하므로 그 기본값(과 {name})은 읽히지 않습니다.",
   "editor.unused_via_unread": "{name}은(는) {via}의 기본값에서만 사용되는데, 템플릿에서 아직 {via}을(를) 사용하지 않으므로 {name}은(는) 효과가 없습니다.",
+  "editor.allowed_unfilled": "{name}의 선택지는 {allowed}에서 오지만 채울 수 없어서 이 필드는 텍스트 상자입니다.",
   "editor.invalid_value": "{name}의 값은 템플릿이 허용하지 않습니다. 예상 값: {expected}.",
   "editor.invalid_value_now": "현재 값: {value}.",
   "editor.card_variable_clear": "다른 카드 선택",
