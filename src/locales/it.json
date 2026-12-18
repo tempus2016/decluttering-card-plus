@@ -97,6 +97,7 @@
   "editor.unused_many": "Queste variabili sono impostate qui ma il modello non le usa mai: {names}.",
   "editor.unused_via_set": "{name} è usata solo dal valore predefinito di {via}, e questa scheda imposta {via} da sola, quindi quel valore predefinito (e {name} con esso) non viene mai letto.",
   "editor.unused_via_unread": "{name} è usata solo dal valore predefinito di {via}, e nulla nel modello usa ancora {via}, quindi {name} non ha effetto.",
+  "editor.allowed_unfilled": "Le scelte per {name} vengono da {allowed}, che non è stato possibile compilare, quindi il campo è una casella di testo.",
   "editor.invalid_value": "Il valore di {name} non è accettato dal modello. Si aspetta: {expected}.",
   "editor.invalid_value_now": "Ora è: {value}.",
   "editor.card_variable_clear": "Scegli un'altra scheda",

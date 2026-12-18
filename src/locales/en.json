@@ -97,6 +97,7 @@
   "editor.unused_many": "These variables are set here but never used by the template: {names}.",
   "editor.unused_via_set": "{name} is only used by the default of {via}, and this card sets {via} itself, so that default (and {name} with it) is never read.",
   "editor.unused_via_unread": "{name} is only used by the default of {via}, and nothing in the template uses {via} yet, so {name} has no effect.",
+  "editor.allowed_unfilled": "The choices for {name} come from {allowed}, which could not be filled in, so the field is a text box.",
   "editor.invalid_value": "The value of {name} is not one the template accepts. It expects: {expected}.",
   "editor.invalid_value_now": "It is now: {value}.",
   "editor.card_variable_clear": "Choose a different card",

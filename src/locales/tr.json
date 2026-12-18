@@ -97,6 +97,7 @@
   "editor.unused_many": "Bu değişkenler burada ayarlı ama şablon tarafından hiç kullanılmıyor: {names}.",
   "editor.unused_via_set": "{name} yalnızca {via} değişkeninin varsayılanında kullanılıyor ve bu kart {via} değerini kendisi ayarlıyor, bu yüzden o varsayılan (ve onunla birlikte {name}) hiç okunmuyor.",
   "editor.unused_via_unread": "{name} yalnızca {via} değişkeninin varsayılanında kullanılıyor ve şablonda henüz hiçbir şey {via} kullanmıyor, bu yüzden {name} bir etki yapmıyor.",
+  "editor.allowed_unfilled": "{name} için seçenekler {allowed} içinden gelir; bu doldurulamadığı için alan bir metin kutusudur.",
   "editor.invalid_value": "{name} değeri şablonun kabul ettiği bir değer değil. Beklenen: {expected}.",
   "editor.invalid_value_now": "Şu anki değer: {value}.",
   "editor.card_variable_clear": "Farklı bir kart seçin",

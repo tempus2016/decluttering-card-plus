@@ -97,6 +97,7 @@
   "editor.unused_many": "Tyto proměnné jsou zde nastaveny, ale šablona je nikdy nepoužívá: {names}.",
   "editor.unused_via_set": "{name} používá jen výchozí hodnota {via} a tato karta nastavuje {via} sama, takže se tato výchozí hodnota (a s ní {name}) nikdy nečte.",
   "editor.unused_via_unread": "{name} používá jen výchozí hodnota {via} a v šabloně zatím nic {via} nepoužívá, takže {name} nemá žádný vliv.",
+  "editor.allowed_unfilled": "Volby pro {name} pocházejí z {allowed}, které nešlo vyplnit, takže pole je textové.",
   "editor.invalid_value": "Hodnotu {name} šablona nepřijímá. Očekává: {expected}.",
   "editor.invalid_value_now": "Teď je: {value}.",
   "editor.card_variable_clear": "Zvolit jinou kartu",

@@ -46,9 +46,25 @@ export function filledDefault(
   hass?: any,
   extras?: BuildExtras,
 ): unknown {
-  if (value === undefined) return undefined;
+  return fillPlaceholders(value, variables, template, hass, extras).value;
+}
+
+/*
+ * The fill behind filledDefault, which also says whether it gave up (#624): a name with
+ * nothing to fill it, brackets the build refused and left standing, or a fill that threw.
+ * A value filled on purpose with nothing - empty, but filled - has not given up.
+ */
+function fillPlaceholders(
+  value: unknown,
+  variables: VariablesConfig[] | VariablesConfig | undefined,
+  template: TemplateConfig,
+  hass?: any,
+  extras?: BuildExtras,
+): { value: unknown; unresolved: boolean } {
+  if (value === undefined) return { value: undefined, unresolved: false };
   const json = JSON.stringify(value);
-  if (typeof json !== 'string' || !PLACEHOLDER.test(json)) return value;
+  if (typeof json !== 'string' || !PLACEHOLDER.test(json)) return { value, unresolved: false };
+  const gaveUp = { value: undefined, unresolved: true };
   let unresolved = false;
   let filled: any;
   try {
@@ -71,14 +87,14 @@ export function filledDefault(
       extras,
     );
   } catch {
-    return undefined;
+    return gaveUp;
   }
-  if (unresolved) return undefined;
+  if (unresolved) return gaveUp;
   const result = filled?.value;
   // A placeholder the build refused to fill is left standing; a picker cannot show that.
   const text = JSON.stringify(result);
-  if (typeof text === 'string' && PLACEHOLDER.test(text)) return undefined;
-  return result;
+  if (typeof text === 'string' && PLACEHOLDER.test(text)) return gaveUp;
+  return { value: result, unresolved: false };
 }
 
 /**
@@ -106,14 +122,29 @@ export function filledAllowed(
   hass?: any,
   extras?: BuildExtras,
 ): VariableDeclaration {
+  return fillAllowed(declaration, variables, template, hass, extras).declaration;
+}
+
+/*
+ * filledAllowed, and whether the placeholder could not be filled in at all (#624), so the
+ * editor can say why the field is a text box rather than leave it quietly unexplained.
+ */
+export function fillAllowed(
+  declaration: VariableDeclaration,
+  variables: VariablesConfig[] | VariablesConfig | undefined,
+  template: TemplateConfig,
+  hass?: any,
+  extras?: BuildExtras,
+): { declaration: VariableDeclaration; unresolved: boolean } {
   const written: unknown = declaration.allowed;
-  if (written === undefined) return declaration;
+  const untouched = { declaration, unresolved: false };
+  if (written === undefined) return untouched;
   const json = JSON.stringify(written);
-  if (typeof json !== 'string' || !PLACEHOLDER.test(json)) return declaration;
-  const value = filledDefault(written, variables, template, hass, extras);
+  if (typeof json !== 'string' || !PLACEHOLDER.test(json)) return untouched;
+  const { value, unresolved } = fillPlaceholders(written, variables, template, hass, extras);
   const allowed =
     value === undefined || value === null || value === '' ? undefined : Array.isArray(value) ? value : [value];
-  return { ...declaration, allowed };
+  return { declaration: { ...declaration, allowed }, unresolved };
 }
 
 /** Whether what came back from the form is still the default it was shown, untouched. */

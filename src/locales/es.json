@@ -97,6 +97,7 @@
   "editor.unused_many": "Estas variables están definidas aquí pero la plantilla nunca las usa: {names}.",
   "editor.unused_via_set": "{name} solo lo usa el valor predeterminado de {via}, y esta tarjeta define {via} por sí misma, así que ese valor predeterminado (y {name} con él) nunca se lee.",
   "editor.unused_via_unread": "{name} solo lo usa el valor predeterminado de {via}, y nada en la plantilla usa {via} todavía, así que {name} no tiene efecto.",
+  "editor.allowed_unfilled": "Las opciones de {name} vienen de {allowed}, que no se pudo rellenar, así que el campo es un cuadro de texto.",
   "editor.invalid_value": "El valor de {name} no es uno que la plantilla acepte. Espera: {expected}.",
   "editor.invalid_value_now": "Ahora es: {value}.",
   "editor.card_variable_clear": "Elegir otra tarjeta",

@@ -97,6 +97,7 @@
   "editor.unused_many": "De här variablerna anges här men används aldrig av mallen: {names}.",
   "editor.unused_via_set": "{name} används bara av standardvärdet för {via}, och det här kortet anger {via} själv, så standardvärdet (och {name} med det) läses aldrig.",
   "editor.unused_via_unread": "{name} används bara av standardvärdet för {via}, och inget i mallen använder {via} ännu, så {name} har ingen effekt.",
+  "editor.allowed_unfilled": "Valen för {name} kommer från {allowed}, som inte kunde fyllas i, så fältet är en textruta.",
   "editor.invalid_value": "Värdet för {name} är inte ett som mallen godtar. Den förväntar sig: {expected}.",
   "editor.invalid_value_now": "Nu är det: {value}.",
   "editor.card_variable_clear": "Välj ett annat kort",

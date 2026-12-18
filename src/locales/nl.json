@@ -97,6 +97,7 @@
   "editor.unused_many": "Deze variabelen zijn hier ingesteld, maar worden door het sjabloon nooit gebruikt: {names}.",
   "editor.unused_via_set": "{name} wordt alleen gebruikt door de standaardwaarde van {via}, en deze kaart stelt {via} zelf in, dus die standaardwaarde (en daarmee {name}) wordt nooit gelezen.",
   "editor.unused_via_unread": "{name} wordt alleen gebruikt door de standaardwaarde van {via}, en niets in het sjabloon gebruikt {via} nog, dus {name} heeft geen effect.",
+  "editor.allowed_unfilled": "De keuzes voor {name} komen uit {allowed}, dat niet ingevuld kon worden, dus het veld is een tekstvak.",
   "editor.invalid_value": "De waarde van {name} is er geen die het sjabloon accepteert. Het verwacht: {expected}.",
   "editor.invalid_value_now": "Nu is het: {value}.",
   "editor.card_variable_clear": "Een andere kaart kiezen",
