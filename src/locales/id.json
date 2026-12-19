@@ -571,6 +571,7 @@
   "lint.editor_hide_unknown": "\"{name}\" bukan bagian editor kartu yang dapat disembunyikan, jadi tidak ada yang disembunyikan. Yang diterima: repeat, extras, fit, advanced, defaults, preview, atau salah satu pengaturan Lanjutan berdasarkan nama.",
   "lint.strict_unknown": "\"{key}: {value}\" di strict: tidak dikenal, jadi tidak berpengaruh dan tingkat itu diambil dari kartu, bagiannya, tampilannya, atau dasbor. Yang diterima: {allowed}.",
   "lint.variable_missing_dash_space": "\"{key}\" di bawah variables: tampak seperti entri daftar tanpa spasi setelah tanda hubung, jadi ini mendeklarasikan variabel bernama \"{key}\". Tulis \"{fixed}\" sebagai gantinya.",
+  "lint.default_not_list": "{name} menerima beberapa nilai, tetapi nilai bawaannya adalah satu nilai {value}, sehingga kartu menerima teks, bukan daftar, sampai kolomnya diubah di editor. Tulis sebagai daftar, misalnya [{value}].",
   "lint.where": " (di {path})",
   "tools.health_unread": "Kartu yang memakai \"{template}\" di {view} yang mengirim \"{name}\", yang tidak pernah dibaca templat: {count}.",
   "tools.health_unread_for_each": " Diatur di salah satu item for_each kartu.",

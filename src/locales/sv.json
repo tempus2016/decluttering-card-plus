@@ -571,6 +571,7 @@
   "lint.editor_hide_unknown": "\"{name}\" är inte en del av kortredigeraren som kan döljas, så inget döljs för den. Den tar repeat, extras, fit, advanced, defaults, preview, eller någon av inställningarna under Avancerat med namn.",
   "lint.strict_unknown": "\"{key}: {value}\" i strict: är inget den känner till, så det gör ingenting och den nivån kommer i stället från kortet, dess sektion, dess vy eller kontrollpanelen. Den tar {allowed}.",
   "lint.variable_missing_dash_space": "\"{key}\" under variables: ser ut som en listpost utan mellanslag efter bindestrecket, så den deklarerar en variabel som heter \"{key}\". Skriv \"{fixed}\" i stället.",
+  "lint.default_not_list": "{name} tar flera värden, men standardvärdet är det enskilda värdet {value}, så kortet får text i stället för en lista tills fältet ändras i redigeraren. Skriv det som en lista, till exempel [{value}].",
   "lint.where": " (vid {path})",
   "tools.health_unread": "Kort som använder \"{template}\" på {view} och skickar \"{name}\", som mallen aldrig läser: {count}.",
   "tools.health_unread_for_each": " Den anges i en post i kortets for_each.",
