@@ -571,6 +571,7 @@
   "lint.editor_hide_unknown": "\"{name}\" nie jest częścią edytora karty, którą można ukryć, więc nic nie zostaje ukryte. Przyjmuje repeat, extras, fit, advanced, defaults, preview lub nazwę jednego z ustawień zaawansowanych.",
   "lint.strict_unknown": "\"{key}: {value}\" w strict: nie jest znane, więc nic nie robi, a ten poziom pochodzi z karty, jej sekcji, widoku lub dashboardu. Przyjmuje {allowed}.",
   "lint.variable_missing_dash_space": "\"{key}\" w variables: wygląda na element listy bez spacji po myślniku, więc deklaruje zmienną o nazwie \"{key}\". Napisz zamiast tego \"{fixed}\".",
+  "lint.default_not_list": "{name} przyjmuje wiele wartości, ale jego wartością domyślną jest pojedyncza wartość {value}, więc karta dostaje tekst zamiast listy, dopóki pole nie zostanie zmienione w edytorze. Zapisz ją jako listę, na przykład [{value}].",
   "lint.where": " (w {path})",
   "tools.health_unread": "Karty używające \"{template}\" w {view}, które przekazują \"{name}\", którego szablon nigdy nie odczytuje: {count}.",
   "tools.health_unread_for_each": " Jest ustawione w elemencie for_each karty.",

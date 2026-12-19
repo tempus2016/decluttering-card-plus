@@ -507,3 +507,149 @@ check(
   lint({ variables: [{ name: 'pick', allowed: ['a', 'b'] }], card: { type: 'tile', name: '[[pick]]' } }),
   [],
 );
+
+/* ------------------------------------------------------------------ single default for several values (#627) */
+
+// Only the new findings, so the checks below are not about anything else the template says.
+const notList = (template) => lint(template).filter((f) => f.includes('lint.default_not_list'));
+const card627 = (name) => ({ type: 'tile', name: `[[${name}]]` });
+
+check(
+  'a single entity as the default of a multiple entity selector is said once',
+  notList({
+    variables: [{ name: 'lights', selector: { entity: { multiple: true } }, default: 'light.a' }],
+    card: card627('lights'),
+  }),
+  ['warning lint.default_not_list {"name":"lights","value":"light.a"} @variables[0].default'],
+);
+check(
+  'a list as the default of a multiple entity selector says nothing',
+  notList({
+    variables: [{ name: 'lights', selector: { entity: { multiple: true } }, default: ['light.a'] }],
+    card: card627('lights'),
+  }),
+  [],
+);
+check(
+  'a single value as the default of allowed: with multiple: is said',
+  notList({
+    variables: [{ name: 'pick', allowed: ['a', 'b', 'c'], multiple: true, default: 'a' }],
+    card: card627('pick'),
+  }),
+  ['warning lint.default_not_list {"name":"pick","value":"a"} @variables[0].default'],
+);
+check(
+  'a list as the default of allowed: with multiple: says nothing',
+  notList({
+    variables: [{ name: 'pick', allowed: ['a', 'b', 'c'], multiple: true, default: ['a'] }],
+    card: card627('pick'),
+  }),
+  [],
+);
+check(
+  'type: entity ignores multiple:, so a single default says nothing',
+  notList({
+    variables: [{ name: 'pick', allowed: ['a', 'b'], multiple: true, type: 'entity', default: 'a' }],
+    card: card627('pick'),
+  }),
+  [],
+);
+check(
+  'type: select with allowed: and multiple: still takes several',
+  notList({
+    variables: [{ name: 'pick', allowed: ['a', 'b'], multiple: true, type: 'select', default: 'a' }],
+    card: card627('pick'),
+  }),
+  ['warning lint.default_not_list {"name":"pick","value":"a"} @variables[0].default'],
+);
+check(
+  'allowed: without multiple: says nothing about a single default',
+  notList({ variables: [{ name: 'pick', allowed: ['a', 'b'], default: 'a' }], card: card627('pick') }),
+  [],
+);
+check(
+  'multiple: with no allowed: says nothing',
+  notList({ variables: [{ name: 'pick', multiple: true, default: 'a' }], card: card627('pick') }),
+  [],
+);
+check(
+  'a written multiple select selector with allowed: is said',
+  notList({
+    variables: [{ name: 'pick', selector: { select: { multiple: true } }, allowed: ['a', 'b'], default: 'a' }],
+    card: card627('pick'),
+  }),
+  ['warning lint.default_not_list {"name":"pick","value":"a"} @variables[0].default'],
+);
+check(
+  'a written selector without multiple wins over multiple: beside it',
+  notList({
+    variables: [{ name: 'pick', selector: { select: {} }, allowed: ['a', 'b'], multiple: true, default: 'a' }],
+    card: card627('pick'),
+  }),
+  [],
+);
+check(
+  'one mapping as the default of a multiple object selector is said, as JSON',
+  notList({
+    variables: [{ name: 'rows', selector: { object: { multiple: true, fields: { x: {} } } }, default: { x: 1 } }],
+    card: card627('rows'),
+  }),
+  ['warning lint.default_not_list {"name":"rows","value":"{\\"x\\":1}"} @variables[0].default'],
+);
+check(
+  'a long mapping default is cut short',
+  lintTemplate({
+    variables: [{ name: 'rows', selector: { object: { multiple: true } }, default: { text: 'x'.repeat(100) } }],
+    card: card627('rows'),
+  })
+    .filter((f) => f.key === 'lint.default_not_list')
+    .map((f) => [f.params.value.length <= 61, f.params.value.endsWith('…')]),
+  [[true, true]],
+);
+check(
+  'a placeholder, null or empty default on a multiple declaration says nothing',
+  notList({
+    variables: [
+      { name: 'a', selector: { entity: { multiple: true } }, default: '[[other]]' },
+      { name: 'b', selector: { entity: { multiple: true } }, default: null },
+      { name: 'c', selector: { entity: { multiple: true } }, default: '' },
+    ],
+    card: { type: 'tile', name: '[[a]][[b]][[c]]' },
+  }),
+  [],
+);
+check(
+  'a single value in the template default: block for a multiple declaration is said there',
+  notList({
+    variables: [{ name: 'lights', selector: { entity: { multiple: true } } }],
+    default: { lights: 'light.a' },
+    card: card627('lights'),
+  }),
+  ['warning lint.default_not_list {"name":"lights","value":"light.a"} @default.lights'],
+);
+check(
+  'a list in the template default: block says nothing',
+  notList({
+    variables: [{ name: 'lights', selector: { entity: { multiple: true } } }],
+    default: { lights: ['light.a'] },
+    card: card627('lights'),
+  }),
+  [],
+);
+check(
+  'a named type carrying allowed: and multiple: is followed',
+  notList({
+    types: { colours: { allowed: ['red', 'blue'], multiple: true } },
+    variables: [{ name: 'pick', type: 'colours', default: 'red' }],
+    card: card627('pick'),
+  }),
+  ['warning lint.default_not_list {"name":"pick","value":"red"} @variables[0].default'],
+);
+check(
+  'the mapping form of variables: is read the same way',
+  notList({
+    variables: { lights: { selector: { entity: { multiple: true } }, default: 'light.a' } },
+    card: card627('lights'),
+  }),
+  ['warning lint.default_not_list {"name":"lights","value":"light.a"} @variables[0].default'],
+);

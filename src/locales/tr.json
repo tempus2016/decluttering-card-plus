@@ -571,6 +571,7 @@
   "lint.editor_hide_unknown": "\"{name}\" kart düzenleyicisinin gizlenebilen bir parçası değil, bu yüzden onun için hiçbir şey gizlenmiyor. Şunları alır: repeat, extras, fit, advanced, defaults, preview veya adıyla Gelişmiş ayarlardan biri.",
   "lint.strict_unknown": "strict: içindeki \"{key}: {value}\" bilinen bir şey değil, bu yüzden hiçbir şey yapmaz ve o düzey bunun yerine karttan, bölümünden, görünümünden veya kontrol panelinden gelir. Alabileceği değerler: {allowed}.",
   "lint.variable_missing_dash_space": "variables: altındaki \"{key}\", tireden sonra boşluğu eksik bir liste öğesine benziyor, bu yüzden \"{key}\" adında bir değişken tanımlıyor. Bunun yerine \"{fixed}\" yazın.",
+  "lint.default_not_list": "{name} birden çok değer alır, ancak varsayılanı tek bir değer olan {value}; bu yüzden alan düzenleyicide değiştirilene kadar kart liste yerine metin alır. Bunu liste olarak yazın, örneğin [{value}].",
   "lint.where": " (konum: {path})",
   "tools.health_unread": "{view} içinde \"{template}\" şablonunu kullanan ve şablonun hiç okumadığı \"{name}\" değerini geçiren kartlar: {count}.",
   "tools.health_unread_for_each": " Kartın for_each öğelerinden birinde ayarlanmış.",

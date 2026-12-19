@@ -571,6 +571,7 @@
   "lint.editor_hide_unknown": "\"{name}\" non è una parte dell'editor della scheda che si può nascondere, quindi non viene nascosto nulla. Accetta repeat, extras, fit, advanced, defaults, preview, o una delle impostazioni Avanzate per nome.",
   "lint.strict_unknown": "\"{key}: {value}\" in strict: non è qualcosa che conosce, quindi non fa nulla e quel livello viene invece dalla scheda, dalla sua sezione, dalla sua vista o dalla plancia. Accetta {allowed}.",
   "lint.variable_missing_dash_space": "\"{key}\" sotto variables: sembra una voce di elenco senza lo spazio dopo il trattino, quindi dichiara una variabile chiamata \"{key}\". Scrivi invece \"{fixed}\".",
+  "lint.default_not_list": "{name} accetta più valori, ma il suo valore predefinito è il singolo valore {value}, quindi la scheda riceve testo invece di un elenco finché il campo non viene modificato nell'editor. Scrivilo come elenco, per esempio [{value}].",
   "lint.where": " (in {path})",
   "tools.health_unread": "Schede che usano \"{template}\" in {view} e passano \"{name}\", che il modello non legge mai: {count}.",
   "tools.health_unread_for_each": " È impostato in un elemento del for_each della scheda.",

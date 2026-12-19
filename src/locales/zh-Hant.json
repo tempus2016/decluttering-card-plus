@@ -571,6 +571,7 @@
   "lint.editor_hide_unknown": "「{name}」不是面板編輯器中可隱藏的部分，因此不會隱藏任何內容。可用的值為 repeat、extras、fit、advanced、defaults、preview，或進階設定中的某項名稱。",
   "lint.strict_unknown": "strict: 中的「{key}: {value}」無法辨識，因此不起作用，該層級改由面板、其區塊、視圖或儀表板決定。可用的值為 {allowed}。",
   "lint.variable_missing_dash_space": "variables: 下的「{key}」看起來是短橫線後缺少空格的清單項目，因此它宣告了一個名為「{key}」的變數。請改寫為「{fixed}」。",
+  "lint.default_not_list": "{name} 接受多個值，但它的預設值是單一值 {value}，因此在編輯器中修改該欄位之前，卡片收到的是文字而不是清單。請寫成清單，例如 [{value}]。",
   "lint.where": "（位於 {path}）",
   "tools.health_unread": "{view} 上使用「{template}」並傳入「{name}」的面板，但模板從未讀取它：{count} 個。",
   "tools.health_unread_for_each": " 它設定於面板 for_each 的某個項目中。",
