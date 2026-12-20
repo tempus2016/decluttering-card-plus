@@ -319,7 +319,7 @@
   "warn.refused_pick": "当没有条目具有该值，或找到的条目没有该字段时，pick: 不返回任何内容。请在其后添加 |default:something。",
   "warn.unknown_step": "decluttering-card-plus：{which} 占位符按原样保留在卡片中。",
   "warn.unknown_step_one": "{placeholder}：“{step}”不是此卡片支持的步骤。",
-  "warn.step_not_alone": "{step} 之后只能跟 if:、unless:、flat、empty:、entries 或 registry",
+  "warn.step_not_alone": "{step} 之后只能跟 if:、unless:、flat、empty:、as:、entries 或 registry",
   "warn.with_not_alone": "with: 之后只能跟 if: 或 unless:",
   "warn.registry_no_keys": "{arg} 不含任何注册表来源的键（area、domain、entities、label 等），因此 |registry 在其中找不到任何内容。请使用 |entries 遍历其条目。",
   "warn.fills_itself": "{name} 无休止地填充自身（{chain}）",
@@ -1244,5 +1244,10 @@
   "warn.empty_twice": "一个 repeat: 只能带一个 empty:，这里有多个",
   "warn.empty_not_found": "empty: 指定了 {name}，但这里没有这个名字的条目模板",
   "warn.where_not_list": "{step} 保留列表或映射中的条目，而 \"{value}\" 两者都不是，所以什么也没保留",
-  "trace.repeat_empty_used": "{placeholder} 没有生成副本，所以改用了它的 empty: 中的 {name}"
+  "trace.repeat_empty_used": "{placeholder} 没有生成副本，所以改用了它的 empty: 中的 {name}",
+  "warn.as_after_repeat": "as: 只能用在 repeat: 之后",
+  "warn.as_twice": "一个 repeat: 只能带一个 as:，这里有多个",
+  "warn.as_empty": "as: 后面需要一个名字，例如 as:room",
+  "warn.as_shape": "as:{name} 不能用作副本的名字：请使用字母、数字和 _，且不要以数字或 __ 开头",
+  "warn.as_taken": "as:{name} 会遮住副本自己的 {name}，请换一个名字"
 }

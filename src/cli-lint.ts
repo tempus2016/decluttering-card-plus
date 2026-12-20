@@ -26,6 +26,8 @@ import {
 import { TemplateConfig } from './types';
 import { checkUnreadTemplateDefaults, checkUnreadVariables } from './unread';
 import { localize } from './localize';
+import { loopNames } from './variables';
+import { placeholderJson } from './placeholder-text';
 import {
   DASHBOARD_LINT_IGNORE_KEY,
   dashboardIgnoreCodes,
@@ -459,11 +461,14 @@ export function lintDashboardCounted(
   for (const entry of sharedDefaults) known.push(...Object.keys(entry));
   // Resolved templates hold variables: as a list, so a key written `-name:` (#590) is looked for as written.
   const raw = collectRawTemplates(config);
+  // What the dashboard's `|as:` steps name a repeat's entry (#630): an item template may read those.
+  const loops = loopNames(placeholderJson([reachable, config]) ?? '');
   for (const name of Object.keys(templates).sort()) {
     const linted = lintTemplateCounted(written[name] ?? templates[name], known, {
       name,
       functions,
       ignore: dashboardIgnore,
+      loopNames: loops,
     });
     const all = [...linted.findings, ...linted.ignored];
     const dashes = missingDashSpaces(raw[name]).filter((one) => !all.some((seen) => seen.path === one.path));

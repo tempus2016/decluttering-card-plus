@@ -319,7 +319,7 @@
   "warn.refused_pick": "pick: giver intet, når ingen post har den værdi, eller den fundne post ikke har det felt. Tilføj |default:noget efter den.",
   "warn.unknown_step": "decluttering-card-plus: {which} Pladsholderen bliver stående i kortet, som den er skrevet.",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" er ikke et trin, dette kort kender.",
-  "warn.step_not_alone": "{step} kan kun efterfølges af if:, unless:, flat, empty:, entries eller registry",
+  "warn.step_not_alone": "{step} kan kun efterfølges af if:, unless:, flat, empty:, as:, entries eller registry",
   "warn.with_not_alone": "with: kan kun efterfølges af if: eller unless:",
   "warn.registry_no_keys": "{arg} har ingen af en registerkildes nøgler (area, domain, entities, label osv.), så |registry finder intet i den. Brug |entries til at gå dens poster igennem.",
   "warn.fills_itself": "{name} udfylder sig selv uden ende ({chain})",
@@ -1244,5 +1244,10 @@
   "warn.empty_twice": "en repeat: tager ét empty:, og denne har mere end ét",
   "warn.empty_not_found": "empty: angiver {name}, men der er ingen elementskabelon med det navn her",
   "warn.where_not_list": "{step} beholder poster i en liste eller en mapping, og \"{value}\" er ingen af delene, så ingen blev beholdt",
-  "trace.repeat_empty_used": "{placeholder} gav ingen kopier, så {name} fra dens empty: blev sat ind i stedet"
+  "trace.repeat_empty_used": "{placeholder} gav ingen kopier, så {name} fra dens empty: blev sat ind i stedet",
+  "warn.as_after_repeat": "as: virker kun efter en repeat:",
+  "warn.as_twice": "en repeat: tager ét as:, og denne har mere end ét",
+  "warn.as_empty": "as: skal have et navn efter sig, f.eks. as:room",
+  "warn.as_shape": "as:{name} er ikke et navn, en kopi kan få: brug bogstaver, tal og _, og start ikke med et tal eller __",
+  "warn.as_taken": "as:{name} ville skjule kopiens egen {name}, så vælg et andet navn"
 }

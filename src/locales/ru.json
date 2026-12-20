@@ -319,7 +319,7 @@
   "warn.refused_pick": "pick: ничего не даёт, если нет записи с таким значением или у найденной записи нет такого поля. Добавьте после него |default:что-то.",
   "warn.unknown_step": "decluttering-card-plus: {which} Заполнитель оставлен в карточке как есть.",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" - неизвестный этой карточке шаг.",
-  "warn.step_not_alone": "После {step} допускаются только if:, unless:, flat, empty:, entries или registry",
+  "warn.step_not_alone": "После {step} допускаются только if:, unless:, flat, empty:, as:, entries или registry",
   "warn.with_not_alone": "После with: допускаются только if: или unless:",
   "warn.registry_no_keys": "В {arg} нет ни одного ключа источника реестра (area, domain, entities, label и т. д.), поэтому |registry в нём ничего не найдёт. Используйте |entries, чтобы перебрать его записи.",
   "warn.fills_itself": "{name} бесконечно подставляет сам себя ({chain})",
@@ -1244,5 +1244,10 @@
   "warn.empty_twice": "repeat: принимает один empty:, а здесь их больше одного",
   "warn.empty_not_found": "empty: указывает {name}, но шаблона элемента с таким именем здесь нет",
   "warn.where_not_list": "{step} оставляет записи списка или сопоставления, а \"{value}\" — ни то ни другое, поэтому ничего не осталось",
-  "trace.repeat_empty_used": "{placeholder} не создал копий, поэтому вместо них вставлен {name} из его empty:"
+  "trace.repeat_empty_used": "{placeholder} не создал копий, поэтому вместо них вставлен {name} из его empty:",
+  "warn.as_after_repeat": "as: работает только после repeat:",
+  "warn.as_twice": "repeat: принимает один as:, а здесь их больше одного",
+  "warn.as_empty": "после as: нужно имя, например as:room",
+  "warn.as_shape": "as:{name} нельзя дать копии как имя: используйте буквы, цифры и _, не начиная с цифры или __",
+  "warn.as_taken": "as:{name} скрыло бы собственное {name} копии, выберите другое имя"
 }
