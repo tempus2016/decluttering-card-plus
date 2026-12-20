@@ -12,6 +12,11 @@ body:
         Ideas are welcome, big or small. The three short questions near the end are optional,
         but they help me work out what to build first.
 
+        A feature request is for a concrete change to the card that I can plan and track. For a looser
+        thought, or something you'd like to talk through first, start a thread in
+        [Ideas](https://github.com/tempus2016/decluttering-card-plus/discussions/categories/ideas) instead.
+        Not sure which? Either is fine, and I'll move it if needed.
+
   - type: textarea
     id: problem
     attributes:
