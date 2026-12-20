@@ -319,7 +319,7 @@
   "warn.refused_pick": "pick: は、その値を持つ項目がないか、見つかった項目にそのフィールドがない場合、何も返しません。後ろに |default:something を追加してください。",
   "warn.unknown_step": "decluttering-card-plus: {which} プレースホルダーは書かれたままカードに残ります。",
   "warn.unknown_step_one": "{placeholder}: 「{step}」はこのカードが認識しないステップです。",
-  "warn.step_not_alone": "{step} の後に続けられるのは if:、unless:、flat、empty:、entries、registry だけです",
+  "warn.step_not_alone": "{step} の後に続けられるのは if:、unless:、flat、empty:、as:、entries、registry だけです",
   "warn.with_not_alone": "with: の後に続けられるのは if: または unless: だけです",
   "warn.registry_no_keys": "{arg} にはレジストリソースのキー (area、domain、entities、label など) がないため、|registry では何も見つかりません。項目を順に処理するには |entries を使ってください。",
   "warn.fills_itself": "{name} が自分自身を無限に埋めています ({chain})",
@@ -1243,5 +1243,10 @@
   "warn.empty_twice": "repeat: に付けられる empty: は 1 つだけですが、これには複数あります",
   "warn.empty_not_found": "empty: は {name} を指定していますが、その名前のアイテムテンプレートはここにありません",
   "warn.where_not_list": "{step} はリストまたはマッピングの項目を残しますが、\"{value}\" はどちらでもないため、何も残りませんでした",
-  "trace.repeat_empty_used": "{placeholder} はコピーを作らなかったため、代わりに empty: の {name} を入れました"
+  "trace.repeat_empty_used": "{placeholder} はコピーを作らなかったため、代わりに empty: の {name} を入れました",
+  "warn.as_after_repeat": "as: は repeat: の後でのみ使えます",
+  "warn.as_twice": "repeat: に付けられる as: は 1 つだけですが、これには複数あります",
+  "warn.as_empty": "as: の後には名前が必要です（例: as:room）",
+  "warn.as_shape": "as:{name} はコピーに付けられる名前ではありません。英字・数字・_ を使い、数字や __ で始めないでください",
+  "warn.as_taken": "as:{name} はコピー自身の {name} を隠してしまうので、別の名前にしてください"
 }

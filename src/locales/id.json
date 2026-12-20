@@ -319,7 +319,7 @@
   "warn.refused_pick": "pick: tidak memberi apa pun jika tidak ada entri dengan nilai itu, atau entri yang ditemukan tidak punya kolom tersebut. Tambahkan |default:sesuatu setelahnya.",
   "warn.unknown_step": "decluttering-card-plus: {which} Placeholder dibiarkan di kartu apa adanya.",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" bukan langkah yang dikenal kartu ini.",
-  "warn.step_not_alone": "Setelah {step} hanya boleh if:, unless:, flat, empty:, entries, atau registry",
+  "warn.step_not_alone": "Setelah {step} hanya boleh if:, unless:, flat, empty:, as:, entries, atau registry",
   "warn.with_not_alone": "Setelah with: hanya boleh if: atau unless:",
   "warn.registry_no_keys": "{arg} tidak punya satu pun kunci sumber registri (area, domain, entities, label, dan sebagainya), jadi |registry tidak menemukan apa pun di dalamnya. Pakai |entries untuk menelusuri entri-entrinya.",
   "warn.fills_itself": "{name} mengisi dirinya sendiri tanpa akhir ({chain})",
@@ -1243,5 +1243,10 @@
   "warn.empty_twice": "repeat: menerima satu empty:, dan yang ini punya lebih dari satu",
   "warn.empty_not_found": "empty: menyebut {name}, tetapi di sini tidak ada templat item dengan nama itu",
   "warn.where_not_list": "{step} menyimpan entri dari daftar atau pemetaan, dan \"{value}\" bukan keduanya, jadi tidak ada yang disimpan",
-  "trace.repeat_empty_used": "{placeholder} tidak membuat salinan, jadi {name} dari empty: miliknya dipakai sebagai gantinya"
+  "trace.repeat_empty_used": "{placeholder} tidak membuat salinan, jadi {name} dari empty: miliknya dipakai sebagai gantinya",
+  "warn.as_after_repeat": "as: hanya berfungsi setelah repeat:",
+  "warn.as_twice": "repeat: menerima satu as:, dan yang ini punya lebih dari satu",
+  "warn.as_empty": "as: perlu nama sesudahnya, misalnya as:room",
+  "warn.as_shape": "as:{name} bukan nama yang bisa diberikan ke salinan: pakai huruf, angka, dan _, tidak diawali angka atau __",
+  "warn.as_taken": "as:{name} akan menyembunyikan {name} milik salinan itu sendiri, jadi pilih nama lain"
 }

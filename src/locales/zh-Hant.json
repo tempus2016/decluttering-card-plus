@@ -319,7 +319,7 @@
   "warn.refused_pick": "若沒有項目具有該值，或找到的項目沒有該欄位，pick: 就不會提供任何值。請在其後加上 |default:something。",
   "warn.unknown_step": "decluttering-card-plus：{which} 預留位置依原樣保留在面板中。",
   "warn.unknown_step_one": "{placeholder}：「{step}」不是此面板認得的步驟。",
-  "warn.step_not_alone": "{step} 之後只能接 if:、unless:、flat、empty:、entries 或 registry",
+  "warn.step_not_alone": "{step} 之後只能接 if:、unless:、flat、empty:、as:、entries 或 registry",
   "warn.with_not_alone": "with: 之後只能接 if: 或 unless:",
   "warn.registry_no_keys": "{arg} 沒有任何註冊表來源的鍵（area、domain、entities、label 等），因此 |registry 找不到任何項目。請使用 |entries 逐一處理其項目。",
   "warn.fills_itself": "{name} 無止盡地填入自己（{chain}）",
@@ -1243,5 +1243,10 @@
   "warn.empty_twice": "一個 repeat: 只能帶一個 empty:，這裡有多個",
   "warn.empty_not_found": "empty: 指定了 {name}，但這裡沒有這個名稱的項目範本",
   "warn.where_not_list": "{step} 保留清單或對應中的項目，而 \"{value}\" 兩者都不是，所以什麼也沒保留",
-  "trace.repeat_empty_used": "{placeholder} 沒有產生副本，所以改用了它的 empty: 中的 {name}"
+  "trace.repeat_empty_used": "{placeholder} 沒有產生副本，所以改用了它的 empty: 中的 {name}",
+  "warn.as_after_repeat": "as: 只能用在 repeat: 之後",
+  "warn.as_twice": "一個 repeat: 只能帶一個 as:，這裡有多個",
+  "warn.as_empty": "as: 後面需要一個名稱，例如 as:room",
+  "warn.as_shape": "as:{name} 不能用作副本的名稱：請使用字母、數字和 _，且不要以數字或 __ 開頭",
+  "warn.as_taken": "as:{name} 會遮住副本自己的 {name}，請換一個名稱"
 }

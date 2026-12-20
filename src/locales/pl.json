@@ -319,7 +319,7 @@
   "warn.refused_pick": "pick: nie daje nic, gdy żaden wpis nie ma tej wartości albo znaleziony wpis nie ma takiego pola. Dodaj po nim |default:coś.",
   "warn.unknown_step": "decluttering-card-plus: {which} Placeholder zostaje w karcie w zapisanej postaci.",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" nie jest krokiem znanym tej karcie.",
-  "warn.step_not_alone": "Po {step} może wystąpić tylko if:, unless:, flat, empty:, entries lub registry",
+  "warn.step_not_alone": "Po {step} może wystąpić tylko if:, unless:, flat, empty:, as:, entries lub registry",
   "warn.with_not_alone": "Po with: może wystąpić tylko if: lub unless:",
   "warn.registry_no_keys": "{arg} nie ma żadnego z kluczy źródła rejestru (area, domain, entities, label itd.), więc |registry nic w nim nie znajduje. Użyj |entries, aby przejść przez jego wpisy.",
   "warn.fills_itself": "{name} wypełnia samo siebie bez końca ({chain})",
@@ -1243,5 +1243,10 @@
   "warn.empty_twice": "repeat: przyjmuje jedno empty:, a to ma więcej niż jedno",
   "warn.empty_not_found": "empty: wskazuje {name}, ale nie ma tu szablonu elementu o tej nazwie",
   "warn.where_not_list": "{step} zachowuje wpisy listy lub mapowania, a \"{value}\" nie jest żadnym z nich, więc nic nie zachowano",
-  "trace.repeat_empty_used": "{placeholder} nie utworzył kopii, więc zamiast tego wstawiono {name} z jego empty:"
+  "trace.repeat_empty_used": "{placeholder} nie utworzył kopii, więc zamiast tego wstawiono {name} z jego empty:",
+  "warn.as_after_repeat": "as: działa tylko po repeat:",
+  "warn.as_twice": "repeat: przyjmuje jedno as:, a to ma więcej niż jedno",
+  "warn.as_empty": "as: potrzebuje po sobie nazwy, np. as:room",
+  "warn.as_shape": "as:{name} nie jest nazwą, którą można dać kopii: użyj liter, cyfr i _, bez cyfry ani __ na początku",
+  "warn.as_taken": "as:{name} zasłoniłoby własne {name} kopii, więc wybierz inną nazwę"
 }

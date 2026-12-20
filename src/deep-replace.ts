@@ -75,6 +75,8 @@ import {
   pickArgs,
   AFTER_REPEAT_STEPS,
   EMPTY_STEP,
+  AS_STEP,
+  loopNameProblem,
   ENTRIES_STEP,
   REGISTRY_STEP,
   conditionHolds,
@@ -286,6 +288,24 @@ function scalarAsItem(item: unknown, fromHa = false): unknown {
   if (item && typeof item === 'object') return item;
   const entityLike = typeof item === 'string' && /^[a-z_]+\.[a-z0-9_]+$/.test(item);
   return entityLike ? { item, entity: item } : { item };
+}
+
+/*
+ * The entry under the name an `|as:` gives it (#630), first among the copy's values so nothing
+ * of the entry's own hides it: the entry itself, a mapping one included, so `[[name.field]]`
+ * reads a field - even one whose own `item` key makes `item` something else. A registry copy's fields are Home Assistant's and are
+ * shielded one by one, so it is given them as `name.field` - never as one mapping, which would
+ * carry their text past the shield - and `name` alone is its entity id, when it has one.
+ */
+function loopNameValues(loopName: string | undefined, item: unknown, own: unknown, fromHa: boolean): VariablesConfig[] {
+  if (!loopName) return [];
+  if (!fromHa) return [{ [loopName]: item }];
+  if (!own || typeof own !== 'object') return [{ [loopName]: own }];
+  const fields = Object.entries(own as Record<string, unknown>).map(([field, value]) => ({
+    [`${loopName}.${field}`]: value,
+  }));
+  const id = (own as Record<string, unknown>).entity;
+  return id === undefined ? fields : [{ [loopName]: id }, ...fields];
 }
 
 // A ceiling on the substituted text, so a chain of variables that each expand into two of
@@ -965,6 +985,9 @@ function substitutePass(
       }
       if (chain.split('|').some((step) => stepName(step) === EMPTY_STEP)) {
         return refuse(match, written as string, localize('warn.empty_after_repeat'), 'shape');
+      }
+      if (chain.split('|').some((step) => stepName(step) === AS_STEP)) {
+        return refuse(match, written as string, localize('warn.as_after_repeat'), 'shape');
       }
       const sourceStep = chain.split('|').find((step) => step === ENTRIES_STEP || step === REGISTRY_STEP);
       if (sourceStep) {
@@ -2297,13 +2320,21 @@ function deepReplaceBody(
     return conditions.every((condition) => conditionHolds(condition, readCopy));
   };
   // One copy per item, each given its item's values and its place, as a `for_each` copy is.
-  const repeatOver = (found: Body, items: unknown[], fromHa: boolean, placeholder: string, name: string) =>
+  const repeatOver = (
+    found: Body,
+    items: unknown[],
+    fromHa: boolean,
+    placeholder: string,
+    name: string,
+    loopName?: string,
+  ) =>
     items.map((item, index) => {
       const own = scalarAsItem(item, fromHa);
+      const named = loopNameValues(loopName, item, own, fromHa);
       return fill(
         found,
-        forEachVariables(own, undefined, index, items.length),
-        fromHa ? new Set(Object.keys(own as object)) : undefined,
+        [...named, ...forEachVariables(own, undefined, index, items.length)],
+        fromHa ? new Set([...Object.keys(own as object), ...named.map((entry) => Object.keys(entry)[0])]) : undefined,
         { placeholder, name, step: 'repeat', copy: { number: index + 1, count: items.length } },
       );
     });
@@ -2340,8 +2371,19 @@ function deepReplaceBody(
       const fallbacks = others.filter((part) => stepName(part) === EMPTY_STEP);
       if (fallbacks.length && stepName(step) !== REPEAT_STEP) return { refused: localize('warn.empty_after_repeat') };
       if (fallbacks.length > 1) return { refused: localize('warn.empty_twice') };
+      // `|as:name` (#630): the name each copy is given its entry under, as well as `item`.
+      const loopNamed = others.filter((part) => stepName(part) === AS_STEP);
+      if (loopNamed.length && stepName(step) !== REPEAT_STEP) return { refused: localize('warn.as_after_repeat') };
+      if (loopNamed.length > 1) return { refused: localize('warn.as_twice') };
+      const loopName = loopNamed.length ? loopNamed[0].slice(AS_STEP.length + 1).trim() : undefined;
+      if (loopName !== undefined) {
+        const problem = loopNameProblem(loopName);
+        if (problem) return { refused: localize(`warn.as_${problem}`, { name: loopName }) };
+      }
       if (
-        others.some((part) => !AFTER_REPEAT_STEPS.includes(part) && stepName(part) !== EMPTY_STEP) ||
+        others.some(
+          (part) => !AFTER_REPEAT_STEPS.includes(part) && stepName(part) !== EMPTY_STEP && stepName(part) !== AS_STEP,
+        ) ||
         (conditions.length && !structural)
       ) {
         // with: takes only a condition after it; flat, entries and registry belong to repeat:.
@@ -2440,7 +2482,11 @@ function deepReplaceBody(
         if (conditions.length) {
           const left: number[] = [];
           items = listed.items.filter((item, index) => {
-            const own = forEachVariables(scalarAsItem(item, listed.fromHa), undefined, index, listed.items.length);
+            const entry = scalarAsItem(item, listed.fromHa);
+            const own = [
+              ...loopNameValues(loopName, item, entry, listed.fromHa),
+              ...forEachVariables(entry, undefined, index, listed.items.length),
+            ];
             const pass = copyPasses(found, own, conditions);
             if (!pass) left.push(index);
             return pass;
@@ -2467,7 +2513,7 @@ function deepReplaceBody(
             }
           }
         }
-        const copies = repeatOver(found, items, listed.fromHa, `[[${key}]]`, name).filter(kept);
+        const copies = repeatOver(found, items, listed.fromHa, `[[${key}]]`, name, loopName).filter(kept);
         // `|flat` lays a copy that is a list out in the outer list, one level deep (#311).
         if (flat) {
           const laid: unknown[] = [];

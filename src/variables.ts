@@ -947,6 +947,39 @@ export function emptyFallbackNames(text: string): string[] {
 }
 
 /*
+ * `|as:name` after a `repeat:` (#630): each copy is given its entry under a name of its own as
+ * well as `item`, so a `repeat:` inside the copy - whose own `item` is the inner entry - cannot
+ * hide the outer one. `[[name]]` is the entry, `[[name.field]]` a field of a mapping entry.
+ * The value is the entry itself, not text filled in later, so it means the same at any depth.
+ */
+export const AS_STEP = 'as';
+
+// The names a copy already has, which `as:` may not take over: it would hide one of them.
+const LOOP_NAME_TAKEN = ['item', 'entity', 'key', 'value', 'index', 'index0', 'count', 'first', 'last', 'total'];
+const LOOP_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/**
+ * Why a name after `as:` cannot be used, or undefined when it can: it is empty, is not a plain
+ * name (letters, digits and `_`, not starting with a digit), or is one a copy has already.
+ */
+export function loopNameProblem(name: string): 'empty' | 'shape' | 'taken' | undefined {
+  if (!name) return 'empty';
+  if (!LOOP_NAME.test(name) || name.startsWith('__')) return 'shape';
+  if (LOOP_NAME_TAKEN.includes(name)) return 'taken';
+  return undefined;
+}
+
+/** The names `|as:` steps give the copies of a repeat in some text, so a check counts them as set. */
+export function loopNames(text: string): string[] {
+  const names = new Set<string>();
+  const pattern = new RegExp(`\\|${AS_STEP}:([A-Za-z0-9_]+)(?=[|?\\]])`, 'g');
+  for (let match = pattern.exec(text); match !== null; match = pattern.exec(text)) {
+    if (!loopNameProblem(match[1])) names.add(match[1]);
+  }
+  return [...names];
+}
+
+/*
  * `to_list` and `to_map` turn a mapping into a list and back (#429). `to_list:key=type,value=entity`
  * makes `{dog: binary_sensor.a}` into `[{type: dog, entity: binary_sensor.a}]`, one entry per key in
  * the mapping's order, so a list step or a `repeat:` can work through it. A value that is itself a
@@ -2365,6 +2398,7 @@ const PARAM_PREFIXES = [
   PICK_STEP,
   WHERE_STEP,
   EMPTY_STEP,
+  AS_STEP,
   ...CONVERT_STEPS,
   MERGE_STEP,
   LOG_STEP,
@@ -2444,6 +2478,7 @@ export const KNOWN_PARAM_STEPS: string[] = [
   PICK_STEP,
   WHERE_STEP,
   EMPTY_STEP,
+  AS_STEP,
   ...CONVERT_STEPS,
   MERGE_STEP,
   LOG_STEP,

@@ -32,6 +32,7 @@ import {
   typesOf,
   unknownTypes,
   variableValues,
+  loopNameProblem,
 } from './variables';
 import { isRegistrySource, REGISTRY_KEYS, SOURCE_KEYS } from './registry';
 
@@ -110,6 +111,7 @@ const INNERMOST = '\\[\\[([^[\\]]*)\\]\\]';
 const STAND_IN = '_';
 
 const DEFAULT_STEP = 'default:';
+const AS_PREFIX = 'as:';
 const OR_STEP = 'or:';
 
 /** The variable an `or:` or `if:` step reads, or undefined for any other step. */
@@ -207,6 +209,16 @@ function scanPlaceholder(inside: string, path: string, scan: Scan): void {
         path,
       });
       continue;
+    }
+    // `|as:name` (#630) names a repeat's entry for its copies: only after a repeat:, and a plain name.
+    if (step.startsWith(AS_PREFIX)) {
+      const loop = step.slice(AS_PREFIX.length).trim();
+      const problem = loopNameProblem(loop);
+      if (!steps.some((other) => /^repeat(?::|$)/.test(other))) {
+        scan.findings.push({ level: 'warning', key: 'warn.as_after_repeat', params: { placeholder }, path });
+      } else if (problem) {
+        scan.findings.push({ level: 'warning', key: `warn.as_${problem}`, params: { name: loop, placeholder }, path });
+      }
     }
     const fallback = step.startsWith(DEFAULT_STEP) || step.startsWith(OR_STEP);
     // A `default:` with text in it always fills the gap, so nothing after it ever runs.
@@ -686,6 +698,8 @@ export function lintTemplateCounted(
     functions?: readonly string[];
     types?: Record<string, Record<string, unknown>>;
     ignore?: readonly string[];
+    // The names the dashboard's `|as:` steps give the copies they fill (#630), which an item template may read.
+    loopNames?: readonly string[];
   } = {},
 ): { findings: LintFinding[]; ignored: LintFinding[] } {
   if (!template || typeof template !== 'object') return { findings: [], ignored: [] };
@@ -763,7 +777,7 @@ export function lintTemplateCounted(
     ...POSITION_NAMES,
     ...TEMPLATE_PLACEHOLDERS,
     ...structureNames(template),
-    ...(isItem ? REPEAT_COPY_NAMES : []),
+    ...(isItem ? [...REPEAT_COPY_NAMES, ...(options.loopNames ?? [])] : []),
     ALERTS_NAME,
     ...(isFunction ? [FUNCTION_VALUE, ...functionParameters(template)] : []),
   ]);
