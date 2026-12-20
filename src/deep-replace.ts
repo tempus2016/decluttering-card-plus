@@ -2,7 +2,7 @@ import { findAcross, placeholderJson, setKey } from './placeholder-text';
 import { applyListEdits, LIST_EDIT_KEY } from './list-edits';
 import { VariablesConfig, TemplateConfig } from './types';
 import { localize } from './localize';
-import { BuildTrace, ItemTrace, SkipTrace, newTrace } from './trace';
+import { BuildTrace, ItemTrace, SkipTrace, newTrace, shownBecame } from './trace';
 import { compile, inText, Piece, SITE_SOURCE } from './compiled';
 import { hoistInlineBodies, INLINE_PREFIX, restoreInlineBodies } from './inline-body';
 import { warn, WarningKind } from './warnings';
@@ -2875,7 +2875,8 @@ function deepReplaceBody(
   if (trace && noteValues) {
     trace.values = new Map();
     for (const name of noteValues) {
-      if (Object.prototype.hasOwnProperty.call(values, name)) trace.values.set(name, read(name));
+      // As its author wrote them: a fill inside a build keeps a self-read's hidden name (#594).
+      if (Object.prototype.hasOwnProperty.call(values, name)) trace.values.set(name, shownBecame(read(name)));
     }
   }
 
@@ -3070,8 +3071,13 @@ function deepReplaceBody(
    * has brackets inside it, so it only reads as one optional placeholder once `[[level]]` is
    * in - and one whose key the mapping does not have still has to drop out (#192).
    */
-  // A self-read's hidden fallback (#594) left standing is shown as the placeholder its author wrote.
-  if (jsonConfig.includes(BASE_PREFIX)) jsonConfig = withoutBaseNames(jsonConfig);
+  /*
+   * A self-read's hidden fallback (#594) left standing is shown as the placeholder its author
+   * wrote - by the outermost build only. A build inside another hands its text back to be
+   * substituted again, where the name its author wrote has a value: `[[nm|default:x]]` over
+   * `nm: '[[nm]]!'` with nothing below came out `[[nm]]!!`.
+   */
+  if (building === 1 && jsonConfig.includes(BASE_PREFIX)) jsonConfig = withoutBaseNames(jsonConfig);
   const hasOptional = new RegExp(`\\[\\[[^[\\]]*\\${'?'}\\]\\]`).test(jsonConfig);
   const marked = jsonConfig.includes(HA_MARK);
   const listEdits = jsonConfig.includes(`"${LIST_EDIT_KEY}"`);
