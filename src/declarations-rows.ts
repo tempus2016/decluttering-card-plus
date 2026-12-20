@@ -275,7 +275,10 @@ const asList = (text: string): unknown[] | undefined => {
 };
 
 /** What the fields behind a row's More settings show, by field. */
-export function moreData(row: DeclRow): Record<string, unknown> {
+export function moreData(row: DeclRow, types: Record<string, Record<string, unknown>> = {}): Record<string, unknown> {
+  // A named type's object selector (#617): the switch shows what the field takes, the type's
+  // own list or single when the row says nothing.
+  const objectList = typeGivesObject(row, types) ? { multiple: row.multiple ?? typeObjectIsList(row, types) } : {};
   return {
     description: row.description,
     group: row.group,
@@ -290,6 +293,7 @@ export function moreData(row: DeclRow): Record<string, unknown> {
     multiline: row.multiline,
     multiple: row.multiple,
     allow_empty: row.allow_empty,
+    ...objectList,
   };
 }
 
@@ -299,8 +303,12 @@ export function moreData(row: DeclRow): Record<string, unknown> {
  * list of numbers would come out as a list of words, and a `min:` written as a placeholder
  * would be dropped for not being a number - by an edit to the description.
  */
-export function withMore(row: DeclRow, data: Record<string, unknown>): DeclRow {
-  const shown = moreData(row);
+export function withMore(
+  row: DeclRow,
+  data: Record<string, unknown>,
+  types: Record<string, Record<string, unknown>> = {},
+): DeclRow {
+  const shown = moreData(row, types);
   const edited = (key: string): boolean => data[key] !== shown[key] && !(blank(data[key]) && blank(shown[key]));
   const text = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() ? value : undefined);
   let out = row;
@@ -311,8 +319,12 @@ export function withMore(row: DeclRow, data: Record<string, unknown>): DeclRow {
     if (edited(key)) out = withField(out, key, typeof data[key] === 'number' ? data[key] : undefined);
   }
   for (const key of ['multiline', 'multiple', 'allow_empty'] as const) {
-    if ((data[key] === true) !== (shown[key] === true))
-      out = withField(out, key, data[key] === true ? true : undefined);
+    if ((data[key] === true) === (shown[key] === true)) continue;
+    // A named type's object selector (#617): only what differs from the type is written, so
+    // `multiple: false` can make a list type single, and matching the type takes the key away.
+    if (key === 'multiple' && typeGivesObject(row, types)) {
+      out = withField(out, key, (data[key] === true) === typeObjectIsList(row, types) ? undefined : data[key] === true);
+    } else out = withField(out, key, data[key] === true ? true : undefined);
   }
   // One domain stays a word, several become a list - the two spellings the card reads.
   const listOrWord = (value: unknown): unknown => {
@@ -336,6 +348,12 @@ export function withMore(row: DeclRow, data: Record<string, unknown>): DeclRow {
  * the row turns into a list of objects (or, set false, back to one). A selector written on
  * the row is used as written, so the switch is not offered then.
  */
+/** Whether the object selector a row's named type gives takes a list of objects (#617). */
+function typeObjectIsList(row: DeclRow, types: Record<string, Record<string, unknown>>): boolean {
+  const object = (types[rowType(row)]?.selector as Record<string, any> | undefined)?.object;
+  return !!object && typeof object === 'object' && object.multiple === true;
+}
+
 export function typeGivesObject(row: DeclRow, types: Record<string, Record<string, unknown>> = {}): boolean {
   if (row.selector !== undefined) return false;
   const type = rowType(row);
