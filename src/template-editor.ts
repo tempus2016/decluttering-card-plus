@@ -43,6 +43,7 @@ import {
   dashboardIgnoreCodes,
   templateIgnoreCodes,
   unknownIgnoreFindings,
+  dashboardWrittenCodes,
 } from './lint-ignore';
 import { functionNamesOf, isFunctionTemplate } from './functions';
 import { getThingType, isVariablesShape, loadCardEditorPicker, previewExamples, setOrDelete } from './shared';
@@ -617,7 +618,7 @@ export class DeclutteringTemplateEditor extends LitElement implements LovelaceCa
       // The template is this dashboard's own, so its decluttering_lint_ignore: covers it (#586).
       const ignore = dashboardIgnoreCodes(ll);
       return [
-        ...unknownIgnoreFindings(ignore, DASHBOARD_LINT_IGNORE_KEY),
+        ...unknownIgnoreFindings(dashboardWrittenCodes(ll), DASHBOARD_LINT_IGNORE_KEY),
         ...lintTemplate(config, [...definedNames(resolved), ...givenNames(resolved), ...Object.keys(items)], {
           name: config.template,
           functions,
