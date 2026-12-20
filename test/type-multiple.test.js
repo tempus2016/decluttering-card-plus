@@ -111,3 +111,28 @@ check(
   [gives({ name: 'x', type: 'text' }), gives({ name: 'x', type: 'nope' })],
   [false, false],
 );
+
+// The template editor lints the template as written and hands the dashboard's types beside it,
+// so the single-default warning must read those types too, not only the ones the template carries.
+{
+  const raw = { variables: [], card: { type: 'markdown', content: 'x' } };
+  const editorLint = (variable) =>
+    lintTemplate({ ...raw, variables: [variable] }, [], { types: DASHBOARD.decluttering_types })
+      .filter((finding) => finding.key === 'lint.default_not_list')
+      .map((finding) => finding.path);
+  check(
+    'editor: a single object default on a dashboard type made a list is warned about',
+    editorLint({ name: 'm', type: 'toggle_type', multiple: true, default: { name: 'a' } }),
+    ['variables[0].default'],
+  );
+  check(
+    'editor: and on a dashboard list type',
+    editorLint({ name: 'm', type: 'toggle_list', default: { name: 'a' } }),
+    ['variables[0].default'],
+  );
+  check(
+    'editor: not when the variable stays single',
+    editorLint({ name: 'm', type: 'toggle_type', default: { name: 'a' } }),
+    [],
+  );
+}
