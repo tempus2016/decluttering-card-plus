@@ -8,6 +8,7 @@ import { tryPlaceholderIn } from '../playground';
 import { exampleSets, exampleVariables } from '../examples';
 import { collectSharedDeclarations, collectTemplates } from '../templates';
 import { definedNames, lintTemplate } from '../lint';
+import { dashboardIgnoreCodes } from '../lint-ignore';
 import { RESOLVERS, getDeclarations, normaliseVariables, templateDefaults, typesOf, variableName } from '../variables';
 import { localize } from '../localize';
 import { PREVIEW_EXAMPLE_EVENT, previewExamples } from '../shared';
@@ -305,7 +306,8 @@ export class DeclutteringCodeHooks extends LitElement {
       normaliseVariables(templateDefaults(resolved));
     // What the lint says will not work, by the name it names.
     const bad = new Map<string, string>();
-    for (const finding of lintTemplate(config, definedNames(resolved), { types: typesOf(resolved) })) {
+    const ignore = dashboardIgnoreCodes(ll);
+    for (const finding of lintTemplate(config, definedNames(resolved), { types: typesOf(resolved), ignore })) {
       if (finding.level !== 'warning') continue;
       const name = finding.params.name ?? finding.params.placeholder ?? finding.params.step;
       if (name) {

@@ -563,6 +563,8 @@
   "lint.condition_reads_itself": "{placeholder} is the value of \"{name}\", and its \"{step}\" reads \"{name}\" too. While that value is being worked out, \"{name}\" has none yet, so the condition never sees it as set. Check the name in the condition.",
   "lint.condition_malformed": "{key}: \"{condition}\" is not a condition this card can read, so it is ignored. Write a variable's name, !name, name=text or name!=text.",
   "lint.undeclared": "Read here but neither declared nor given a default, so every card has to set them: {names}.",
+  "lint.ignore_unknown": "{key} names \"{code}\", which is not a kind of finding that can be ignored, so it does nothing. Errors can never be ignored. The codes are: {codes}.",
+  "cli.ignored": "{count} ignored",
   "lint.undeclared_item": "Read here but neither declared nor given a default, so each with: or repeat: that fills in this template has to give them: {names}.",
   "lint.translation_unknown": "{placeholder} looks up \"{key}\", which no language in this template's language: block has.",
   "lint.translation_missing_in": "{language} has no text for {keys}, which other languages translate, so it shows another language's text there.",
