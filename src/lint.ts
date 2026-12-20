@@ -27,6 +27,7 @@ import {
   ENTRIES_STEP,
   isBuiltinStepName,
   REGISTRY_STEP,
+  SHARED_TYPES,
   VARIABLE_TYPES,
   resolveVariables,
   typesOf,
@@ -851,7 +852,12 @@ export function lintTemplateCounted(
     });
   }
 
-  lintSingleDefaults(template, findings);
+  // The editor lints the template as written and hands the dashboard's types beside it, so the
+  // declarations are read with those types, as the card and the CLI read them (#627, #617).
+  lintSingleDefaults(
+    options.types ? ({ ...template, [SHARED_TYPES]: options.types } as TemplateConfig) : template,
+    findings,
+  );
 
   // A code in lint_ignore: that names nothing that can be switched off (#586) - never itself ignored.
   const own = templateIgnoreCodes(template);
