@@ -563,6 +563,8 @@
   "lint.condition_reads_itself": "{placeholder} 是“{name}”的值，而其中的“{step}”也读取“{name}”。在计算这个值时，“{name}”还没有值，所以条件永远不会认为它已设置。请检查条件中的名称。",
   "lint.condition_malformed": "{key}:“{condition}”不是此卡片能识别的条件，因此被忽略。请写变量名、!name、name=text 或 name!=text。",
   "lint.undeclared": "在此读取，但既未声明也无默认值，因此每个卡片都必须设置：{names}。",
+  "lint.ignore_unknown": "{key} 中的 \"{code}\" 不是可以忽略的问题类型，因此不起作用。错误永远不能忽略。可用代码：{codes}。",
+  "cli.ignored": "已忽略 {count} 项",
   "lint.undeclared_item": "在此读取，但既未声明也无默认值，因此每个填充此模板的 with: 或 repeat: 都必须提供：{names}。",
   "lint.translation_unknown": "{placeholder} 查找“{key}”，但此模板 language: 块中没有任何语言包含它。",
   "lint.translation_missing_in": "{language} 没有 {keys} 的文本，而其他语言有翻译，因此那里会显示其他语言的文本。",

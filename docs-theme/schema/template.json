@@ -83,6 +83,94 @@
           "type": "boolean",
           "description": "Only for other templates to extend: left out of the card editor's template picker. Not inherited."
         },
+        "lint_ignore": {
+          "description": "Kinds of finding not to report for this template (#586): a code or a list of them, such as `unused` or `undeclared`. Adds to the dashboard's decluttering_lint_ignore. Errors cannot be ignored. Not inherited.",
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "unused",
+                "unset",
+                "unread",
+                "unknown_key",
+                "deprecated",
+                "after_default",
+                "check_condition_malformed",
+                "check_key_unknown",
+                "check_level_unknown",
+                "check_no_condition",
+                "check_not_mapping",
+                "checks_not_list",
+                "condition_malformed",
+                "condition_reads_itself",
+                "default_not_list",
+                "editor_hide_unknown",
+                "function_shadowed",
+                "group_not_mapping",
+                "group_unused",
+                "groups_not_mapping",
+                "language_entry_not_mapping",
+                "language_not_mapping",
+                "mixed_repeat_source",
+                "parameters_without_function",
+                "stray_close",
+                "strict_unknown",
+                "target_unknown",
+                "translation_missing_in",
+                "translation_unknown",
+                "unclosed",
+                "undeclared",
+                "undeclared_item",
+                "unknown_step",
+                "unknown_type",
+                "variable_missing_dash_space"
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "unused",
+                  "unset",
+                  "unread",
+                  "unknown_key",
+                  "deprecated",
+                  "after_default",
+                  "check_condition_malformed",
+                  "check_key_unknown",
+                  "check_level_unknown",
+                  "check_no_condition",
+                  "check_not_mapping",
+                  "checks_not_list",
+                  "condition_malformed",
+                  "condition_reads_itself",
+                  "default_not_list",
+                  "editor_hide_unknown",
+                  "function_shadowed",
+                  "group_not_mapping",
+                  "group_unused",
+                  "groups_not_mapping",
+                  "language_entry_not_mapping",
+                  "language_not_mapping",
+                  "mixed_repeat_source",
+                  "parameters_without_function",
+                  "stray_close",
+                  "strict_unknown",
+                  "target_unknown",
+                  "translation_missing_in",
+                  "translation_unknown",
+                  "unclosed",
+                  "undeclared",
+                  "undeclared_item",
+                  "unknown_step",
+                  "unknown_type",
+                  "variable_missing_dash_space"
+                ]
+              }
+            }
+          ]
+        },
         "editor_hide": {
           "anyOf": [
             {

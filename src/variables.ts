@@ -3780,7 +3780,122 @@ export function resolveVariables(
     if ('default' in declaration) combined.push(...normaliseEntry({ [declaration.name]: declaration.default }));
   }
   combined.push(...defaultList(template));
-  return withObjectFieldDefaults(firstDefinitionWins(combined), declarations);
+  return withObjectFieldDefaults(firstDefinitionWins(withInheritedValues(combined)), declarations);
+}
+
+/*
+ * #594: a value that reads its own name - `color: '[[color|default:red]]'` - reads the value
+ * the name would have had without it: the next definition further down the order above. That
+ * one, and its dotted names when it is a mapping, is copied under a hidden name the reads are
+ * pointed at, so a template default can sit over a dashboard-wide one and still fall back to
+ * its own. A lower definition that reads itself too reads the one below it, and so on. With
+ * nothing below, the hidden name is unset, and `default:`, `or:` and `?` work as for any other.
+ * Only a placeholder's head counts - `[[color]]`, `[[color.on|upper]]`, `[[a.[[color]]]]` - not
+ * a step's argument, and not an escaped `[[!color]]`, which is text.
+ */
+/*
+ * The hidden name is the name its author wrote behind a Unicode noncharacter, one per layer:
+ * noncharacters are set aside for a program's own use, so no name, value or key a user writes
+ * can look like one, and taking them out again never touches anything the user wrote.
+ */
+export const BASE_PREFIX = '\uFDD0';
+
+/** Whether a variable is one only the build reads: a value set under `clean:` (#524) or one a self-read falls back to (#594). */
+export function isHiddenName(name: string): boolean {
+  return isCleanName(name) || name.startsWith(BASE_PREFIX);
+}
+
+const BASE_NAMES = new RegExp(BASE_PREFIX, 'g');
+
+/** Text with every hidden fallback name (#594) said as the name its author wrote. */
+export function withoutBaseNames(text: string): string {
+  return text.includes(BASE_PREFIX) ? text.replace(BASE_NAMES, '') : text;
+}
+
+/** How many self-reads the variables point at a value below them (#594): each is one more step for the build. */
+export function selfReadSteps(list: VariablesConfig[]): number {
+  const json = JSON.stringify(list);
+  if (!json.includes(BASE_PREFIX)) return 0;
+  return new Set(json.match(new RegExp(`\\[\\[${BASE_PREFIX}+[^.|?\\]]*`, 'g'))).size;
+}
+
+const escapeForPattern = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The value with every placeholder whose head is `name`, or a dotted name under it, made to read `to`; `found` says whether it had any. */
+function pointedAt(value: unknown, name: string, to: string | undefined): { value: unknown; found: boolean } {
+  const pattern = new RegExp(`\\[\\[${escapeForPattern(name)}(?=[.|?\\]])`, 'g');
+  let found = false;
+  const walk = (node: unknown): unknown => {
+    if (typeof node === 'string') {
+      if (!node.includes('[[')) return node;
+      pattern.lastIndex = 0;
+      if (!pattern.test(node)) return node;
+      found = true;
+      return to === undefined ? node : node.replace(pattern, `[[${to}`);
+    }
+    if (Array.isArray(node)) return node.map(walk);
+    if (isPlainMapping(node)) {
+      const out: Record<string, unknown> = {};
+      for (const [key, item] of Object.entries(node)) out[key] = walk(item);
+      return out;
+    }
+    return node;
+  };
+  const out = walk(value);
+  return { value: found ? out : value, found };
+}
+
+/** Whether a value reads its own name as a placeholder head (#594). */
+export function readsItself(value: unknown, name: string): boolean {
+  return pointedAt(value, name, undefined).found;
+}
+
+/** A self-reading value as the build reads it, its self-reads pointed at the hidden name below (#594). */
+export function asBuildReads(value: unknown, name: string): unknown {
+  return pointedAt(value, name, `${BASE_PREFIX}${name}`).value;
+}
+
+/** The variables, in the order that decides which wins, with each self-read pointed at the value below it (#594). */
+export function withInheritedValues(list: VariablesConfig[]): VariablesConfig[] {
+  let out = list;
+  const names: string[] = [];
+  const seen = new Set<string>();
+  for (const entry of list) {
+    const key = firstKey(entry);
+    if (key === undefined || seen.has(key) || isHiddenName(key)) continue;
+    seen.add(key);
+    names.push(key);
+  }
+  for (const name of names) {
+    let current = name;
+    let from = 0;
+    for (;;) {
+      const at = out.findIndex((entry, index) => index >= from && firstKey(entry) === current);
+      if (at < 0) break;
+      const dotted = `${current}.`;
+      let end = at + 1;
+      while (end < out.length && firstKey(out[end])?.startsWith(dotted)) end++;
+      if (!readsItself(out[at][current], name)) break;
+      const hidden = `${BASE_PREFIX}${current}`;
+      const next = out.slice();
+      for (let index = at; index < end; index++) {
+        const key = firstKey(out[index]) as string;
+        next[index] = { [key]: pointedAt(out[index][key], name, hidden).value };
+      }
+      // The definitions further down, under the hidden name; the originals stay, losing as before.
+      const below: VariablesConfig[] = [];
+      for (let index = end; index < out.length; index++) {
+        const key = firstKey(out[index]);
+        if (key === current || key?.startsWith(dotted))
+          below.push({ [hidden + key.slice(current.length)]: out[index][key] });
+      }
+      out = [...next, ...below];
+      if (!below.length) break;
+      from = next.length;
+      current = hidden;
+    }
+  }
+  return out;
 }
 
 /*
@@ -4726,9 +4841,9 @@ export function patternIsSafe(pattern: string, textLength?: number): boolean {
 export function usedVariables(written: TemplateConfig | undefined): string[] {
   // A quoted with:/repeat: body (#498) is read as the two-line form; its hidden name is nobody's.
   const template = withInlineBodies(written);
-  return reachable(template, variableValues(resolveVariables(undefined, template))).filter(
-    (name) => !isInlineName(name),
-  );
+  // A self-read's hidden fallback (#594) is a use of the name its author wrote.
+  const names = reachable(template, variableValues(resolveVariables(undefined, template))).map(withoutBaseNames);
+  return [...new Set(names)].filter((name) => !isInlineName(name));
 }
 
 /** What is wrong with one use of a template: nothing here should stop the card saving. */
@@ -4779,7 +4894,9 @@ export function diagnoseInstance(
     for (const name of reachableFrom(placeholdersIn(body), values)) readByBodies.add(name);
   // Every name read, and every mapping one of them reaches into, worked out once.
   const reachedNames = new Set<string>();
-  for (const each of [...used, ...readByBodies]) {
+  for (const raw of [...used, ...readByBodies]) {
+    // A self-read's hidden fallback (#594) reads the name its author wrote.
+    const each = withoutBaseNames(raw);
     reachedNames.add(each);
     for (let at = each.indexOf('.'); at > 0; at = each.indexOf('.', at + 1)) reachedNames.add(each.slice(0, at));
   }
@@ -4834,7 +4951,9 @@ export function diagnoseInstance(
       .filter((declaration) => declaration.required === true)
       .map((declaration) => declaration.name),
   );
-  const result = { missing, unused, required: missing.filter((name) => insisted.has(name)) };
+  // A self-read with nothing below it (#594) leaves the name its author wrote unset.
+  const missingNames = [...new Set(missing.map(withoutBaseNames))];
+  const result = { missing: missingNames, unused, required: missingNames.filter((name) => insisted.has(name)) };
   // Left out when empty, so the result keeps its old shape for everything that reads it whole.
   return unusedVia.length ? { ...result, unusedVia } : result;
 }

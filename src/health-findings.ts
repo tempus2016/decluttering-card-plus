@@ -1,6 +1,14 @@
 import { LovelaceConfig } from 'custom-card-helpers';
 import { TemplateConfig } from './types';
-import { collectTemplates, checkDashboard, extendsLoops, deprecatedInUse, templatesReadVersion } from './templates';
+import {
+  collectTemplates,
+  checkDashboard,
+  extendsLoops,
+  deprecatedInUse,
+  ignoredCodesOf,
+  templatesReadVersion,
+  withoutIgnored,
+} from './templates';
 import { checkUnreadTemplateDefaults, checkUnreadVariables } from './unread';
 import { olderElsewhere, withVersionNotes } from './version-check';
 
@@ -39,15 +47,26 @@ export function sweepDashboard(
 ): HealthFindings {
   const older = lenders ? olderElsewhere(collectTemplates(ll), lenders.templates, lenders.from) : [];
   const pending = borrowing && !borrowed?.names;
-  const full = checkDashboard(ll, borrowing ? (borrowed?.names ?? []) : []);
+  const known = borrowed?.templates ?? collectTemplates(ll);
+  // What lint_ignore and decluttering_lint_ignore switch off is not listed (#586). A borrowed
+  // template answers to its own lint_ignore, so the codes are read with the borrowed ones known.
+  const quiet = ignoredCodesOf(ll, known);
+  const full = withoutIgnored(
+    checkDashboard(ll, borrowing ? (borrowed?.names ?? []) : [], { keepIgnored: true }),
+    quiet,
+  );
   const report = pending ? { ...full, missingTemplates: [], missingParents: [], unknownTemplateDefaults: [] } : full;
   const loops = extendsLoops(ll);
-  const retired = deprecatedInUse(ll);
-  const known = borrowed?.templates ?? collectTemplates(ll);
+  const retired = deprecatedInUse(ll).filter((each) => !quiet(each.template).has('deprecated'));
   // Each finding carries the change note that explains it, when its template keeps one (idea 43).
-  const unread = withVersionNotes(checkUnreadVariables(ll, known), known);
+  const unread = withVersionNotes(
+    checkUnreadVariables(ll, known).filter((each) => !quiet(each.template).has('unread')),
+    known,
+  );
   // A decluttering_template_defaults name its template never reads (#595). Held back like the rest while borrowed templates load.
-  const unreadDefaults = pending ? [] : checkUnreadTemplateDefaults(known);
+  const unreadDefaults = pending
+    ? []
+    : checkUnreadTemplateDefaults(known).filter((each) => !quiet(each.template).has('unread'));
   return { pending, report, loops, retired, older, unread, unreadDefaults };
 }
 

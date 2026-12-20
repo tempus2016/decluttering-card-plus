@@ -1,6 +1,6 @@
 import { LovelaceConfig } from 'custom-card-helpers';
 import { TemplateConfig } from '../types';
-import { deprecationOf, totalUsages } from '../templates';
+import { deprecationOf, ignoredCodesOf, totalUsages } from '../templates';
 import { localize } from '../localize';
 import { CONTENT_KEYS } from '../promote';
 
@@ -26,6 +26,8 @@ export interface PickerItem {
   borrowed?: string;
   /** Lower-cased text the filter looks through. */
   search: string;
+  /** `lint_ignore: unused` (#586): no card using it is on purpose, so the row does not say "unused". */
+  unusedIgnored?: true;
 }
 
 /** `base: true`: a template written only for others to extend, kept out of the pickers (#444). */
@@ -41,6 +43,7 @@ export function pickerItems(
   current?: string,
 ): PickerItem[] {
   const items: PickerItem[] = [];
+  const quiet = ignoredCodesOf(ll, templates);
   for (const [name, template] of Object.entries(templates)) {
     // An item template is not something a card can be built from.
     if (!CONTENT_KEYS.some((key) => key in (template as object))) continue;
@@ -64,6 +67,7 @@ export function pickerItems(
       deprecated: retired !== undefined,
       borrowed,
       search: [name, description ?? '', category ?? '', borrowed ?? ''].join(' ').toLowerCase(),
+      ...(quiet(name).has('unused') ? { unusedIgnored: true as const } : {}),
     });
   }
   const rank = (item: PickerItem): [number, string, number, string] => [
@@ -101,8 +105,8 @@ export function groupHeading(item: PickerItem, previous: PickerItem | undefined,
 }
 
 /** What the count says in a row. */
-export function countText(count: number, hass?: unknown): string {
-  if (count === 0) return localize('editor.picker.unused', undefined, hass as undefined);
+export function countText(count: number, hass?: unknown, unusedIgnored = false): string {
+  if (count === 0) return unusedIgnored ? '' : localize('editor.picker.unused', undefined, hass as undefined);
   if (count === 1) return localize('editor.picker.used_one', undefined, hass as undefined);
   return localize('editor.picker.used_many', { count }, hass as undefined);
 }

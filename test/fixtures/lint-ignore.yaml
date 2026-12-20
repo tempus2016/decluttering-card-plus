@@ -1,0 +1,53 @@
+title: Ignore fixture
+decluttering_templates:
+  spare_a:
+    card: { type: markdown, content: a }
+  spare_b:
+    card: { type: markdown, content: b }
+  spare_c:
+    card: { type: markdown, content: c }
+  room_tile:
+    variables:
+      - name: entity
+        required: true
+      - name: label
+    card:
+      type: tile
+      entity: '[[entity]]'
+      name: '[[label|or:lable]]'
+  room_entry:
+    item:
+      type: tile
+      entity: '[[room.light]]'
+      name: '[[room.name]]'
+  rooms_card:
+    card:
+      type: vertical-stack
+      cards: '[[rooms|repeat:room_entry]]'
+  old_tile:
+    deprecated: use room_tile
+    misspelt_key: true
+    card:
+      type: markdown
+      content: '[[text]]'
+  child_tile:
+    extends: lost_parent
+    card: { type: markdown, content: child }
+views:
+  - title: Rooms
+    cards:
+      - type: custom:decluttering-card-plus
+        template: room_tile
+        variables:
+          - colr: red
+      - type: custom:decluttering-card-plus
+        template: rooms_card
+        variables:
+          - rooms:
+              - { light: light.one, name: One }
+      - type: custom:decluttering-card-plus
+        template: old_tile
+        variables:
+          - text: hello
+      - type: custom:decluttering-card-plus
+        template: child_tile

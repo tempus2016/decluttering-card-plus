@@ -29,6 +29,7 @@ import {
   libraryShares,
   libraryRead,
   unreadDashboards,
+  ignoredCodesOf,
 } from './templates';
 import { BuildCache, buildKey } from './card-editor/build-cache';
 import { registryKey, sameRegistry } from './registry-index';
@@ -2485,7 +2486,9 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
           ${heading ? html`<div class="pick-heading">${heading}</div>` : html``}
           <div class="pick-name">
             <span>${item.label}</span>
-            <small class=${item.count === 0 ? 'unused' : ''}>${countText(item.count, this.hass)}</small>
+            <small class=${item.count === 0 && !item.unusedIgnored ? 'unused' : ''}
+              >${countText(item.count, this.hass, item.unusedIgnored)}</small
+            >
           </div>
           ${item.description ? html`<div class="pick-description">${item.description}</div>` : html``}
         </div>
@@ -4025,7 +4028,11 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
     const misplaced = misplacedOverrides(this._config, kind);
     const failed = this._failedChecks(template);
     // A key the chosen template has that no template reads, such as variblees: (#494).
-    const unknownKeys = unknownTemplateKeys(this._lovelace).filter((each) => each.template === this._config?.template);
+    // Not when the template or the dashboard switches the check off (#586).
+    const unknownKeys = unknownTemplateKeys(this._lovelace).filter(
+      (each) =>
+        each.template === this._config?.template && !ignoredCodesOf(this._lovelace)(each.template).has('unknown_key'),
+    );
     const alerts: DiagnosisAlert[] = [];
     const say = (level: DiagnosisAlert['level'], body: TemplateResult, fill = false): void => {
       alerts.push({ level, body, fill });

@@ -126,6 +126,12 @@ export interface TemplateConfig {
   suggest_for?: unknown;
   /** Only for other templates to extend: left out of the card editor's template picker. Not inherited. */
   base?: boolean;
+  /**
+   * Kinds of finding not to report for this template (#586): a code or a list of them, such as
+   * `unused` or `undeclared`. Adds to the dashboard's decluttering_lint_ignore. Errors cannot be
+   * ignored. Not inherited.
+   */
+  lint_ignore?: string | string[];
   /** Parts of the card editor this template has no use for - `repeat`, `extras`, `fit`, `advanced`, `defaults`, `preview` or an Advanced field. */
   editor_hide?: string | string[];
   /**
