@@ -385,3 +385,88 @@ check(
   }
   restore();
 }
+
+/*
+ * A `log` inside an item template that a worked-out value fills through `with:` or `repeat:`
+ * (#631): a default of `[[detections|with]]` whose item repeats another item template. Each of
+ * those nested builds keeps the card's log context, as a function's body does, and has none to
+ * keep for a card without debug: or a quiet build with no card.
+ */
+{
+  const inValues = [
+    ...variables,
+    { detection_list: '[[detections|with]]' },
+    { d: '[[tpl|with]]' },
+    { dm: '[[tplm|with]]' },
+    { flagged: '[[flag|log:cond]]' },
+  ];
+  const items = {
+    list_item: { default: { ret: { type: '[[name|log:inner]]', entity: '[[entity]]' } }, item: '[[ret|with]]' },
+    detections: {
+      default: {
+        source: [
+          { name: 'car', entity: 'binary_sensor.car' },
+          { name: 'cat', entity: 'binary_sensor.cat' },
+        ],
+      },
+      item: ['[[list_item|repeat:source]]'],
+    },
+    trigger: { item: '[[entity]]' },
+    tpl: { item: '[[name|log:body]]' },
+    tplm: { item: { a: '[[name|log:body]]' } },
+    each: { for_each: '[[list|log:fe]]', item: '[[item]]' },
+    row: { item: '[[item]]' },
+  };
+  const run = (content, { traced = false, quiet = new Set() } = {}) => {
+    calls = [];
+    const out = deepReplace(
+      inValues,
+      {},
+      content,
+      'my_card',
+      undefined,
+      quiet,
+      undefined,
+      0,
+      traced ? { ...newTrace(), logAs: CARD } : undefined,
+      undefined,
+      false,
+      { itemTemplates: items },
+    );
+    return { out, lines: logs().map((call) => [String(call.args[1]).split(' · ')[1], call.args[2]]) };
+  };
+  stub();
+  const nested = run({ entities: '[[trigger|repeat:detection_list]]' }, { traced: true });
+  check('a log in item templates filled by a default writes for each copy', nested.lines, [
+    ['inner:', 'car'],
+    ['inner:', 'cat'],
+  ]);
+  check('and the repeat still builds', nested.out, { entities: ['binary_sensor.car', 'binary_sensor.cat'] });
+  const body = run({ v: '[[d|upper]]' }, { traced: true });
+  check('a log in a with: body reached from a default writes once', body.lines, [['body:', 'Hall']]);
+  check('and the body still builds', body.out, { v: 'HALL' });
+  const mapped = run({ a: '[[dm.a]]', b: '[[dm|json]]' }, { traced: true });
+  check('a log in a mapping with: body reached from a default writes once', mapped.lines, [['body:', 'Hall']]);
+  check('and the mapping still reads', mapped.out, { a: 'Hall', b: '{"a":"Hall"}' });
+  const own = run({ v: '[[each|repeat]]' }, { traced: true });
+  check("a log in an item template's for_each writes", own.lines, [['fe:', ['p', 'q']]]);
+  check('and the for_each still repeats', own.out, { v: ['p', 'q'] });
+  const gated = run({ v: '[[row|repeat:list|if:flagged]]' }, { traced: true });
+  check("a log in a copy's if: condition writes once", gated.lines, [['cond:', 'on']]);
+  check('and the copies still build', gated.out, { v: ['p', 'q'] });
+  for (const [what, content] of [
+    ['through a default', { entities: '[[trigger|repeat:detection_list]]' }],
+    ['in a with: body from a default', { v: '[[d|upper]]' }],
+    ['in a mapping with: body from a default', { a: '[[dm.a]]', b: '[[dm|json]]' }],
+    ['in a for_each', { v: '[[each|repeat]]' }],
+    ["in a copy's if:", { v: '[[row|repeat:list|if:flagged]]' }],
+  ]) {
+    check(`a log ${what} logs nothing without debug:`, run(content).lines, []);
+    let quietLines;
+    withLogContext({ card: CARD }, () => {
+      quietLines = run(content, { quiet: true }).lines;
+    });
+    check(`a log ${what} in a quiet build with no card logs nothing`, quietLines, []);
+  }
+  restore();
+}
