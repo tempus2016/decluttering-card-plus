@@ -1,6 +1,8 @@
 import { TemplateConfig, VariablesConfig } from './types';
 import { localize } from './localize';
 import {
+  asBuildReads,
+  BASE_PREFIX,
   filledObject,
   getDeclarations,
   objectDefaults,
@@ -9,9 +11,11 @@ import {
   OWN_DEFAULTS,
   outerLet,
   ownVariables,
+  readsItself,
   templateDefaults,
   TEMPLATE_VALUES,
   VIEW_VALUES,
+  withoutBaseNames,
 } from './variables';
 import { CONSUMER_TYPES } from './templates';
 import type { PassedCheck } from './checks';
@@ -369,6 +373,8 @@ export interface VariableRow {
   worked?: Worked;
   /** Some of its object's fields came from their defaults (#482). */
   fieldDefaults?: boolean;
+  /** It reads its own name, so it reads the values these layers set further down, nearest first (#594). */
+  below?: string[];
 }
 
 /*
@@ -384,13 +390,17 @@ export function variableRows(
 ): VariableRow[] {
   const rows: VariableRow[] = [];
   const seen = new Set<string>();
-  const add = (entries: VariablesConfig[], from: (name: string) => string): void => {
-    for (const entry of entries) {
+  // Every definition, the losing ones too, for what a self-read falls back to (#594).
+  const all: { name: string; value: unknown; from: string }[] = [];
+  const add = (entries: VariablesConfig[], from: (name: string, index: number) => string): void => {
+    entries.forEach((entry, index) => {
       const name = Object.keys(entry)[0];
-      if (name === undefined || seen.has(name)) continue;
+      if (name === undefined) return;
+      all.push({ name, value: entry[name], from: from(name, index) });
+      if (seen.has(name)) return;
       seen.add(name);
-      rows.push({ variable: name, value: entry[name], from: from(name) });
-    }
+      rows.push({ variable: name, value: entry[name], from: from(name, index) });
+    });
   };
   const t = template as any;
   add(ownVariables(t?.let), () => 'let');
@@ -409,9 +419,25 @@ export function variableRows(
   );
   // A template copy carries the dashboard's shared values under its own `default:` list, and
   // remembers which were its own - anything else came from the dashboard.
-  const own =
-    t && OWN_DEFAULTS in t ? new Set(ownVariables(t[OWN_DEFAULTS]).map((entry) => Object.keys(entry)[0])) : undefined;
-  add(ownVariables(templateDefaults(t)), (name) => (own && !own.has(name) ? 'dashboard' : 'default'));
+  const own = t && OWN_DEFAULTS in t ? ownVariables(t[OWN_DEFAULTS]) : undefined;
+  const ownNames = own && new Set(own.map((entry) => Object.keys(entry)[0]));
+  // By place as well as name: the shared ones come after the template's own (#594 reads past one to the other).
+  add(ownVariables(templateDefaults(t)), (name, index) =>
+    own && (!ownNames?.has(name) || index >= own.length) ? 'dashboard' : 'default',
+  );
+  // A value that reads its own name reads the next one down, and that one may do the same (#594).
+  for (const row of rows) {
+    if (!readsItself(row.value, row.variable)) continue;
+    const below: string[] = [];
+    let at = all.findIndex((each) => each.name === row.variable);
+    for (;;) {
+      at = all.findIndex((each, index) => index > at && each.name === row.variable);
+      if (at < 0) break;
+      below.push(all[at].from);
+      if (!readsItself(all[at].value, row.variable)) break;
+    }
+    if (below.length) row.below = below;
+  }
   // Objects with fields filled from their defaults, as the build fills them (#482).
   for (const { name, defaults, multiple } of objectDefaults(getDeclarations(template))) {
     const row = rows.find((each) => each.variable === name);
@@ -513,7 +539,8 @@ export function workedOut(value: unknown, trace: BuildTrace, hass?: any): Worked
   const note = (placeholder: string, text: string): void => {
     if (noted.has(placeholder)) return;
     noted.add(placeholder);
-    steps.push([placeholder, text]);
+    // A self-read's hidden fallback (#594) is said as the name its author wrote.
+    steps.push([withoutBaseNames(placeholder), withoutBaseNames(text)]);
   };
   const text = (written: string): unknown => {
     let current = written;
@@ -551,7 +578,20 @@ export function workedOut(value: unknown, trace: BuildTrace, hass?: any): Worked
     }
     return node;
   };
-  return { value: walk(value), steps };
+  return { value: shownBecame(walk(value)), steps };
+}
+
+/** What a build made, with a self-read's hidden fallback (#594) left standing said as the name its author wrote. */
+export function shownBecame<T>(value: T): T {
+  if (typeof value === 'string') return withoutBaseNames(value) as T;
+  if (!value || typeof value !== 'object') return value;
+  const json = JSON.stringify(value);
+  return json.includes(BASE_PREFIX) ? JSON.parse(withoutBaseNames(json)) : value;
+}
+
+/** A row's value as the build reads it: a self-read points at what it falls back to (#594). */
+function readValue(row: VariableRow): unknown {
+  return row.below ? asBuildReads(row.value, row.variable) : row.value;
 }
 
 /*
@@ -577,7 +617,7 @@ export function workOutRows(
     return rows;
   }
   return rows.map((row) => {
-    const steps = workedOut(row.value, trace, hass).steps;
+    const steps = workedOut(readValue(row), trace, hass).steps;
     if (!built || typeof built !== 'object' || !PLAIN_NAME.test(row.variable)) return row;
     // One that came to nothing is taken out of what the quiet build made, as it would be from a card.
     const value = Object.prototype.hasOwnProperty.call(built, row.variable)
@@ -603,20 +643,21 @@ export function describeSection(
   const col = (key: string): string => localize(`trace.col_${key}`, undefined, hass);
   return {
     variables: section.variables.map((row) => {
-      const worked = row.worked ?? workedOut(row.value, section.trace, hass);
+      const worked = row.worked ?? workedOut(readValue(row), section.trace, hass);
       return {
         [col('variable')]: row.variable,
         [col('value')]: cell(row.value),
         [col('from')]:
           localize(`trace.from_${row.from}`, undefined, hass) +
-          (row.fieldDefaults ? ` + ${localize('trace.from_field_defaults', undefined, hass)}` : ''),
+          (row.fieldDefaults ? ` + ${localize('trace.from_field_defaults', undefined, hass)}` : '') +
+          (row.below ?? []).map((from) => ` → ${localize(`trace.from_${from}`, undefined, hass)}`).join(''),
         [col('final')]: cell(worked.value),
         [col('how')]: steps(worked),
       };
     }),
     placeholders: [...section.trace.placeholders].map(([placeholder, became]) => ({
-      [col('placeholder')]: placeholder,
-      [col('became')]: cell(became),
+      [col('placeholder')]: withoutBaseNames(placeholder),
+      [col('became')]: shownBecame(cell(became)),
     })),
     dropped: section.trace.dropped,
   };

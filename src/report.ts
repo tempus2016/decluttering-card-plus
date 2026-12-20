@@ -7,8 +7,10 @@ import {
   ItemTrace,
   itemTitle,
   itemValueRows,
+  shownBecame,
   TraceReport,
 } from './trace';
+import { withoutBaseNames } from './variables';
 import { toYaml } from './yaml';
 import { OutlineNode, outlineTags, reportOutline } from './report-outline';
 import { changesText, clockTime } from './rebuild';
@@ -427,13 +429,15 @@ export interface SectionTables {
 export function sectionTables(report: TraceReport, redacting: boolean, hass?: any): SectionTables[] {
   const hidden = (name: string, value: unknown): unknown =>
     redacting && SECRET_NAME.test(name) ? '<redacted>' : value;
-  const placeholdersOf = (trace: BuildTrace): Map<string, unknown> =>
-    new Map(
-      [...trace.placeholders].map(([placeholder, became]) => [
-        placeholder,
-        hidden(placeholderName(placeholder), became),
-      ]),
-    );
+  const placeholdersOf = (trace: BuildTrace): Map<string, unknown> => {
+    const out = new Map<string, unknown>();
+    for (const [placeholder, became] of trace.placeholders) {
+      // A self-read's hidden fallback (#594) is said as the name its author wrote; the first of two alike stays.
+      const shown = withoutBaseNames(placeholder);
+      if (!out.has(shown)) out.set(shown, hidden(placeholderName(shown), shownBecame(became)));
+    }
+    return out;
+  };
   /*
    * Each item template a `with:` or `repeat:` filled in, and each fill inside another: its
    * values as they ended up - so an `exists` or an `if:` that gave the wrong answer shows what

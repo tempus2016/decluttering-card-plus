@@ -50,7 +50,7 @@ check(
   true,
 );
 
-run({ w: '[[a]]' }, [{ a: '[[a]]' }]);
+run({ w: '[[a]]' }, [{ a: '[[b]]' }, { b: '[[a]]' }]);
 check(
   'a real loop still says so',
   said.some((m) => m.includes('[[a]]') && /itself/.test(m)),
