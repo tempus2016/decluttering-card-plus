@@ -1884,6 +1884,14 @@ function whoseText(templateName: string | undefined, itemTemplate: string | unde
   return templateName ? localize('warn.unresolved_template', { name: templateName }) : localize('warn.unresolved_this');
 }
 
+/*
+ * A loop as the author wrote it: a self-read's step through its hidden fallback (#594) is said
+ * as the name its author wrote, so `[[a]] → [[a]]` - one name read twice in a row - is one step.
+ */
+function loopAsWritten(loop: string[]): string[] {
+  return loop.map(withoutBaseNames).filter((name, index, all) => index === 0 || name !== all[index - 1]);
+}
+
 function deepReplaceBody(
   variables: VariablesConfig[] | undefined,
   templateConfig: TemplateConfig,
@@ -2980,18 +2988,20 @@ function deepReplaceBody(
     return Object.prototype.hasOwnProperty.call(values, head) && values[head] !== undefined;
   });
   if (looping.length) {
-    const which = looping.map((name) => `[[${shown(name)}]]`).join(', ');
+    // A self-read's hidden fallback (#594) is said as the name its author wrote, which may then be there twice.
+    const which = [...new Set(looping.map((name) => `[[${shown(name)}]]`))].join(', ');
     const whose = whoseText(templateName, extras?.itemTemplate);
     let loop: string[] | undefined;
     for (const inside of looping) {
       loop = findLoop(withoutOptional(inside).split('|')[0], values);
       if (loop) break;
     }
+    const written = loop && loopAsWritten(loop);
     const why =
-      loop?.length === 2
-        ? localize('warn.gave_up_self', { name: `[[${loop[0]}]]` })
-        : loop
-          ? localize('warn.gave_up_loop', { loop: loop.map((name) => `[[${name}]]`).join(' → ') })
+      written && written.length <= 2
+        ? localize('warn.gave_up_self', { name: `[[${written[0]}]]` })
+        : written
+          ? localize('warn.gave_up_loop', { loop: written.map((name) => `[[${name}]]`).join(' → ') })
           : localize('warn.gave_up_deep', { passes: MAX_PASSES });
     say(localize('warn.gave_up_names', { whose, which, why }));
     tell(looping);
