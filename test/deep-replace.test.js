@@ -2179,7 +2179,9 @@ check(
     { when: 'early' },
     { ids: ['light.a', 'light.b'] },
     { maps: [{ entity: 'sensor.t', name: 'T' }] },
-    { self: 'x[[self|with:a=1]]' },
+    // Two that fill each other in: one reading its own name reads the value below it (#594).
+    { self: 'x[[self_too|with:a=1]]' },
+    { self_too: 'y[[self|with:a=1]]' },
     { live_provider: 'ha' },
   ];
   const extras = {
