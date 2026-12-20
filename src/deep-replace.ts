@@ -2751,14 +2751,23 @@ function deepReplaceBody(
   /*
    * A value that reads its own name reads the one below it through a hidden name (#594), which
    * is one more step than the author wrote: each such step is free, so a chain that settled
-   * before a self-read was added still settles. Never more than doubles the passes.
+   * before a self-read was added still settles. Never more than doubles the passes. Counted
+   * only by a build that has used up the usual passes: counting reads every value, which on
+   * a large dashboard cost more than the build.
    */
-  const freePasses = Math.min(MAX_PASSES, selfReadSteps(variableArray));
-  const maxPasses = MAX_PASSES + freePasses;
+  let maxPasses = MAX_PASSES;
+  let freeCounted = false;
+  const passesLeft = (passes: number): boolean => {
+    if (passes < maxPasses) return true;
+    if (freeCounted) return false;
+    freeCounted = true;
+    maxPasses = MAX_PASSES + Math.min(MAX_PASSES, selfReadSteps(variableArray));
+    return passes < maxPasses;
+  };
   const substituteAll = (): void => {
     let passes = 0;
     let settled = false;
-    while (PLACEHOLDER.test(jsonConfig) && passes < maxPasses && budget.left > 0) {
+    while (PLACEHOLDER.test(jsonConfig) && passesLeft(passes) && budget.left > 0) {
       const before = jsonConfig;
       jsonConfig = substitutePass(
         jsonConfig,
