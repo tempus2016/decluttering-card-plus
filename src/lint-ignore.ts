@@ -78,6 +78,22 @@ export function ignoreCodes(value: unknown): string[] {
   return list.filter((each): each is string => typeof each === 'string').map((each) => each.trim());
 }
 
+/*
+ * Everything a key holds, as text, for the warning about codes nobody knows: a number, true, a
+ * mapping or a list inside the list switches nothing off, so it is said rather than dropped.
+ */
+export function writtenIgnoreCodes(value: unknown): string[] {
+  const list = Array.isArray(value) ? value : value === undefined || value === null ? [] : [value];
+  return list
+    .filter((each) => each !== undefined && each !== null)
+    .map((each) => (typeof each === 'string' ? each.trim() : (JSON.stringify(each) ?? String(each))));
+}
+
+/** Everything a dashboard's `decluttering_lint_ignore:` holds, as text, for the unknown-code warning. */
+export function dashboardWrittenCodes(ll: unknown): string[] {
+  return ll && typeof ll === 'object' ? writtenIgnoreCodes((ll as any)[DASHBOARD_LINT_IGNORE_KEY]) : [];
+}
+
 /** The codes a template's own `lint_ignore:` names. */
 export function templateIgnoreCodes(template: unknown): string[] {
   return template && typeof template === 'object' ? ignoreCodes((template as any)[LINT_IGNORE_KEY]) : [];

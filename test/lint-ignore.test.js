@@ -442,3 +442,27 @@ check(
   run('spare_a:\n  lint_ignore: undeclared\n  card: { type: markdown, content: "[[x]]" }\n').ignored,
   1,
 );
+
+// A value that is not text - a number, true, a mapping, a list inside the list - switches nothing
+// off, so it is pointed out like a misspelt code rather than dropped without a word.
+{
+  const said = (value) =>
+    lintTemplate({ lint_ignore: value, card: { type: 'markdown', content: 'x' } }, [], {})
+      .filter((finding) => finding.key === 'lint.ignore_unknown')
+      .map((finding) => finding.params.code);
+  check(
+    'lint_ignore: values that are not text are pointed out',
+    [said(5), said(true), said({ unused: true }), said(['unused', 7, null, ['unset']]), said(null), said('unused')],
+    [['5'], ['true'], ['{"unused":true}'], ['7', '["unset"]'], [], []],
+  );
+  const dashboard = (value) =>
+    cli
+      .lintText(
+        `decluttering_lint_ignore: ${value}\ndecluttering_templates:\n  t:\n    card: { type: markdown, content: x }\nviews:\n  - cards:\n      - type: custom:decluttering-card-plus\n        template: t\n`,
+        'd.yaml',
+      )
+      .findings.filter((finding) => finding.path === 'decluttering_lint_ignore')
+      .map((finding) => finding.line);
+  check('decluttering_lint_ignore: a mapping is pointed out at its line', dashboard('{ unused: true }'), [1]);
+  check('and a list holding a number', dashboard('[unused, 5]'), [1]);
+}
