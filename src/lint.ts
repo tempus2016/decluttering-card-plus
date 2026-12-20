@@ -578,6 +578,57 @@ function lintSelfConditions(template: TemplateConfig, findings: LintFinding[]): 
   });
 }
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+/*
+ * Whether a declaration takes several values (#627): a written selector saying `multiple: true`,
+ * or, with none written, `allowed:` with `multiple: true` and no `type:` other than select. A
+ * written selector wins, as it does in the editor. typeSelector is not asked: it warns on unknown types.
+ */
+function takesSeveral(declaration: VariableDeclaration): boolean {
+  if (isPlainObject(declaration.selector)) {
+    return Object.values(declaration.selector).some((inner) => isPlainObject(inner) && inner.multiple === true);
+  }
+  if (declaration.multiple !== true) return false;
+  if (declaration.type !== undefined && declaration.type !== 'select') return false;
+  const allowed = declaration.allowed as unknown;
+  return (Array.isArray(allowed) && allowed.length > 0) || typeof allowed === 'string';
+}
+
+/*
+ * A single value as the default of a variable that takes several (#627) reaches the card as text
+ * until the field is edited, which then quietly makes it a list. Said here; nothing is changed.
+ */
+function lintSingleDefaults(template: TemplateConfig, findings: LintFinding[]): void {
+  const single = (value: unknown): boolean =>
+    value !== undefined &&
+    value !== null &&
+    value !== '' &&
+    !Array.isArray(value) &&
+    !(typeof value === 'string' && value.includes('[['));
+  const shown = (value: unknown): string => {
+    if (typeof value === 'string') return value;
+    const text = JSON.stringify(value) ?? String(value);
+    return text.length > 60 ? `${text.slice(0, 60)}…` : text;
+  };
+  const say = (name: string, value: unknown, path: string): void => {
+    findings.push({ level: 'warning', key: 'lint.default_not_list', params: { name, value: shown(value) }, path });
+  };
+  const several = new Set<string>();
+  getDeclarations(template).forEach((declaration, index) => {
+    if (!takesSeveral(declaration)) return;
+    several.add(declaration.name);
+    if (single(declaration.default)) say(declaration.name, declaration.default, `variables[${index}].default`);
+  });
+  if (!several.size) return;
+  for (const entry of normaliseVariables(templateDefaults(template))) {
+    for (const [name, value] of Object.entries(entry)) {
+      if (several.has(name) && single(value)) say(name, value, `default.${name}`);
+    }
+  }
+}
+
 /*
  * `-name: x` under a mapping `variables:` is a list entry written without the space after its
  * dash (#590): YAML reads it as a variable called "-name" with "x" as its default, so the name
@@ -660,6 +711,8 @@ export function lintTemplate(
   }
   getDeclarations(template).forEach((declaration, index) => {
     if (declaration.default !== undefined) walkHoisted(declaration.default, `variables[${index}].default`);
+    // An allowed: made from a placeholder (#491) reads names the way a default does (#624).
+    if (declaration.allowed !== undefined) walkHoisted(declaration.allowed, `variables[${index}].allowed`);
     lintVisibility(declaration, `variables[${index}]`, scan);
   });
 
@@ -767,6 +820,8 @@ export function lintTemplate(
           : `variables[${unknown.index}].selector.object.fields.${unknown.field}.type`,
     });
   }
+
+  lintSingleDefaults(template, findings);
 
   // The same mistake written twice in one place is one thing to fix.
   const seen = new Set<string>();
