@@ -563,6 +563,8 @@
   "lint.condition_reads_itself": "{placeholder} är värdet för \"{name}\", och dess \"{step}\" läser också \"{name}\". Medan värdet räknas ut har \"{name}\" inget ännu, så villkoret ser det aldrig som satt. Kontrollera namnet i villkoret.",
   "lint.condition_malformed": "{key}: \"{condition}\" är inte ett villkor som det här kortet kan läsa, så det ignoreras. Skriv en variabels namn, !name, name=text eller name!=text.",
   "lint.undeclared": "Läses här men är varken deklarerade eller har standardvärde, så varje kort måste ange dem: {names}.",
+  "lint.ignore_unknown": "{key} nämner \"{code}\", som inte är en sorts fynd som kan ignoreras, så det gör ingenting. Fel kan aldrig ignoreras. Koderna är: {codes}.",
+  "cli.ignored": "{count} ignorerade",
   "lint.undeclared_item": "Läses här men är varken deklarerade eller har standardvärde, så varje with: eller repeat: som fyller i mallen måste ange dem: {names}.",
   "lint.translation_unknown": "{placeholder} slår upp \"{key}\", som inget språk i den här mallens language:-block har.",
   "lint.translation_missing_in": "{language} har ingen text för {keys}, som andra språk översätter, så där visas ett annat språks text.",

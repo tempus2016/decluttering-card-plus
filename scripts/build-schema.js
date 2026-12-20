@@ -246,6 +246,11 @@ function visibilitySchema(definitions) {
 }
 
 // The keys a template definition gets beyond what its type says, in template.json and card.json alike.
+function ignoreCodesSchema() {
+  const code = { type: 'string', enum: [...compiled('lint-ignore').IGNORE_CODES] };
+  return { anyOf: [code, { type: 'array', items: code }] };
+}
+
 function patchTemplateDefinition(schema, definitionName, { visibility }) {
   const definition = schema.definitions[definitionName];
   declarationByName(schema.definitions);
@@ -263,6 +268,11 @@ function patchTemplateDefinition(schema, definitionName, { visibility }) {
   definition.properties.extends = {
     description: definition.properties.extends.description,
     anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+  };
+  // The codes a finding can be switched off by (#586), the list the lint checks them against.
+  definition.properties.lint_ignore = {
+    description: definition.properties.lint_ignore.description,
+    ...ignoreCodesSchema(),
   };
   if (visibility) {
     definition.properties.visibility = {
@@ -372,6 +382,11 @@ function build() {
     decluttering_templates_from: {
       description: 'Dashboards to borrow templates from, by url path; "*" for all of them.',
       anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+    },
+    decluttering_lint_ignore: {
+      description:
+        'Kinds of finding not to report for every template this dashboard defines (#586): a code or a list of them, such as unused or undeclared. Errors cannot be ignored.',
+      ...ignoreCodesSchema(),
     },
   };
   // A strategy of another type is that strategy's business; one of ours is checked.

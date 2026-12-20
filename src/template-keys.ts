@@ -35,6 +35,7 @@ export const TEMPLATE_KEYS: readonly string[] = [
   'language',
   'let',
   'license',
+  'lint_ignore',
   'name',
   'on_error',
   'parameters',

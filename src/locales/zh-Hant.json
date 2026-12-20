@@ -563,6 +563,8 @@
   "lint.condition_reads_itself": "{placeholder} 是「{name}」的值，而其中的「{step}」也讀取「{name}」。在計算這個值時，「{name}」還沒有值，所以條件永遠不會認為它已設定。請檢查條件中的名稱。",
   "lint.condition_malformed": "{key}：「{condition}」不是此面板能讀取的條件，因此會被忽略。請寫變數名稱、!name、name=text 或 name!=text。",
   "lint.undeclared": "此處讀取了但既未宣告也無預設值，因此每個面板都必須設定：{names}。",
+  "lint.ignore_unknown": "{key} 中的「{code}」不是可以忽略的問題類型，因此不起作用。錯誤永遠不能忽略。可用代碼：{codes}。",
+  "cli.ignored": "已忽略 {count} 項",
   "lint.undeclared_item": "此處讀取了但既未宣告也無預設值，因此每個填入此範本的 with: 或 repeat: 都必須提供：{names}。",
   "lint.translation_unknown": "{placeholder} 查詢「{key}」，但此模板 language: 區塊中沒有任何語言有它。",
   "lint.translation_missing_in": "{language} 沒有 {keys} 的文字，而其他語言有翻譯，因此該處會顯示其他語言的文字。",

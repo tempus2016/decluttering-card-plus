@@ -10,12 +10,13 @@
  */
 import { CORE_SCHEMA, defineScalarTag, load, NOT_RESOLVED } from 'js-yaml';
 import { LovelaceConfig } from 'custom-card-helpers';
-import { lintTemplate, missingDashSpaces } from './lint';
+import { LintFinding, lintTemplateCounted, missingDashSpaces } from './lint';
 import { functionNamesOf, isFunctionTemplate } from './functions';
 import { isItemTemplate } from './structure';
 import {
   checkDashboard,
   collectDefaults,
+  ignoredCodesOf,
   collectSharedDeclarations,
   collectRawTemplates,
   collectTemplates,
@@ -27,6 +28,12 @@ import { checkUnreadTemplateDefaults, checkUnreadVariables } from './unread';
 import { localize } from './localize';
 import { loopNames } from './variables';
 import { placeholderJson } from './placeholder-text';
+import {
+  DASHBOARD_LINT_IGNORE_KEY,
+  dashboardIgnoreCodes,
+  isIgnoredFinding,
+  unknownIgnoreFindings,
+} from './lint-ignore';
 
 export type CliLevel = 'error' | 'warning' | 'info';
 
@@ -369,7 +376,27 @@ export function lintDashboard(
   partial = false,
   borrowed: Record<string, TemplateConfig> = {},
 ): CliFinding[] {
+  return lintDashboardCounted(config, file, text, partial, borrowed).findings;
+}
+
+/** lintDashboard, with how many findings lint_ignore and decluttering_lint_ignore left out (#586). */
+export function lintDashboardCounted(
+  config: LovelaceConfig | null | undefined,
+  file: string,
+  text?: string,
+  partial = false,
+  borrowed: Record<string, TemplateConfig> = {},
+): { findings: CliFinding[]; ignored: number } {
   const findings: CliFinding[] = [];
+  // What lint_ignore and decluttering_lint_ignore switch off (#586) is left out, and counted.
+  let ignored = 0;
+  const dashboardIgnore = dashboardIgnoreCodes(config);
+  const quiet = ignoredCodesOf(config, borrowed);
+  const off = (code: string, template: string, count = 1): boolean => {
+    if (!quiet(template).has(code)) return false;
+    ignored += count;
+    return true;
+  };
   // The template's line and the column its key starts at, for the findings about a whole template.
   const at = (template: string | undefined): { line: number; column?: number } => {
     if (!template) return { line: 0 };
@@ -398,6 +425,18 @@ export function lintDashboard(
     }
   }
   const shared = collectSharedDeclarations(config).map((declaration) => declaration.name);
+  // A code decluttering_lint_ignore does not know is said at its own line, with its near miss.
+  for (const unknown of unknownIgnoreFindings(dashboardIgnore, DASHBOARD_LINT_IGNORE_KEY)) {
+    findings.push({
+      file,
+      level: 'warning',
+      ...lineOrNone(lineOfTopPath(text, DASHBOARD_LINT_IGNORE_KEY)),
+      path: DASHBOARD_LINT_IGNORE_KEY,
+      message:
+        say(unknown.key, unknown.params) +
+        (unknown.params.closest ? say('error.did_you_mean', { closest: unknown.params.closest }) : ''),
+    });
+  }
 
   // The dashboard's own template wins a name it shares with a borrowed one.
   const reachable = { ...borrowed, ...templates };
@@ -425,15 +464,31 @@ export function lintDashboard(
   // What the dashboard's `|as:` steps name a repeat's entry (#630): an item template may read those.
   const loops = loopNames(placeholderJson([reachable, config]) ?? '');
   for (const name of Object.keys(templates).sort()) {
-    const linted = lintTemplate(written[name] ?? templates[name], known, { name, functions, loopNames: loops });
-    const dashes = missingDashSpaces(raw[name]).filter((one) => !linted.some((seen) => seen.path === one.path));
-    for (const finding of [...linted, ...dashes]) {
+    const linted = lintTemplateCounted(written[name] ?? templates[name], known, {
+      name,
+      functions,
+      ignore: dashboardIgnore,
+      loopNames: loops,
+    });
+    const all = [...linted.findings, ...linted.ignored];
+    const dashes = missingDashSpaces(raw[name]).filter((one) => !all.some((seen) => seen.path === one.path));
+    const dashesKept = dashes.filter((one) => !isIgnoredFinding(one, quiet(name)));
+    // Counted as they would have been shown: one for each name of an undeclared list (#579).
+    for (const each of [...linted.ignored, ...dashes.filter((one) => !dashesKept.includes(one))]) {
+      ignored += each.names && each.names.length > 1 ? each.names.length : 1;
+    }
+    for (const finding of [...linted.findings, ...dashesKept]) {
+      // A code lint_ignore does not know (#586) names its near miss, as the editor does.
+      const hint =
+        finding.params.closest && finding.key === 'lint.ignore_unknown'
+          ? say('error.did_you_mean', { closest: finding.params.closest })
+          : '';
       // Several variables read but not declared: one finding each, at the place it is read,
       // so a long list is not one line nobody can act on (#579). The editor keeps the one.
       const parts =
         finding.names && finding.names.length > 1
           ? finding.names.map((one) => ({ path: one.path, message: say(finding.key, { names: one.name }) }))
-          : [{ path: finding.path, message: say(finding.key, finding.params) }];
+          : [{ path: finding.path, message: say(finding.key, finding.params) + hint }];
       for (const part of parts) {
         const where = lineOfPath(text, name, part.path);
         findings.push({
@@ -451,8 +506,16 @@ export function lintDashboard(
   // The shared block itself: how its placeholders are written. Whose names they read is each template's affair.
   const sharedBlock = (config as unknown as Record<string, unknown> | null | undefined)?.[DEFAULTS_KEY];
   if (sharedBlock && typeof sharedBlock === 'object') {
-    for (const finding of lintTemplate({ default: sharedBlock } as TemplateConfig, known, { functions })) {
-      if (NAME_FINDINGS.includes(finding.key) || !finding.path.startsWith('default')) continue;
+    // The shared block is the dashboard's own, so its decluttering_lint_ignore covers it (#586).
+    const linted = lintTemplateCounted({ default: sharedBlock } as TemplateConfig, known, {
+      functions,
+      ignore: dashboardIgnore,
+    });
+    const counts = (finding: LintFinding): boolean =>
+      !NAME_FINDINGS.includes(finding.key) && finding.path.startsWith('default');
+    ignored += linted.ignored.filter(counts).length;
+    for (const finding of linted.findings) {
+      if (!counts(finding)) continue;
       const path = DEFAULTS_KEY + finding.path.slice('default'.length);
       const where = lineOfTopPath(text, path);
       findings.push({
@@ -474,7 +537,7 @@ export function lintDashboard(
         unknownKeys: [],
         unknownTemplateDefaults: [],
       }
-    : checkDashboard(config, Object.keys(borrowed));
+    : checkDashboard(config, Object.keys(borrowed), { keepIgnored: true });
   for (const missing of health.missingParents) {
     findings.push({
       file,
@@ -510,6 +573,7 @@ export function lintDashboard(
     }))
     .filter((unset) => unset.names.length);
   for (const unset of unsetVariables) {
+    if (off('unset', unset.template)) continue;
     findings.push({
       file,
       level: 'warning',
@@ -524,6 +588,7 @@ export function lintDashboard(
     });
   }
   for (const unused of health.unusedTemplates) {
+    if (off('unused', unused)) continue;
     findings.push({
       file,
       level: 'warning',
@@ -535,6 +600,7 @@ export function lintDashboard(
   }
 
   for (const unknown of health.unknownKeys) {
+    if (off('unknown_key', unknown.template)) continue;
     findings.push({
       file,
       level: 'warning',
@@ -558,6 +624,7 @@ export function lintDashboard(
     });
   }
   for (const unread of partial ? [] : checkUnreadTemplateDefaults(templates)) {
+    if (off('unread', unread.template)) continue;
     const path = `decluttering_template_defaults.${unread.template}.${unread.name}`;
     findings.push({
       file,
@@ -571,6 +638,7 @@ export function lintDashboard(
     });
   }
   for (const unread of partial ? [] : checkUnreadVariables(config, templates)) {
+    if (off('unread', unread.template)) continue;
     const extra =
       unread.where === 'for_each'
         ? say('tools.health_unread_for_each')
@@ -605,6 +673,7 @@ export function lintDashboard(
   }
 
   for (const retired of partial ? [] : deprecatedInUse(config)) {
+    if (off('deprecated', retired.template)) continue;
     const uses = [
       ...retired.views.map((view) => say('tools.health_view_uses', { view: view.title, count: view.count })),
       ...retired.templates.map((name) => say('tools.health_template_uses', { name })),
@@ -622,13 +691,14 @@ export function lintDashboard(
   }
 
   const order: Record<CliLevel, number> = { error: 0, warning: 1, info: 2 };
-  return findings.sort(
+  findings.sort(
     (a, b) =>
       a.line - b.line ||
       (a.column ?? 0) - (b.column ?? 0) ||
       order[a.level] - order[b.level] ||
       a.path.localeCompare(b.path),
   );
+  return { findings, ignored };
 }
 
 // The keys one of which makes a mapping a template: something to build, or a parent to build it from.
@@ -684,21 +754,25 @@ function lintBare(
   file: string,
   text: string,
   borrowed: Record<string, TemplateConfig>,
-): CliFinding[] {
+): { findings: CliFinding[]; ignored: number } {
   const asBlock = `decluttering_templates:\n${text
     .split('\n')
     .map((line) => (line.trim() ? `  ${line}` : line))
     .join('\n')}`;
   const wrapped = { decluttering_templates: config } as unknown as LovelaceConfig;
-  return lintDashboard(wrapped, file, asBlock, true, borrowed).map((finding) =>
-    finding.line > 0
-      ? {
-          ...finding,
-          line: finding.line - 1,
-          ...(finding.column !== undefined ? { column: Math.max(1, finding.column - 2) } : {}),
-        }
-      : finding,
-  );
+  const { findings, ignored } = lintDashboardCounted(wrapped, file, asBlock, true, borrowed);
+  return {
+    ignored,
+    findings: findings.map((finding) =>
+      finding.line > 0
+        ? {
+            ...finding,
+            line: finding.line - 1,
+            ...(finding.column !== undefined ? { column: Math.max(1, finding.column - 2) } : {}),
+          }
+        : finding,
+    ),
+  };
 }
 
 /** Parse and lint one file's text. A file that will not parse is one error. */
@@ -706,7 +780,7 @@ export function lintText(
   text: string,
   file: string,
   borrowed: Record<string, TemplateConfig> = {},
-): { findings: CliFinding[]; tags: string[] } {
+): { findings: CliFinding[]; tags: string[]; ignored: number } {
   const parsed = parseDashboard(text);
   if (parsed.error !== undefined) {
     return {
@@ -721,12 +795,15 @@ export function lintText(
         },
       ],
       tags: parsed.tags,
+      ignored: 0,
     };
   }
   try {
-    if (isBareTemplates(parsed.config))
-      return { findings: lintBare(parsed.config, file, text, borrowed), tags: parsed.tags };
-    return { findings: lintDashboard(parsed.config, file, text, parsed.tags.length > 0, borrowed), tags: parsed.tags };
+    if (isBareTemplates(parsed.config)) return { ...lintBare(parsed.config, file, text, borrowed), tags: parsed.tags };
+    return {
+      ...lintDashboardCounted(parsed.config, file, text, parsed.tags.length > 0, borrowed),
+      tags: parsed.tags,
+    };
   } catch (err) {
     // A shape no check expected: one finding for the file, and the files after it are still read.
     return {
@@ -740,6 +817,7 @@ export function lintText(
         },
       ],
       tags: parsed.tags,
+      ignored: 0,
     };
   }
 }
@@ -749,14 +827,17 @@ export interface Summary {
   warnings: number;
   infos: number;
   files: number;
+  /** Findings lint_ignore and decluttering_lint_ignore left out (#586), when there were any. */
+  ignored?: number;
 }
 
-export function summarise(findings: CliFinding[], files: number): Summary {
+export function summarise(findings: CliFinding[], files: number, ignored = 0): Summary {
   return {
     errors: findings.filter((finding) => finding.level === 'error').length,
     warnings: findings.filter((finding) => finding.level === 'warning').length,
     infos: findings.filter((finding) => finding.level === 'info').length,
     files,
+    ...(ignored > 0 ? { ignored } : {}),
   };
 }
 
@@ -764,7 +845,9 @@ const plural = (count: number, word: string): string => `${count} ${word}${count
 
 export function summaryLine(summary: Summary, ms?: number): string {
   const parts = [plural(summary.errors, 'error'), plural(summary.warnings, 'warning'), `${summary.infos} info`];
-  return `${parts.join(', ')} in ${plural(summary.files, 'file')}${ms !== undefined ? ` · ${(ms / 1000).toFixed(1)} s` : ''}`;
+  // What was left out on purpose is still counted, so nothing disappears quietly (#586).
+  const ignored = summary.ignored ? `, ${say('cli.ignored', { count: summary.ignored })}` : '';
+  return `${parts.join(', ')} in ${plural(summary.files, 'file')}${ignored}${ms !== undefined ? ` · ${(ms / 1000).toFixed(1)} s` : ''}`;
 }
 
 export type CliFormat = 'text' | 'github' | 'vscode' | 'json';

@@ -38,6 +38,12 @@ import { localize, onLanguageLoaded } from './localize';
 import { sameConfig } from './undo';
 import { LintFinding } from './lint';
 import { definedNames, givenNames, lintTemplate } from './lint';
+import {
+  DASHBOARD_LINT_IGNORE_KEY,
+  dashboardIgnoreCodes,
+  templateIgnoreCodes,
+  unknownIgnoreFindings,
+} from './lint-ignore';
 import { functionNamesOf, isFunctionTemplate } from './functions';
 import { getThingType, isVariablesShape, loadCardEditorPicker, previewExamples, setOrDelete } from './shared';
 import {
@@ -608,14 +614,20 @@ export class DeclutteringTemplateEditor extends LitElement implements LovelaceCa
         ...functionNamesOf(items),
         ...(isFunctionTemplate(config) && config.template ? [config.template] : []),
       ];
-      return lintTemplate(config, [...definedNames(resolved), ...givenNames(resolved), ...Object.keys(items)], {
-        name: config.template,
-        functions,
-        // The dashboard's and the library's types as well as its own (#472).
-        types: typesOf(resolved ?? config),
-        // What the dashboard's `|as:` steps name a repeat's entry (#630), for an item template.
-        loopNames: loopNames(placeholderJson([items, ll?.views ?? null, config]) ?? ''),
-      });
+      // The template is this dashboard's own, so its decluttering_lint_ignore: covers it (#586).
+      const ignore = dashboardIgnoreCodes(ll);
+      return [
+        ...unknownIgnoreFindings(ignore, DASHBOARD_LINT_IGNORE_KEY),
+        ...lintTemplate(config, [...definedNames(resolved), ...givenNames(resolved), ...Object.keys(items)], {
+          name: config.template,
+          functions,
+          // The dashboard's and the library's types as well as its own (#472).
+          types: typesOf(resolved ?? config),
+          ignore,
+          // What the dashboard's `|as:` steps name a repeat's entry (#630), for an item template.
+          loopNames: loopNames(placeholderJson([items, ll?.views ?? null, config]) ?? ''),
+        }),
+      ];
     });
     if (!findings.length) return html``;
     return html`${findings.map(
@@ -1228,9 +1240,15 @@ export class DeclutteringTemplateEditor extends LitElement implements LovelaceCa
     const ll = this._savedLovelace;
     if (!name || !ll) return { usages: html``, share: html`` };
     const counts = this._counts(ll, name);
+    // Unused on purpose - lint_ignore: unused, here or on the dashboard (#586) - is not pointed out.
+    const unusedIgnored = [...templateIgnoreCodes(this._config), ...dashboardIgnoreCodes(ll)].includes('unused');
     const usages =
       counts.usages === 0
-        ? html`<span class="pill grey" title=${localize('template_editor.pill_unused', undefined, this.hass)}>0</span>`
+        ? unusedIgnored
+          ? html``
+          : html`<span class="pill grey" title=${localize('template_editor.pill_unused', undefined, this.hass)}
+              >0</span
+            >`
         : html`<span class="pill">${counts.usages}</span>${
               counts.unset
                 ? html`<span class="pill warn"

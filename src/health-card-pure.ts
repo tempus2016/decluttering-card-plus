@@ -1,6 +1,6 @@
 import { LovelaceConfig } from 'custom-card-helpers';
 import { TemplateConfig, VariablesConfig } from './types';
-import { CONSUMER_TYPES, closestTemplate, deprecationOf } from './templates';
+import { CONSUMER_TYPES, closestTemplate, deprecationOf, ignoredCodesOf } from './templates';
 import { diagnoseInstance, forEachNames, normaliseVariables, POSITION_NAMES } from './variables';
 import { isRegistrySource, registryNames } from './registry';
 import { rebuildOnEntities } from './rebuild';
@@ -137,6 +137,8 @@ export function healthEntries(
   const available = Object.keys(templates);
   const itemNames = available.filter((name) => 'item' in (templates[name] ?? {}));
   const views: any[] = Array.isArray((ll as any)?.views) ? (ll as any).views : [];
+  // What lint_ignore and decluttering_lint_ignore switch off is not counted (#586), as the panel does not list it.
+  const quiet = ignoredCodesOf(ll, templates);
 
   const inspect = (card: any, view: HealthEntry['view'], path: number[], handed: string[]): void => {
     if (!card || typeof card !== 'object') return;
@@ -173,13 +175,13 @@ export function healthEntries(
           ...itemNames,
         ].map((name) => ({ [name]: null }) as VariablesConfig);
         const missing = diagnoseInstance(variables, template, supplements).missing;
-        if (missing.length) {
+        if (missing.length && !quiet(card.template).has('unset')) {
           counts.unset += 1;
           problems += 1;
           if (kinds.includes('unset')) entries.push({ kind: 'unset', ...base, names: missing });
         }
         const retired = deprecationOf(template);
-        if (retired !== undefined) {
+        if (retired !== undefined && !quiet(card.template).has('deprecated')) {
           counts.deprecated += 1;
           problems += 1;
           if (kinds.includes('deprecated')) entries.push({ kind: 'deprecated', ...base, message: retired });
