@@ -834,6 +834,7 @@
   "declarations.allowed": "Toegestane waarden, gescheiden door komma's",
   "declarations.multiline": "Ruimte voor meer dan één regel",
   "declarations.multiple": "Meer dan één kiezen",
+  "declarations.multiple_objects": "Een lijst, niet één",
   "declarations.pattern": "Patroon waaraan de waarde moet voldoen",
   "declarations.selector": "Selector (geavanceerd)",
   "declarations.add": "Variabele toevoegen",

@@ -834,6 +834,7 @@
   "declarations.allowed": "Valores permitidos, separados por vírgulas",
   "declarations.multiline": "Espaço para mais de uma linha",
   "declarations.multiple": "Escolher mais de um",
+  "declarations.multiple_objects": "Uma lista, não só um",
   "declarations.pattern": "Padrão que o valor deve seguir",
   "declarations.selector": "Seletor (avançado)",
   "declarations.add": "Adicionar uma variável",

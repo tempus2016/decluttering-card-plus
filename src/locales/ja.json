@@ -834,6 +834,7 @@
   "declarations.allowed": "使用できる値 (カンマ区切り)",
   "declarations.multiline": "複数行入力",
   "declarations.multiple": "複数選択",
+  "declarations.multiple_objects": "1つではなくリストにする",
   "declarations.pattern": "値が一致すべきパターン",
   "declarations.selector": "セレクター (詳細)",
   "declarations.add": "変数を追加",

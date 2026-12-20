@@ -128,7 +128,7 @@ here.
   the last 20 deleted or replaced templates to restore. Variables are edited as rows, with
   help beside each field, and a template can show or hide its fields, or whole groups of them,
   depending on the others. A field's shape can be named once and reused as a type of your own
-  (`decluttering_types:`), an object's fields fill in from their own defaults, which can read the entry's other fields
+  (`decluttering_types:`), with `multiple:` on the variable making one object type a single entry or a list, an object's fields fill in from their own defaults, which can read the entry's other fields
   (`[[__this__.name]]`), a dropdown can show a label for each value it stores or let you pick
   several (`multiple: true`), and the card editor points out fields you set by hand that an
   edit left behind.

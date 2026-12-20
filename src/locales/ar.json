@@ -834,6 +834,7 @@
   "declarations.allowed": "القيم المسموح بها، مفصولة بفواصل",
   "declarations.multiline": "مساحة لأكثر من سطر",
   "declarations.multiple": "اختيار أكثر من قيمة",
+  "declarations.multiple_objects": "قائمة منها، لا عنصر واحد",
   "declarations.pattern": "النمط الذي يجب أن تطابقه القيمة",
   "declarations.selector": "المحدِّد (متقدم)",
   "declarations.add": "إضافة متغير",

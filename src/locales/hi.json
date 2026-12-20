@@ -834,6 +834,7 @@
   "declarations.allowed": "अनुमत मान, कॉमा से अलग",
   "declarations.multiline": "एक से ज़्यादा लाइन की जगह",
   "declarations.multiple": "एक से ज़्यादा चुनें",
+  "declarations.multiple_objects": "एक नहीं, इनकी सूची",
   "declarations.pattern": "पैटर्न जिससे मान मेल खाना चाहिए",
   "declarations.selector": "Selector (उन्नत)",
   "declarations.add": "वेरिएबल जोड़ें",

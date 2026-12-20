@@ -834,6 +834,7 @@
   "declarations.allowed": "Tillåtna värden, separerade med kommatecken",
   "declarations.multiline": "Plats för mer än en rad",
   "declarations.multiple": "Välj fler än en",
+  "declarations.multiple_objects": "En lista, inte en",
   "declarations.pattern": "Mönster som värdet måste matcha",
   "declarations.selector": "Väljare (avancerat)",
   "declarations.add": "Lägg till en variabel",

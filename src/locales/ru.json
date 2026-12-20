@@ -834,6 +834,7 @@
   "declarations.allowed": "Допустимые значения через запятую",
   "declarations.multiline": "Несколько строк",
   "declarations.multiple": "Несколько значений",
+  "declarations.multiple_objects": "Список, а не один",
   "declarations.pattern": "Шаблон, которому должно соответствовать значение",
   "declarations.selector": "Селектор (дополнительно)",
   "declarations.add": "Добавить переменную",

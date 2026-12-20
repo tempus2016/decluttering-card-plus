@@ -834,6 +834,7 @@
   "declarations.allowed": "Allowed values, separated by commas",
   "declarations.multiline": "Room for more than one line",
   "declarations.multiple": "Pick more than one",
+  "declarations.multiple_objects": "A list of these, not one",
   "declarations.pattern": "Pattern the value must match",
   "declarations.selector": "Selector (advanced)",
   "declarations.add": "Add a variable",

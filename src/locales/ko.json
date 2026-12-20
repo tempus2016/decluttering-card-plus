@@ -834,6 +834,7 @@
   "declarations.allowed": "허용 값 (쉼표로 구분)",
   "declarations.multiline": "여러 줄 입력",
   "declarations.multiple": "여러 개 선택",
+  "declarations.multiple_objects": "하나가 아닌 목록",
   "declarations.pattern": "값이 일치해야 하는 패턴",
   "declarations.selector": "선택기 (고급)",
   "declarations.add": "변수 추가",

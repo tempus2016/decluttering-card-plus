@@ -834,6 +834,7 @@
   "declarations.allowed": "অনুমোদিত মান, কমা দিয়ে আলাদা",
   "declarations.multiline": "একাধিক লাইনের জায়গা",
   "declarations.multiple": "একাধিক মান বাছাই",
+  "declarations.multiple_objects": "একটির বদলে এগুলোর তালিকা",
   "declarations.pattern": "মানকে যে প্যাটার্নের সাথে মিলতে হবে",
   "declarations.selector": "সিলেক্টর (উন্নত)",
   "declarations.add": "একটি ভেরিয়েবল যোগ করুন",

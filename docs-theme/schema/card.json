@@ -904,7 +904,7 @@
         },
         "multiple": {
           "type": "boolean",
-          "description": "With `allowed:`, a dropdown that takes several of the values, set as a list (#491)."
+          "description": "With `allowed:`, a dropdown that takes several of the values, set as a list (#491). With a `type:` of your own whose selector is `object:`, whether the field takes a list of objects or one (#617), so one type serves as both."
         },
         "show_if": {
           "anyOf": [
@@ -1183,7 +1183,7 @@
         },
         "multiple": {
           "type": "boolean",
-          "description": "With `allowed:`, a dropdown that takes several of the values, set as a list (#491)."
+          "description": "With `allowed:`, a dropdown that takes several of the values, set as a list (#491). With a `type:` of your own whose selector is `object:`, whether the field takes a list of objects or one (#617), so one type serves as both."
         },
         "show_if": {
           "anyOf": [

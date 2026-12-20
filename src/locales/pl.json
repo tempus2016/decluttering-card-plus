@@ -834,6 +834,7 @@
   "declarations.allowed": "Dozwolone wartości, oddzielone przecinkami",
   "declarations.multiline": "Miejsce na więcej niż jeden wiersz",
   "declarations.multiple": "Wybór więcej niż jednej",
+  "declarations.multiple_objects": "Lista, nie jeden",
   "declarations.pattern": "Wzorzec, do którego musi pasować wartość",
   "declarations.selector": "Selektor (zaawansowane)",
   "declarations.add": "Dodaj zmienną",
