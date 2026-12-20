@@ -5,7 +5,7 @@
  */
 const { check } = require('./check');
 const { declarationSelector, validateDeclared } = require('../.test-build/variables');
-const { filledAllowed } = require('../.test-build/card-editor/defaults');
+const { filledAllowed, fillAllowed } = require('../.test-build/card-editor/defaults');
 
 const three = ['show_diagnostics', 'toggle_show_alerts', 'toggle_triggered_view'];
 const options = three.map((value) => ({ value, label: value }));
@@ -164,3 +164,24 @@ check(
   }),
   [],
 );
+
+// #624: whether an allowed: made from a placeholder could not be filled in, said rather than dropped.
+check(
+  'an allowed: naming something nobody sets is reported as not filled in',
+  fillAllowed({ name: 'pick', allowed: '[[pick_choices:with]]' }, [], tpl),
+  { declaration: { name: 'pick', allowed: undefined }, unresolved: true },
+);
+check(
+  'one the item template fills is not',
+  fillAllowed(declaration, [], tpl, undefined, { itemTemplates: items }).unresolved,
+  false,
+);
+check(
+  'one filled on purpose with nothing is not',
+  fillAllowed({ name: 'menu', allowed: '[[none]]' }, [{ none: '' }], tpl),
+  { declaration: { name: 'menu', allowed: undefined }, unresolved: false },
+);
+check('a written list is left alone', fillAllowed({ name: 'menu', allowed: three }, [], tpl), {
+  declaration: { name: 'menu', allowed: three },
+  unresolved: false,
+});

@@ -2091,6 +2091,8 @@ function deepReplaceBody(
       entry = { ...from, source: found.source, trace: itemTrace };
       (trace.items ??= []).push(entry);
     }
+    // The copy is part of the build that fills it, so its `log` steps speak when that build's do (#631).
+    bodyOfFill = true;
     const filled = deepReplace(
       [...own, ...variableArray],
       found.template,
@@ -2164,19 +2166,21 @@ function deepReplaceBody(
     const own = (raw: unknown): unknown => {
       const below = deeper(name, placeholderJson(raw));
       if (!below) return raw;
-      return deepReplace(
-        variableArray,
-        template,
-        raw,
-        templateName,
-        hass,
-        true,
-        undefined,
-        depth,
-        undefined,
-        undefined,
-        false,
-        below,
+      return forThisBuild(() =>
+        deepReplace(
+          variableArray,
+          template,
+          raw,
+          templateName,
+          hass,
+          true,
+          undefined,
+          depth,
+          undefined,
+          undefined,
+          false,
+          below,
+        ),
       );
     };
     if (template.for_each_from !== undefined) {
@@ -2201,19 +2205,21 @@ function deepReplaceBody(
   const filledSource = (name: string, source: unknown): unknown => {
     const below = deeper(name, placeholderJson(source));
     if (!below) return source;
-    return deepReplace(
-      variableArray,
-      {},
-      source,
-      templateName,
-      hass,
-      true,
-      undefined,
-      depth,
-      undefined,
-      undefined,
-      false,
-      below,
+    return forThisBuild(() =>
+      deepReplace(
+        variableArray,
+        {},
+        source,
+        templateName,
+        hass,
+        true,
+        undefined,
+        depth,
+        undefined,
+        undefined,
+        false,
+        below,
+      ),
     );
   };
   // What a `with:` lays over the variables: `a=1,b=2` pairs read as text, or a mapping variable.
@@ -2224,19 +2230,21 @@ function deepReplaceBody(
       (name, value) => {
         const below = deeper(name, value);
         if (!below) return value;
-        return deepReplace(
-          variableArray,
-          {},
-          value,
-          templateName,
-          hass,
-          true,
-          undefined,
-          depth,
-          undefined,
-          shield,
-          true,
-          below,
+        return forThisBuild(() =>
+          deepReplace(
+            variableArray,
+            {},
+            value,
+            templateName,
+            hass,
+            true,
+            undefined,
+            depth,
+            undefined,
+            shield,
+            true,
+            below,
+          ),
         );
       },
       settle,
@@ -2261,19 +2269,21 @@ function deepReplaceBody(
       const text = `[[${name}]]`;
       const below = deeper(name, text);
       const value = below
-        ? deepReplace(
-            scope,
-            found.template,
-            text,
-            templateName,
-            hass,
-            true,
-            undefined,
-            depth,
-            undefined,
-            shield,
-            false,
-            below,
+        ? forThisBuild(() =>
+            deepReplace(
+              scope,
+              found.template,
+              text,
+              templateName,
+              hass,
+              true,
+              undefined,
+              depth,
+              undefined,
+              shield,
+              false,
+              below,
+            ),
           )
         : undefined;
       cache.set(name, value);
@@ -3033,6 +3043,9 @@ function shownAsWritten(value: any): any {
 // Set just before a function template's body is built (#557), and read and cleared by that build alone.
 let bodyOfCall = false;
 
+// Set just before a `with:` or `repeat:` copy is built (#631), and read and cleared by that build alone.
+let bodyOfFill = false;
+
 /*
  * Where a value worked out on the way logs: under the card around it, each line once a build.
  * A `let:` entry read by three placeholders is worked out three times, and said once.
@@ -3105,10 +3118,12 @@ function deepReplace(
    * own build. A quiet build with no name of its own - the editor checking a template, a lint, a
    * health check, a value settled ahead of the build - says nothing. Any other build keeps the
    * one around it, and so does a function's body, quiet or not: it logs for the card that called it,
-   * and so does a value the build reads worked out on the way (#587).
+   * and so does a value the build reads worked out on the way (#587), and an item template's copy
+   * filled in by `with:` or `repeat:` - inside such a value too (#631).
    */
-  const call = bodyOfCall;
+  const call = bodyOfCall || bodyOfFill;
   bodyOfCall = false;
+  bodyOfFill = false;
   // A value this build reads, worked out on the way (#587), belongs to it as a function's body does.
   const settling = settleOfBuild;
   settleOfBuild = false;
