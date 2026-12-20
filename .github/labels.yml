@@ -82,6 +82,9 @@
 - name: recipe
   color: c2e0c6
   description: A template somebody shared, or a dashboard shape to work out
+- name: Share your templates
+  color: c2e0c6
+  description: A template shared with everyone, as in the Share your templates discussions
 
 # Where a request has got to. One at a time: planned, then in progress, then implemented
 - name: planned
