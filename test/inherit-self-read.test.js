@@ -342,4 +342,48 @@ check(
   check('a real a/b loop next to a self-read still warns', gaveUp(), true);
 }
 
+/* ------------------------------------- a large config with no self-read builds as fast as before */
+
+{
+  const { withInheritedValues, readsItself } = require('../.test-build/variables.js');
+  // A list with no self-read comes back as it went in, not copied or looked through again per name.
+  const plain = [{ a: '[[b]]' }, { b: 'x' }, { a: 'lower' }, { rooms: [{ name: 'Hall' }] }];
+  check('no self-read: the very same list back', withInheritedValues(plain) === plain, true);
+  check(
+    'a self-read in a list of mappings is still found',
+    readsItself([{ name: 'Hall' }, { label: '[[rooms|count]]' }], 'rooms'),
+    true,
+  );
+  check('and data with no placeholder in it reads nothing', readsItself([{ name: '[rooms]' }], 'rooms'), false);
+
+  // 200 copies, each with 100 item defaults and 1000 variables around it: 2.6 s on 3.10.0+#594, 0.4 s before.
+  const row = { default: [], item: {} };
+  for (let at = 0; at < 100; at++) {
+    row.default.push({ [`f${at}`]: `z${at}` });
+    row.item[`k${at}`] = `[[f${at}]] [[item]]`;
+  }
+  const variables = [{ list: Array.from({ length: 200 }, (_, at) => `e${at}`) }];
+  for (let at = 0; at < 1000; at++) variables.push({ [`g${at}`]: `G${at}` });
+  const started = Date.now();
+  const built = deepReplace(
+    variables,
+    {},
+    { e: '[[row|repeat:list]]' },
+    't',
+    undefined,
+    true,
+    undefined,
+    0,
+    undefined,
+    undefined,
+    false,
+    {
+      itemTemplates: { row },
+    },
+  );
+  const took = Date.now() - started;
+  check('a large build is right', [built.e.length, built.e[199].k99], [200, 'z99 e199']);
+  check(`and does not crawl (${took} ms)`, took < 2000, true);
+}
+
 console.warn = realWarn;
