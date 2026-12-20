@@ -8,6 +8,7 @@ import {
   DeclRow,
   DeclShape,
   builtinType,
+  typeGivesObject,
   defaultFromEdit,
   emptyNoteRow,
   emptyRow,
@@ -170,6 +171,17 @@ function extraSchema(
     type === 'card'
       ? []
       : [{ name: 'pattern', label: localize('declarations.pattern', undefined, hass), selector: { text: {} } }];
+  // #617: a named type's object selector takes a list of objects when the row says `multiple:`.
+  const objectList: FormSchemaEntry[] =
+    type !== 'select' && row.allowed === undefined && typeGivesObject(row, types)
+      ? [
+          {
+            name: 'multiple',
+            label: localize('declarations.multiple_objects', undefined, hass),
+            selector: { boolean: {} },
+          },
+        ]
+      : [];
   // Allowed values written without a type still need a field, or the rows could never change them.
   const allowed: FormSchemaEntry[] =
     type !== 'select' && row.allowed !== undefined
@@ -183,7 +195,12 @@ function extraSchema(
   // The description gets the whole width: in a grid column its label is cut off.
   return [
     description,
-    { name: '', type: 'grid', column_min_width: '260px', schema: [...common, ...byType, ...allowed, ...pattern] },
+    {
+      name: '',
+      type: 'grid',
+      column_min_width: '260px',
+      schema: [...common, ...byType, ...objectList, ...allowed, ...pattern],
+    },
   ];
 }
 

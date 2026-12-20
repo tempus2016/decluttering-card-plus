@@ -832,6 +832,7 @@
   "declarations.allowed": "İzin verilen değerler, virgülle ayrılmış",
   "declarations.multiline": "Birden fazla satır için yer",
   "declarations.multiple": "Birden fazla seçim",
+  "declarations.multiple_objects": "Tek değil, liste",
   "declarations.pattern": "Değerin eşleşmesi gereken desen",
   "declarations.selector": "Seçici (gelişmiş)",
   "declarations.add": "Değişken ekle",

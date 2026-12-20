@@ -832,6 +832,7 @@
   "declarations.allowed": "اجازت شدہ اقدار، کوما سے الگ",
   "declarations.multiline": "ایک سے زیادہ لائن کی جگہ",
   "declarations.multiple": "ایک سے زیادہ چنیں",
+  "declarations.multiple_objects": "ایک نہیں، ان کی فہرست",
   "declarations.pattern": "پیٹرن جس سے قدر کی مطابقت لازمی ہو",
   "declarations.selector": "سلیکٹر (اعلیٰ درجے کا)",
   "declarations.add": "متغیر شامل کریں",

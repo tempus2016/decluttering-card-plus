@@ -832,6 +832,7 @@
   "declarations.allowed": "Tilladte værdier, adskilt af kommaer",
   "declarations.multiline": "Plads til mere end én linje",
   "declarations.multiple": "Vælg mere end én",
+  "declarations.multiple_objects": "En liste af dem, ikke én",
   "declarations.pattern": "Mønster, værdien skal matche",
   "declarations.selector": "Selector (avanceret)",
   "declarations.add": "Tilføj en variabel",

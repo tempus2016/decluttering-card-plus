@@ -80,7 +80,11 @@ export interface VariableDeclaration {
   unit?: string;
   /** `type: text`: a box with room for more than one line. */
   multiline?: boolean;
-  /** With `allowed:`, a dropdown that takes several of the values, set as a list (#491). */
+  /**
+   * With `allowed:`, a dropdown that takes several of the values, set as a list (#491). With a
+   * `type:` of your own whose selector is `object:`, whether the field takes a list of objects
+   * or one (#617), so one type serves as both.
+   */
   multiple?: boolean;
   /** Shows the field in the card editor only while one of these holds - `if:` conditions, written without the `if:`. */
   show_if?: string | string[];
@@ -3531,11 +3535,27 @@ export function withNamedType<T extends Record<string, any>>(
       // The declaration's own `type:` was the name, so the type's built-in one, if any, takes its place.
       if (base.type === undefined) delete out.type;
       else out.type = base.type;
+      out = withOwnMultiple(out, entry);
     } else {
       unknown(String(entry.name), undefined, type);
     }
   }
   return withTypedFields(out, String(entry.name), types, unknown, 0) as T;
+}
+
+/*
+ * #617: `multiple:` written beside `type:` says whether an object selector the type gives
+ * takes a list of objects or one, so one type serves as both. Only an object selector from
+ * the type is changed: a selector written beside it is used as written, and any other kind
+ * keeps what its type says (`multiple:` with `allowed:` already makes a dropdown take several).
+ */
+function withOwnMultiple(merged: Record<string, any>, own: Record<string, any>): Record<string, any> {
+  if (typeof own.multiple !== 'boolean' || own.selector !== undefined) return merged;
+  const object = merged.selector?.object;
+  if (object !== null && object !== undefined && !isPlainMapping(object)) return merged;
+  if (!merged.selector || !('object' in merged.selector)) return merged;
+  if ((object?.multiple === true) === own.multiple) return merged;
+  return { ...merged, selector: { ...merged.selector, object: { ...(object ?? {}), multiple: own.multiple } } };
 }
 
 /*
@@ -3581,7 +3601,7 @@ function typedField(
     const own: Record<string, any> = { ...field };
     delete own.type;
     const base = types()[type];
-    if (base) merged = { ...base, ...own };
+    if (base) merged = withOwnMultiple({ ...base, ...own }, own);
     else {
       unknown(variable, key, type);
       merged = own;

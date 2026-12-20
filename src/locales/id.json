@@ -832,6 +832,7 @@
   "declarations.allowed": "Nilai yang diizinkan, dipisahkan koma",
   "declarations.multiline": "Ruang untuk lebih dari satu baris",
   "declarations.multiple": "Pilih lebih dari satu",
+  "declarations.multiple_objects": "Daftar, bukan satu",
   "declarations.pattern": "Pola yang harus cocok dengan nilai",
   "declarations.selector": "Selektor (lanjutan)",
   "declarations.add": "Tambah variabel",

@@ -832,6 +832,7 @@
   "declarations.allowed": "Допустимі значення через кому",
   "declarations.multiline": "Кілька рядків",
   "declarations.multiple": "Кілька значень",
+  "declarations.multiple_objects": "Список, а не один",
   "declarations.pattern": "Шаблон, якому має відповідати значення",
   "declarations.selector": "Селектор (розширено)",
   "declarations.add": "Додати змінну",

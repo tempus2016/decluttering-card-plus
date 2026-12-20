@@ -832,6 +832,7 @@
   "declarations.allowed": "允許的值，以逗號分隔",
   "declarations.multiline": "允許多行",
   "declarations.multiple": "允許多選",
+  "declarations.multiple_objects": "清單，而非單個",
   "declarations.pattern": "值必須符合的模式",
   "declarations.selector": "選擇器（進階）",
   "declarations.add": "新增變數",

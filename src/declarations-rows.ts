@@ -330,3 +330,16 @@ export function withMore(row: DeclRow, data: Record<string, unknown>): DeclRow {
   }
   return out;
 }
+
+/*
+ * #617: whether a row's named type gives it an object selector, which `multiple:` written on
+ * the row turns into a list of objects (or, set false, back to one). A selector written on
+ * the row is used as written, so the switch is not offered then.
+ */
+export function typeGivesObject(row: DeclRow, types: Record<string, Record<string, unknown>> = {}): boolean {
+  if (row.selector !== undefined) return false;
+  const type = rowType(row);
+  if (isBuiltinType(type) || !Object.prototype.hasOwnProperty.call(types, type)) return false;
+  const selector = types[type].selector;
+  return !!selector && typeof selector === 'object' && !Array.isArray(selector) && 'object' in selector;
+}

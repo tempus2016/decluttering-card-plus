@@ -832,6 +832,7 @@
   "declarations.allowed": "Povolené hodnoty oddělené čárkami",
   "declarations.multiline": "Prostor pro více řádků",
   "declarations.multiple": "Výběr více hodnot",
+  "declarations.multiple_objects": "Seznam položek, ne jedna",
   "declarations.pattern": "Vzor, kterému musí hodnota odpovídat",
   "declarations.selector": "Selektor (pokročilé)",
   "declarations.add": "Přidat proměnnou",

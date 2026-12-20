@@ -832,6 +832,7 @@
   "declarations.allowed": "Erlaubte Werte, durch Kommas getrennt",
   "declarations.multiline": "Platz für mehrere Zeilen",
   "declarations.multiple": "Mehrere auswählbar",
+  "declarations.multiple_objects": "Eine Liste davon, nicht nur eins",
   "declarations.pattern": "Muster, dem der Wert entsprechen muss",
   "declarations.selector": "Selektor (erweitert)",
   "declarations.add": "Variable hinzufügen",
