@@ -332,23 +332,85 @@ export function hasVisibilityConditions(
 export function filledReader(
   values: Record<string, unknown>,
   fill: (content: string) => unknown,
-): (name: string) => unknown {
+  fillMany?: (contents: string[]) => unknown[] | undefined,
+): FilledRead {
   const filled = new Map<string, unknown>();
-  return (name: string): unknown => {
-    const written = values[name];
-    if (typeof written !== 'string' || !PLACEHOLDER.test(written)) return written;
-    if (filled.has(name)) return filled.get(name);
+  const written = (name: string): unknown => values[name];
+  const needsFill = (name: string): boolean => {
+    const value = written(name);
+    return typeof value === 'string' && PLACEHOLDER.test(value);
+  };
+  const keep = (name: string, result: unknown): void => {
     const placeholder = `[[${name}]]`;
-    let value: unknown = written;
+    filled.set(
+      name,
+      result !== placeholder ? (typeof result === 'string' ? stripHaMarks(result) : result) : written(name),
+    );
+  };
+  const read = ((name: string): unknown => {
+    if (!needsFill(name)) return written(name);
+    if (filled.has(name)) return filled.get(name);
     try {
-      const result = fill(placeholder);
-      if (result !== placeholder) value = typeof result === 'string' ? stripHaMarks(result) : result;
+      keep(name, fill(`[[${name}]]`));
     } catch {
       // Left as written.
+      filled.set(name, written(name));
     }
-    filled.set(name, value);
-    return value;
+    return filled.get(name);
+  }) as FilledRead;
+  /*
+   * #646: the names about to be read, filled in one build rather than one each. A batch that
+   * fails, or a name it leaves out, is filled on its own when it is read, as before.
+   */
+  read.prime = (names: Iterable<string>): void => {
+    if (!fillMany) return;
+    const pending = [...new Set(names)].filter((name) => needsFill(name) && !filled.has(name));
+    if (pending.length < 2) return;
+    let results: unknown[] | undefined;
+    try {
+      results = fillMany(pending.map((name) => `[[${name}]]`));
+    } catch {
+      results = undefined;
+    }
+    if (!results || results.length !== pending.length) return;
+    pending.forEach((name, index) => keep(name, results[index]));
   };
+  return read;
+}
+
+/** A filledReader: reads a variable as show_if reads it, and can fill several names at once first (#646). */
+export type FilledRead = ((name: string) => unknown) & { prime: (names: Iterable<string>) => void };
+
+/*
+ * #646: the names the show_if and hide_if of these declarations and groups read, found by
+ * reading them once as written - which reads nothing filled in - so they can be filled in
+ * together before the real reading. A name only the filled-in values lead to is read later.
+ */
+export function shownIfReads(
+  declarations: Pick<VariableDeclaration, 'group' | VisibilityKey>[],
+  values: Record<string, unknown>,
+  groups?: Record<string, VariableGroupSettings>,
+): Set<string> {
+  const names = new Set<string>();
+  const record = (name: string): unknown => {
+    names.add(name);
+    return values[name];
+  };
+  const asked = (written: Pick<VariableDeclaration, VisibilityKey>): void => {
+    for (const step of [
+      ...visibilityConditions(written, 'show_if'),
+      ...visibilityConditions(written, 'hide_if'),
+    ].filter(isWellFormedCondition)) {
+      try {
+        conditionHolds(step, record);
+      } catch {
+        // Read for real later, where it fails as before.
+      }
+    }
+  };
+  for (const declaration of declarations) asked(declaration);
+  for (const settings of Object.values(groups ?? {})) asked(settings);
+  return names;
 }
 
 /*
@@ -3916,6 +3978,20 @@ export function asBuildReads(value: unknown, name: string): unknown {
   return pointedAt(value, name, `${BASE_PREFIX}${name}`).value;
 }
 
+/*
+ * #646: whether an entry's value reads its own name, remembered per entry. A nested build
+ * hands its variables down to every build inside it as the same entry objects, so each was
+ * looked through again by every one of them. Config is never changed in place.
+ */
+const READS_ITSELF = new WeakMap<object, boolean>();
+function entryReadsItself(entry: VariablesConfig, key: string): boolean {
+  const known = READS_ITSELF.get(entry);
+  if (known !== undefined) return known;
+  const found = readsItself(entry[key], key);
+  READS_ITSELF.set(entry, found);
+  return found;
+}
+
 /** The variables, in the order that decides which wins, with each self-read pointed at the value below it (#594). */
 export function withInheritedValues(list: VariablesConfig[]): VariablesConfig[] {
   let out = list;
@@ -3930,7 +4006,7 @@ export function withInheritedValues(list: VariablesConfig[]): VariablesConfig[] 
      * have none: looking each name up again below cost a large dashboard more than the
      * build itself. Pointing one name's reads elsewhere never makes another read itself.
      */
-    if (readsItself(entry[key], key)) names.push(key);
+    if (entryReadsItself(entry, key)) names.push(key);
   }
   if (!names.length) return list;
   for (const name of names) {

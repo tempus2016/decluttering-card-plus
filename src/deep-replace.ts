@@ -321,6 +321,21 @@ function outputLimit(originalLength: number): number {
 }
 
 /*
+ * The room a build of `content` starts with, made the way the build makes its own: a caller
+ * that hands it in can tell afterwards whether the build ran out of it (#646).
+ */
+export function budgetFor(content: unknown): { left: number; fills: number } {
+  const json =
+    content && typeof content === 'object' ? compile(content).json : unwrapNestedOr(placeholderJson(content));
+  return { left: outputLimit(json.length) - json.length, fills: 0 };
+}
+
+/** Whether a build ran out of the room or the fills it had, and left placeholders standing for that alone (#646). */
+export function budgetSpent(budget: { left: number; fills: number }): boolean {
+  return budget.left <= 0 || budget.fills >= MAX_FILLS;
+}
+
+/*
  * What every build inside one outermost build may add between them. A value read on the way -
  * what an `if:` asks about, a step's input - is built against a ceiling of its own, and values
  * that lead back to each other through a mapping had each of those builds fill its megabyte,

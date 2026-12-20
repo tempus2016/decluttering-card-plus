@@ -1,5 +1,5 @@
 import { DeclutteringCardConfig, TemplateConfig, VariablesConfig } from '../types';
-import deepReplace, { BuildExtras } from '../deep-replace';
+import deepReplace, { BuildExtras, budgetFor, budgetSpent } from '../deep-replace';
 import { variableRows } from '../trace';
 import { normaliseVariables, PLACEHOLDER, resolveVariables, VariableDeclaration, variableValues } from '../variables';
 
@@ -30,12 +30,85 @@ export function shownDefaults(
   const shown = new Map<string, unknown>();
   if (!template || !names.length) return shown;
   const values = variableValues(resolveVariables(variables, template));
-  for (const name of names) {
-    if (!(name in values)) continue;
-    const value = filledDefault(values[name], variables, template, hass, extras);
+  const asked = new Map<string, unknown>();
+  for (const name of names) if (name in values) asked.set(name, values[name]);
+  for (const [name, filled] of filledDefaults(asked, variables, template, hass, extras)) {
+    const value = filled.value;
     if (value !== undefined && value !== null && value !== '') shown.set(name, value);
   }
   return shown;
+}
+
+/*
+ * #646: several defaults filled in against the same variables, in one build rather than one
+ * each. Every build sets up the whole variable list before it reads a single value, and a big
+ * template's editor did that once per field, on opening and again after every edit. Each
+ * value keeps a slot of its own, so a default that cannot be filled shows only in its own
+ * slot. A build that throws, or runs out of room - where a placeholder may stand for that
+ * alone - falls back to one build each, as before.
+ */
+export function filledDefaults(
+  asked: Map<string, unknown>,
+  variables: VariablesConfig[] | VariablesConfig | undefined,
+  template: TemplateConfig,
+  hass?: any,
+  extras?: BuildExtras,
+): Map<string, { value: unknown; unresolved: boolean }> {
+  const out = new Map<string, { value: unknown; unresolved: boolean }>();
+  const slots: Record<string, unknown> = {};
+  const slotNames: string[] = [];
+  for (const [name, value] of asked) {
+    const json = value === undefined ? undefined : JSON.stringify(value);
+    if (typeof json !== 'string' || !PLACEHOLDER.test(json)) {
+      out.set(name, { value, unresolved: false });
+      continue;
+    }
+    slots[`s${slotNames.length}`] = value;
+    slotNames.push(name);
+  }
+  if (slotNames.length < 2) {
+    for (const name of slotNames) out.set(name, fillPlaceholders(asked.get(name), variables, template, hass, extras));
+    return out;
+  }
+  const content = { value: slots };
+  const budget = budgetFor(content);
+  let filled: any;
+  try {
+    filled = deepReplace(
+      normaliseVariables(variables),
+      template,
+      content,
+      undefined,
+      hass,
+      true,
+      undefined,
+      0,
+      undefined,
+      undefined,
+      false,
+      { ...extras, budget },
+    );
+  } catch {
+    filled = undefined;
+  }
+  const built = filled?.value;
+  const whole = !!built && typeof built === 'object' && !Array.isArray(built) && !budgetSpent(budget);
+  slotNames.forEach((name, index) => {
+    if (!whole) {
+      out.set(name, fillPlaceholders(asked.get(name), variables, template, hass, extras));
+      return;
+    }
+    const result = built[`s${index}`];
+    // A placeholder the build left standing, or refused to fill, is one a picker cannot show.
+    const text = JSON.stringify(result);
+    out.set(
+      name,
+      typeof text === 'string' && PLACEHOLDER.test(text)
+        ? { value: undefined, unresolved: true }
+        : { value: result, unresolved: false },
+    );
+  });
+  return out;
 }
 
 /** A default with its placeholders filled in, or undefined when one of them has nothing to fill it. */
@@ -229,6 +302,34 @@ export function withoutVariable(
     return kept.length ? kept : undefined;
   }
   return strip(variables) as VariablesConfig | undefined;
+}
+
+/*
+ * #646: a fill for each named value the way filledDefault fills it - against the card's
+ * variables without that name - with every value whose name the card does not set filled in
+ * one build together, since for those the card's variables are the same. A name the card
+ * sets, or a value other than the one asked about here, is filled on its own as before.
+ */
+export function defaultFiller(
+  asked: Map<string, unknown>,
+  variables: VariablesConfig[] | VariablesConfig | undefined,
+  template: TemplateConfig,
+  hass?: any,
+  extras?: BuildExtras,
+): (value: unknown, name: string) => unknown {
+  const asText = JSON.stringify(variables ?? null);
+  const together = new Map<string, unknown>();
+  for (const [name, value] of asked) {
+    const json = JSON.stringify(value);
+    if (typeof json !== 'string' || !PLACEHOLDER.test(json)) continue;
+    if (JSON.stringify(withoutVariable(variables, name) ?? null) === asText) together.set(name, value);
+  }
+  const filled = filledDefaults(together, variables, template, hass, extras);
+  return (value, name) => {
+    const done = filled.get(name);
+    if (done && JSON.stringify(value) === JSON.stringify(together.get(name))) return done.value;
+    return filledDefault(value, withoutVariable(variables, name), template, hass, extras);
+  };
 }
 
 /** The card with the name reset: its line out, and the variables key gone when it was the last. */

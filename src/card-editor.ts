@@ -6,7 +6,7 @@ import { property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { HomeAssistant, fireEvent, LovelaceCardEditor, LovelaceConfig } from 'custom-card-helpers';
 import { DeclutteringCardConfig, TemplateConfig, VariablesConfig, FormSchemaEntry } from './types';
-import deepReplace, { BuildExtras, fillSource } from './deep-replace';
+import deepReplace, { BuildExtras, budgetFor, budgetSpent, fillSource } from './deep-replace';
 import './preview-frame';
 import { structureNames } from './structure';
 import {
@@ -47,6 +47,8 @@ import {
   hasVisibilityConditions,
   templateGroups,
   filledReader,
+  FilledRead,
+  shownIfReads,
   resolveVariables,
   isCardDeclaration,
   forEachItems,
@@ -97,7 +99,8 @@ import {
   DefaultPlaces,
   defaultText,
   fillAllowed,
-  filledDefault,
+  defaultFiller,
+  ResetTarget,
   matchesDefault,
   defaultTarget,
   hasResetSlot,
@@ -3454,9 +3457,8 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
     // A group's show_if and hide_if (#473) hide each of its fields, so a hidden group leaves no section.
     const groups = templateGroups(template);
     if (!hasVisibilityConditions(declarations, groups)) return hidden;
-    const read = filledReader(variableValues(resolveVariables(this._config?.variables, template)), (content) =>
-      this._fill(template, content),
-    );
+    const read = this._reader(template);
+    read.prime(shownIfReads(declarations, this._readValues(template), groups));
     for (const declaration of declarations) {
       if (!declarationShown(declaration, read, groups)) hidden.add(declaration.name);
     }
@@ -3472,8 +3474,13 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
       const notes = getNotes(template);
       if (!notes.length) return [];
       const groups = templateGroups(template);
-      const read = filledReader(variableValues(resolveVariables(this._config?.variables, template)), (content) =>
-        this._fill(template, content),
+      const read = this._reader(template);
+      read.prime(
+        shownIfReads(
+          notes.map((each) => each.note),
+          this._readValues(template),
+          groups,
+        ),
       );
       return notes
         .filter((each) => declarationShown(each.note, read, groups))
@@ -3496,6 +3503,62 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
    * Text filled in as the card fills it (#426), with the states it rebuilds on and the
    * dashboard's item templates, as _failedChecks reads them.
    */
+  // The values show_if reads, before any is filled in.
+  private _readValues(template: TemplateConfig | undefined): Record<string, unknown> {
+    return variableValues(resolveVariables(this._config?.variables, template));
+  }
+
+  /*
+   * One reader for show_if, hide_if and the notes (#426, #509), kept as long as the builds
+   * that use it, so a name filled in for one is not filled in again for the other (#646).
+   */
+  private _reader(template: TemplateConfig | undefined): FilledRead {
+    return this._builds.get('reader', this._readsKey(template), () =>
+      filledReader(
+        this._readValues(template),
+        (content) => this._fill(template, content),
+        (contents) => this._fillMany(template, contents),
+      ),
+    );
+  }
+
+  /*
+   * Several texts filled in by one build, each in a slot of its own (#646). Undefined when
+   * the build ran out of room, where what it left standing may be for that alone.
+   */
+  private _fillMany(template: TemplateConfig | undefined, contents: string[]): unknown[] | undefined {
+    const config = this._config;
+    if (!config || !template) return contents;
+    const ll = this._lovelace ?? getLovelaceConfig();
+    const scoped = withStateScope(this.hass, this._rebuildOnFor(template));
+    const variables = withSlotVariables(config).variables;
+    const content: Record<string, string> = {};
+    contents.forEach((text, index) => {
+      content[`s${index}`] = text;
+    });
+    const budget = budgetFor(content);
+    const built = deepReplace(
+      variables,
+      template,
+      content,
+      config.template,
+      scoped,
+      true,
+      undefined,
+      0,
+      undefined,
+      undefined,
+      false,
+      {
+        itemTemplates: itemTemplatesOf(ll),
+        context: sourceContext(ll),
+        budget,
+      },
+    );
+    if (budgetSpent(budget) || !built || typeof built !== 'object') return undefined;
+    return contents.map((_, index) => (built as Record<string, unknown>)[`s${index}`]);
+  }
+
   private _fill(template: TemplateConfig | undefined, content: string): unknown {
     const config = this._config;
     if (!config || !template) return content;
@@ -3821,21 +3884,30 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
     if (!template) return resets;
     const { places, extras, hass: scoped } = this._defaultReads(template);
     const own = variableValues(variables);
+    const targets = new Map<string, ResetTarget>();
     for (const declaration of shown) {
       if (isCardDeclaration(declaration)) continue;
       const target = defaultTarget(declaration.name, variables, template, places);
-      if (!target) continue;
+      if (target) targets.set(declaration.name, target);
+    }
+    // #646: the computed defaults filled in together where the card's variables allow it.
+    const fill = defaultFiller(
+      new Map([...targets].map(([name, target]) => [name, target.value])),
+      variables,
+      template,
+      scoped,
+      extras,
+    );
+    for (const [name, target] of targets) {
       const json = JSON.stringify(target.value);
       const computed = typeof json === 'string' && PLACEHOLDER.test(json);
-      const filled = computed
-        ? filledDefault(target.value, withoutVariable(variables, declaration.name), template, scoped, extras)
-        : target.value;
+      const filled = computed ? fill(target.value, name) : target.value;
       const fallback = filled === undefined ? target.value : filled;
-      resets.set(declaration.name, {
+      resets.set(name, {
         text: defaultText(fallback) || '""',
         source: target.source,
         // Set to its own default is no different to look at than left alone (#487).
-        set: declaration.name in own && !matchesDefault(own[declaration.name], fallback),
+        set: name in own && !matchesDefault(own[name], fallback),
       });
     }
     return resets;
@@ -3979,15 +4051,25 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
       itemTemplatesReached(template, itemTemplatesOf(this._lovelace ?? getLovelaceConfig())),
     );
     const reads = this._defaultReads(template);
+    // #646: every declared value holding a placeholder, filled in together where it can be.
+    const declaredValues = variableValues(resolveVariables(this._config?.variables, template));
+    const fillDeclared = defaultFiller(
+      new Map(
+        getDeclarations(template)
+          .filter((declaration) => declaration.name in declaredValues)
+          .map((declaration) => [declaration.name, declaredValues[declaration.name]]),
+      ),
+      this._config?.variables,
+      template,
+      reads.hass,
+      reads.extras,
+    );
     // A value holding a placeholder is judged by what it becomes, as the field shows it (#490).
     const invalid = validateDeclared(
       this._config?.variables,
       template,
       this.hass,
-      (value, name) =>
-        template
-          ? filledDefault(value, withoutVariable(this._config?.variables, name), template, reads.hass, reads.extras)
-          : undefined,
+      (value, name) => (template ? fillDeclared(value, name) : undefined),
       (declaration) => this._filledAllowed(declaration, template),
     );
     // A template can say which of its variables it cannot do without. Those are still not
