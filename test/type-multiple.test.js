@@ -111,3 +111,42 @@ check(
   [gives({ name: 'x', type: 'text' }), gives({ name: 'x', type: 'nope' })],
   [false, false],
 );
+
+// The switch shows what the field takes, and writes only what differs from the type (#617).
+{
+  const { moreData, withMore } = require('../.test-build/declarations-rows.js');
+  const flip = (declaration, to) => {
+    const row = rowsFrom([declaration])[0];
+    const shown = moreData(row, types).multiple;
+    const after = withMore(row, { ...moreData(row, types), multiple: to }, types);
+    const written = Object.prototype.hasOwnProperty.call(after, 'multiple') ? after.multiple : 'unset';
+    return [shown, written];
+  };
+  check('a list type shows the switch on', flip({ name: 'x', type: 'toggle_list' }, true), [true, 'unset']);
+  check('turning a list type off writes multiple: false', flip({ name: 'x', type: 'toggle_list' }, false), [
+    true,
+    false,
+  ]);
+  check(
+    'and turning it back on takes the key away again',
+    flip({ name: 'x', type: 'toggle_list', multiple: false }, true),
+    [false, 'unset'],
+  );
+  check('a single type turned on writes multiple: true', flip({ name: 'x', type: 'toggle_type' }, true), [false, true]);
+  check('and turned off again takes the key away', flip({ name: 'x', type: 'toggle_type', multiple: true }, false), [
+    true,
+    'unset',
+  ]);
+  const row = rowsFrom([{ name: 'x', type: 'toggle_type', label: 'L', default: [] }])[0];
+  const after = withMore(row, { ...moreData(row, types), multiple: true }, types);
+  check('the other keys are left as they were', [after.label, after.default, after.type], ['L', [], 'toggle_type']);
+  const select = rowsFrom([{ name: 's', type: 'select', allowed: ['a', 'b'] }])[0];
+  check(
+    'a dropdown still writes true or nothing',
+    [
+      moreData(select, types).multiple,
+      withMore(select, { ...moreData(select, types), multiple: true }, types).multiple,
+    ],
+    [undefined, true],
+  );
+}

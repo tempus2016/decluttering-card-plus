@@ -482,7 +482,7 @@ export class DeclutteringDeclarationsEditor extends LitElement {
   }
 
   private _renderMore(row: DeclRow, index: number): TemplateResult {
-    const data = moreData(row);
+    const data = moreData(row, this.types);
     return html`<div class="more">
       <ha-form
         .hass=${this.hass}
@@ -617,7 +617,7 @@ export class DeclutteringDeclarationsEditor extends LitElement {
     const rows = this._rows;
     const was = rows[index];
     if (!was) return;
-    const row = withMore(was, ev.detail.value as Record<string, unknown>);
+    const row = withMore(was, ev.detail.value as Record<string, unknown>, this.types);
     this._emit(
       variablesFrom(
         rows.map((each, i) => (i === index ? row : each)),
