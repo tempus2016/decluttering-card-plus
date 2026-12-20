@@ -33,6 +33,7 @@ import {
   dashboardIgnoreCodes,
   isIgnoredFinding,
   unknownIgnoreFindings,
+  dashboardWrittenCodes,
 } from './lint-ignore';
 
 export type CliLevel = 'error' | 'warning' | 'info';
@@ -426,7 +427,7 @@ export function lintDashboardCounted(
   }
   const shared = collectSharedDeclarations(config).map((declaration) => declaration.name);
   // A code decluttering_lint_ignore does not know is said at its own line, with its near miss.
-  for (const unknown of unknownIgnoreFindings(dashboardIgnore, DASHBOARD_LINT_IGNORE_KEY)) {
+  for (const unknown of unknownIgnoreFindings(dashboardWrittenCodes(config), DASHBOARD_LINT_IGNORE_KEY)) {
     findings.push({
       file,
       level: 'warning',

@@ -40,7 +40,13 @@ import { isItemTemplate, REPEAT_COPY_NAMES, structureNames } from './structure';
 import { unknownHidden } from './card-editor/hide';
 import { CHECK_KEYS, CHECKS_KEY, checkLevel, conditionStep } from './checks';
 import { strictProblems } from './strict';
-import { isIgnoredFinding, LINT_IGNORE_KEY, templateIgnoreCodes, unknownIgnoreFindings } from './lint-ignore';
+import {
+  isIgnoredFinding,
+  LINT_IGNORE_KEY,
+  templateIgnoreCodes,
+  unknownIgnoreFindings,
+  writtenIgnoreCodes,
+} from './lint-ignore';
 import { splitDeclutteringKeys, withoutRepeatContent } from './page-body';
 import {
   flattenTexts,
@@ -855,7 +861,7 @@ export function lintTemplateCounted(
 
   // A code in lint_ignore: that names nothing that can be switched off (#586) - never itself ignored.
   const own = templateIgnoreCodes(template);
-  findings.push(...unknownIgnoreFindings(own, LINT_IGNORE_KEY));
+  findings.push(...unknownIgnoreFindings(writtenIgnoreCodes((template as any)[LINT_IGNORE_KEY]), LINT_IGNORE_KEY));
   const ignored = new Set([...own, ...(options.ignore ?? [])]);
 
   // The same mistake written twice in one place is one thing to fix.
