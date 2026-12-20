@@ -342,4 +342,51 @@ check(
   check('a real a/b loop next to a self-read still warns', gaveUp(), true);
 }
 
+/* ------------------------------------- read through a step, with nothing below */
+
+{
+  // A value worked out inside the build keeps the hidden name until the outermost build is done:
+  // given back as `[[nm]]`, the build read nm again and doubled what came after it.
+  const unset = (value, content) => build(lovelace({ default: [{ nm: value }] }), undefined, content);
+  check('default: on a self-read with nothing below adds nothing', unset('[[nm]]!', { v: '[[nm|default:zz]]' }), {
+    v: '[[nm]]!',
+  });
+  check('nor does or:', unset('[[nm]]!', { v: '[[nm|or:zz]]' }), { v: '[[nm]]!' });
+  check('nor before it', unset('x[[nm]]', { v: '[[nm|default:zz]]' }), { v: 'x[[nm]]' });
+  check('and nothing is said but the name', [said.length, leaked()], [1, false]);
+  check('a let: the same', build(lovelace({ let: [{ nm: '[[nm]]!' }] }), undefined, { v: '[[nm|default:zz]]' }), {
+    v: '[[nm]]!',
+  });
+
+  const { newTrace } = require('../.test-build/trace.js');
+  const trace = newTrace();
+  said.length = 0;
+  const built = deepReplace(
+    [{ l: [1] }],
+    {},
+    { e: '[[row|repeat:l]]' },
+    't',
+    undefined,
+    false,
+    undefined,
+    0,
+    trace,
+    undefined,
+    false,
+    { itemTemplates: { row: { default: [{ label: '[[label]]!' }], item: '[[label|default:q]]' } } },
+  );
+  check('in an item template too', built, { e: ['[[label]]!'] });
+  check(
+    'said once, by the item template',
+    said.map((line) => /item template "row"/.test(line)),
+    [true],
+  );
+  const values = JSON.stringify([...trace.items[0].trace.values]);
+  check(
+    'and its values in the report are as written',
+    [values.includes(BASE_PREFIX), values.includes('[[label]]!')],
+    [false, true],
+  );
+}
+
 console.warn = realWarn;
