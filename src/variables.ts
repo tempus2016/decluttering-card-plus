@@ -3880,9 +3880,35 @@ function pointedAt(value: unknown, name: string, to: string | undefined): { valu
   return { value: found ? out : value, found };
 }
 
+/*
+ * Whether a list or mapping has a placeholder anywhere in its values, remembered per object: a
+ * large list of entries - rooms, floors, devices - is read for self-reads on every build and
+ * every copy, and nearly always holds none. Config is never changed in place.
+ */
+const HOLDS_BRACKETS = new WeakMap<object, boolean>();
+function holdsBrackets(value: unknown): boolean {
+  if (typeof value === 'string') return value.includes('[[');
+  if (!value || typeof value !== 'object') return false;
+  const known = HOLDS_BRACKETS.get(value);
+  if (known !== undefined) return known;
+  const items = Array.isArray(value) ? value : isPlainMapping(value) ? Object.values(value) : [];
+  const found = items.some(holdsBrackets);
+  HOLDS_BRACKETS.set(value, found);
+  return found;
+}
+
+/** Whether some text in a value holds `text`: a cheap look before a pattern is built for it. */
+function holdsText(value: unknown, text: string): boolean {
+  if (typeof value === 'string') return value.includes(text);
+  if (!holdsBrackets(value)) return false;
+  if (Array.isArray(value)) return value.some((item) => holdsText(item, text));
+  if (isPlainMapping(value)) return Object.values(value).some((item) => holdsText(item, text));
+  return false;
+}
+
 /** Whether a value reads its own name as a placeholder head (#594). */
 export function readsItself(value: unknown, name: string): boolean {
-  return pointedAt(value, name, undefined).found;
+  return holdsText(value, `[[${name}`) && pointedAt(value, name, undefined).found;
 }
 
 /** A self-reading value as the build reads it, its self-reads pointed at the hidden name below (#594). */
@@ -3899,8 +3925,14 @@ export function withInheritedValues(list: VariablesConfig[]): VariablesConfig[] 
     const key = firstKey(entry);
     if (key === undefined || seen.has(key) || isHiddenName(key)) continue;
     seen.add(key);
-    names.push(key);
+    /*
+     * Only a name whose winning definition reads itself has anything to do, and most lists
+     * have none: looking each name up again below cost a large dashboard more than the
+     * build itself. Pointing one name's reads elsewhere never makes another read itself.
+     */
+    if (readsItself(entry[key], key)) names.push(key);
   }
+  if (!names.length) return list;
   for (const name of names) {
     let current = name;
     let from = 0;

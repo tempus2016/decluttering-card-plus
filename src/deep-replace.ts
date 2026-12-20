@@ -2,7 +2,7 @@ import { findAcross, placeholderJson, setKey } from './placeholder-text';
 import { applyListEdits, LIST_EDIT_KEY } from './list-edits';
 import { VariablesConfig, TemplateConfig } from './types';
 import { localize } from './localize';
-import { BuildTrace, ItemTrace, SkipTrace, newTrace } from './trace';
+import { BuildTrace, ItemTrace, SkipTrace, newTrace, shownBecame } from './trace';
 import { compile, inText, Piece, SITE_SOURCE } from './compiled';
 import { hoistInlineBodies, INLINE_PREFIX, restoreInlineBodies } from './inline-body';
 import { warn, WarningKind } from './warnings';
@@ -1884,6 +1884,14 @@ function whoseText(templateName: string | undefined, itemTemplate: string | unde
   return templateName ? localize('warn.unresolved_template', { name: templateName }) : localize('warn.unresolved_this');
 }
 
+/*
+ * A loop as the author wrote it: a self-read's step through its hidden fallback (#594) is said
+ * as the name its author wrote, so `[[a]] → [[a]]` - one name read twice in a row - is one step.
+ */
+function loopAsWritten(loop: string[]): string[] {
+  return loop.map(withoutBaseNames).filter((name, index, all) => index === 0 || name !== all[index - 1]);
+}
+
 function deepReplaceBody(
   variables: VariablesConfig[] | undefined,
   templateConfig: TemplateConfig,
@@ -2751,14 +2759,23 @@ function deepReplaceBody(
   /*
    * A value that reads its own name reads the one below it through a hidden name (#594), which
    * is one more step than the author wrote: each such step is free, so a chain that settled
-   * before a self-read was added still settles. Never more than doubles the passes.
+   * before a self-read was added still settles. Never more than doubles the passes. Counted
+   * only by a build that has used up the usual passes: counting reads every value, which on
+   * a large dashboard cost more than the build.
    */
-  const freePasses = Math.min(MAX_PASSES, selfReadSteps(variableArray));
-  const maxPasses = MAX_PASSES + freePasses;
+  let maxPasses = MAX_PASSES;
+  let freeCounted = false;
+  const passesLeft = (passes: number): boolean => {
+    if (passes < maxPasses) return true;
+    if (freeCounted) return false;
+    freeCounted = true;
+    maxPasses = MAX_PASSES + Math.min(MAX_PASSES, selfReadSteps(variableArray));
+    return passes < maxPasses;
+  };
   const substituteAll = (): void => {
     let passes = 0;
     let settled = false;
-    while (PLACEHOLDER.test(jsonConfig) && passes < maxPasses && budget.left > 0) {
+    while (PLACEHOLDER.test(jsonConfig) && passesLeft(passes) && budget.left > 0) {
       const before = jsonConfig;
       jsonConfig = substitutePass(
         jsonConfig,
@@ -2866,7 +2883,8 @@ function deepReplaceBody(
   if (trace && noteValues) {
     trace.values = new Map();
     for (const name of noteValues) {
-      if (Object.prototype.hasOwnProperty.call(values, name)) trace.values.set(name, read(name));
+      // As its author wrote them: a fill inside a build keeps a self-read's hidden name (#594).
+      if (Object.prototype.hasOwnProperty.call(values, name)) trace.values.set(name, shownBecame(read(name)));
     }
   }
 
@@ -2970,18 +2988,20 @@ function deepReplaceBody(
     return Object.prototype.hasOwnProperty.call(values, head) && values[head] !== undefined;
   });
   if (looping.length) {
-    const which = looping.map((name) => `[[${shown(name)}]]`).join(', ');
+    // A self-read's hidden fallback (#594) is said as the name its author wrote, which may then be there twice.
+    const which = [...new Set(looping.map((name) => `[[${shown(name)}]]`))].join(', ');
     const whose = whoseText(templateName, extras?.itemTemplate);
     let loop: string[] | undefined;
     for (const inside of looping) {
       loop = findLoop(withoutOptional(inside).split('|')[0], values);
       if (loop) break;
     }
+    const written = loop && loopAsWritten(loop);
     const why =
-      loop?.length === 2
-        ? localize('warn.gave_up_self', { name: `[[${loop[0]}]]` })
-        : loop
-          ? localize('warn.gave_up_loop', { loop: loop.map((name) => `[[${name}]]`).join(' → ') })
+      written && written.length <= 2
+        ? localize('warn.gave_up_self', { name: `[[${written[0]}]]` })
+        : written
+          ? localize('warn.gave_up_loop', { loop: written.map((name) => `[[${name}]]`).join(' → ') })
           : localize('warn.gave_up_deep', { passes: MAX_PASSES });
     say(localize('warn.gave_up_names', { whose, which, why }));
     tell(looping);
@@ -3061,8 +3081,13 @@ function deepReplaceBody(
    * has brackets inside it, so it only reads as one optional placeholder once `[[level]]` is
    * in - and one whose key the mapping does not have still has to drop out (#192).
    */
-  // A self-read's hidden fallback (#594) left standing is shown as the placeholder its author wrote.
-  if (jsonConfig.includes(BASE_PREFIX)) jsonConfig = withoutBaseNames(jsonConfig);
+  /*
+   * A self-read's hidden fallback (#594) left standing is shown as the placeholder its author
+   * wrote - by the outermost build only. A build inside another hands its text back to be
+   * substituted again, where the name its author wrote has a value: `[[nm|default:x]]` over
+   * `nm: '[[nm]]!'` with nothing below came out `[[nm]]!!`.
+   */
+  if (building === 1 && jsonConfig.includes(BASE_PREFIX)) jsonConfig = withoutBaseNames(jsonConfig);
   const hasOptional = new RegExp(`\\[\\[[^[\\]]*\\${'?'}\\]\\]`).test(jsonConfig);
   const marked = jsonConfig.includes(HA_MARK);
   const listEdits = jsonConfig.includes(`"${LIST_EDIT_KEY}"`);

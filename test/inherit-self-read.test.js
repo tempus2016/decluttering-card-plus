@@ -342,4 +342,112 @@ check(
   check('a real a/b loop next to a self-read still warns', gaveUp(), true);
 }
 
+/* ------------------------------------- a large config with no self-read builds as fast as before */
+
+{
+  const { withInheritedValues, readsItself } = require('../.test-build/variables.js');
+  // A list with no self-read comes back as it went in, not copied or looked through again per name.
+  const plain = [{ a: '[[b]]' }, { b: 'x' }, { a: 'lower' }, { rooms: [{ name: 'Hall' }] }];
+  check('no self-read: the very same list back', withInheritedValues(plain) === plain, true);
+  check(
+    'a self-read in a list of mappings is still found',
+    readsItself([{ name: 'Hall' }, { label: '[[rooms|count]]' }], 'rooms'),
+    true,
+  );
+  check('and data with no placeholder in it reads nothing', readsItself([{ name: '[rooms]' }], 'rooms'), false);
+
+  // 200 copies, each with 100 item defaults and 1000 variables around it: 2.6 s on 3.10.0+#594, 0.4 s before.
+  const row = { default: [], item: {} };
+  for (let at = 0; at < 100; at++) {
+    row.default.push({ [`f${at}`]: `z${at}` });
+    row.item[`k${at}`] = `[[f${at}]] [[item]]`;
+  }
+  const variables = [{ list: Array.from({ length: 200 }, (_, at) => `e${at}`) }];
+  for (let at = 0; at < 1000; at++) variables.push({ [`g${at}`]: `G${at}` });
+  const started = Date.now();
+  const built = deepReplace(
+    variables,
+    {},
+    { e: '[[row|repeat:list]]' },
+    't',
+    undefined,
+    true,
+    undefined,
+    0,
+    undefined,
+    undefined,
+    false,
+    {
+      itemTemplates: { row },
+    },
+  );
+  const took = Date.now() - started;
+  check('a large build is right', [built.e.length, built.e[199].k99], [200, 'z99 e199']);
+  check(`and does not crawl (${took} ms)`, took < 2000, true);
+}
+
+/* ------------------------------------- read through a step, with nothing below */
+
+{
+  // A value worked out inside the build keeps the hidden name until the outermost build is done:
+  // given back as `[[nm]]`, the build read nm again and doubled what came after it.
+  const unset = (value, content) => build(lovelace({ default: [{ nm: value }] }), undefined, content);
+  check('default: on a self-read with nothing below adds nothing', unset('[[nm]]!', { v: '[[nm|default:zz]]' }), {
+    v: '[[nm]]!',
+  });
+  check('nor does or:', unset('[[nm]]!', { v: '[[nm|or:zz]]' }), { v: '[[nm]]!' });
+  check('nor before it', unset('x[[nm]]', { v: '[[nm|default:zz]]' }), { v: 'x[[nm]]' });
+  check('and nothing is said but the name', [said.length, leaked()], [1, false]);
+  check('a let: the same', build(lovelace({ let: [{ nm: '[[nm]]!' }] }), undefined, { v: '[[nm|default:zz]]' }), {
+    v: '[[nm]]!',
+  });
+
+  const { newTrace } = require('../.test-build/trace.js');
+  const trace = newTrace();
+  said.length = 0;
+  const built = deepReplace(
+    [{ l: [1] }],
+    {},
+    { e: '[[row|repeat:l]]' },
+    't',
+    undefined,
+    false,
+    undefined,
+    0,
+    trace,
+    undefined,
+    false,
+    { itemTemplates: { row: { default: [{ label: '[[label]]!' }], item: '[[label|default:q]]' } } },
+  );
+  check('in an item template too', built, { e: ['[[label]]!'] });
+  check(
+    'said once, by the item template',
+    said.map((line) => /item template "row"/.test(line)),
+    [true],
+  );
+  const values = JSON.stringify([...trace.items[0].trace.values]);
+  check(
+    'and its values in the report are as written',
+    [values.includes(BASE_PREFIX), values.includes('[[label]]!')],
+    [false, true],
+  );
+}
+
+/* ------------------------------------- a loop through a self-read names each name once */
+
+{
+  // Both a and its hidden fallback stand left; they are said as one [[a]].
+  build(lovelace({ default: [{ a: '[[a]][[b]]' }, { b: '[[b]][[a]]' }] }, { a: 'A', b: 'B' }), undefined, {
+    a: '[[a]]',
+    b: '[[b]]',
+  });
+  const line = said.find((each) => /never ends/.test(each)) ?? '';
+  check('the names left are each said once', line.match(/could not fill in ([^.]*)\./)?.[1], '[[b]], [[a]]');
+  // a reads its own fallback, which reads b, which reads a: the step through the fallback is not a second [[a]].
+  build(lovelace({ default: [{ a: '[[a]]+' }, { b: '[[a]]' }] }, { a: '[[b]]' }), undefined, { v: '[[a]]' });
+  const loop = said.find((each) => /leads back/.test(each)) ?? '';
+  check('the loop says each step once', loop.includes('[[b]] → [[a]] → [[b]]'), true);
+  check('and no name twice in a row', /\[\[a\]\] → \[\[a\]\]/.test(loop), false);
+}
+
 console.warn = realWarn;
