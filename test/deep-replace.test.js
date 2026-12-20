@@ -3369,10 +3369,15 @@ console.warn = realWarn;
     pair.some((m) => /after 10 passes/.test(m)),
     false,
   );
+  // #594: a value reading its own name reads the one below it; with none, it is unset.
   check(
-    'a variable using itself is said to refer to itself',
-    said([{ a: 'x[[a]]' }, { b: 'fine' }]).some((m) => m.includes('[[a]] refers to itself')),
-    true,
+    'a variable using itself with nothing below is said to be unset, not a loop',
+    said([{ a: 'x[[a]]' }, { b: 'fine' }]).map((m) => [
+      /nothing gives a value/.test(m),
+      m.includes('[[a]]'),
+      /itself/.test(m),
+    ]),
+    [[true, true, false]],
   );
   const chain = Array.from({ length: 12 }, (_, i) => ({ [i ? `v${i}` : 'a']: i === 11 ? 'end' : `[[v${i + 1}]]` }));
   check(

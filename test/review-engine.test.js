@@ -108,12 +108,13 @@ check(
     true,
   );
   const said = new Set();
-  deepReplace([{ n: '[[n|or:fallback]] x' }, { fallback: 'F' }], {}, { y: '[[n]]' }, 't', undefined, said);
+  // #594: reading its own name with nothing below, it is unset, so or: stands in.
   check(
-    'and is still said to refer to itself',
-    [...said].some((message) => message.includes('[[n]] refers to itself')),
-    true,
+    'and reads the value below it, here none, so or: stands in',
+    deepReplace([{ n: '[[n|or:fallback]] x' }, { fallback: 'F' }], {}, { y: '[[n]]' }, 't', undefined, said),
+    { y: 'F x' },
   );
+  check('with nothing said', [...said], []);
   const started = Date.now();
   build([{ a: '[[zz?]] [[b|prefix:[[a]][[a]]]]' }, { b: '1' }], { x: '[[a]]' });
   check('a value that doubles itself stops at the ceiling, not long after it', Date.now() - started < 2500, true);

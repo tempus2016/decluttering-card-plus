@@ -47,6 +47,10 @@ import {
   insideButtonCardJs,
   resolveVariables,
   withCleanedValues,
+  withoutBaseNames,
+  isHiddenName,
+  BASE_PREFIX,
+  selfReadSteps,
   CLEAN_PREFIX,
   getDeclarations,
   bareRead,
@@ -523,7 +527,8 @@ const QUOTED_HEAD = /\[\[(?:\\"|')/;
 
 // A placeholder as its author wrote it, for saying so: the template's JSON spells a quote `\"`.
 function shown(inside: string): string {
-  return inside.replace(/\\"/g, '"');
+  // A self-read's hidden fallback name (#594) is said as the name its author wrote.
+  return withoutBaseNames(inside.replace(/\\"/g, '"'));
 }
 
 /** What one scan of the text finds at a site, as String.replace hands it over. */
@@ -1909,7 +1914,7 @@ function deepReplaceBody(
   const say = (said: string, kind: WarningKind = 'other', standing = false): void => {
     if (quiet === true) return;
     // A `clean:` text's hidden name (#524) is said as the `__this__` its author wrote.
-    const message = restoreInlineBodies(said).replace(CLEAN_NAME, '__this__');
+    const message = withoutBaseNames(restoreInlineBodies(said).replace(CLEAN_NAME, '__this__'));
     trace?.warnings.push(message);
     if (!standing) extras?.onWarning?.(message);
     if (quiet instanceof Set) {
@@ -2110,7 +2115,7 @@ function deepReplaceBody(
           ...own.map((entry) => Object.keys(entry)[0]),
           ...resolveVariables([], found.template).map((entry) => Object.keys(entry)[0]),
         ]),
-      ].filter((name) => name !== undefined && !name.includes('.'));
+      ].filter((name) => name !== undefined && !name.includes('.') && !isHiddenName(name));
       entry = { ...from, source: found.source, trace: itemTrace };
       (trace.items ??= []).push(entry);
     }
@@ -2743,9 +2748,17 @@ function deepReplaceBody(
   const refused = new Map<string, Refusal>();
   // How many passes the substitution gave up after, said once the placeholders left are known (#443).
   let gaveUp = 0;
+  /*
+   * A value that reads its own name reads the one below it through a hidden name (#594), which
+   * is one more step than the author wrote: each such step is free, so a chain that settled
+   * before a self-read was added still settles. Never more than doubles the passes.
+   */
+  const freePasses = Math.min(MAX_PASSES, selfReadSteps(variableArray));
+  const maxPasses = MAX_PASSES + freePasses;
   const substituteAll = (): void => {
     let passes = 0;
-    while (PLACEHOLDER.test(jsonConfig) && passes < MAX_PASSES && budget.left > 0) {
+    let settled = false;
+    while (PLACEHOLDER.test(jsonConfig) && passes < maxPasses && budget.left > 0) {
       const before = jsonConfig;
       jsonConfig = substitutePass(
         jsonConfig,
@@ -2770,7 +2783,10 @@ function deepReplaceBody(
       jsonConfig = unwrapNestedOr(jsonConfig);
       passes += 1;
       // Every remaining placeholder is one no variable defines, so further passes cannot help.
-      if (jsonConfig === before) break;
+      if (jsonConfig === before) {
+        settled = true;
+        break;
+      }
       // A chain that keeps growing has been stopped mid-expansion; carrying on would only
       // grow it further, so give up here and let the placeholders left standing be reported.
       if (jsonConfig.length > limit || budget.left <= 0) {
@@ -2778,7 +2794,7 @@ function deepReplaceBody(
         break;
       }
     }
-    if (passes === MAX_PASSES && PLACEHOLDER.test(jsonConfig)) gaveUp = MAX_PASSES;
+    if (!settled && passes === maxPasses && PLACEHOLDER.test(jsonConfig)) gaveUp = maxPasses;
   };
   /*
    * Anything still saying `default:`, `or:` or `bool` gets its turn after the passes, whether
@@ -2866,7 +2882,7 @@ function deepReplaceBody(
    * exists an escaped `[[!name]]` has become the text `[[name]]` and is indistinguishable
    * from a variable nobody set. This is the only place that still knows the difference.
    */
-  if (onUnresolved && unresolved.length) onUnresolved(unresolved);
+  if (onUnresolved && unresolved.length) onUnresolved(unresolved.map(withoutBaseNames));
   /*
    * `[[sensor.x|state]]` with nothing called sensor.x is an entity the card does not
    * rebuild on, rather than a variable somebody forgot - so it says that instead.
@@ -3045,6 +3061,8 @@ function deepReplaceBody(
    * has brackets inside it, so it only reads as one optional placeholder once `[[level]]` is
    * in - and one whose key the mapping does not have still has to drop out (#192).
    */
+  // A self-read's hidden fallback (#594) left standing is shown as the placeholder its author wrote.
+  if (jsonConfig.includes(BASE_PREFIX)) jsonConfig = withoutBaseNames(jsonConfig);
   const hasOptional = new RegExp(`\\[\\[[^[\\]]*\\${'?'}\\]\\]`).test(jsonConfig);
   const marked = jsonConfig.includes(HA_MARK);
   const listEdits = jsonConfig.includes(`"${LIST_EDIT_KEY}"`);

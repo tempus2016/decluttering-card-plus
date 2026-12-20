@@ -10,6 +10,7 @@ import {
   getDeclarations,
   INHERIT_FLAG,
   normaliseVariables,
+  readsItself,
   itemTemplatesReached,
   outerLet,
   TEMPLATE_VALUES,
@@ -188,11 +189,15 @@ export function unreadVariables(
   const { names, complete } = templateReads(template, templates);
   if (!complete) return [];
 
-  const lets = new Set(
-    [...normaliseVariables(template.let), ...outside.lets]
-      .map(variableName)
-      .filter((name): name is string => name !== undefined),
-  );
+  /*
+   * A `let:` that reads its own name reads the value below it (#594), the card's among them, so
+   * a name is the lets' alone only when one of its lets does not read itself.
+   */
+  const lets = new Set<string>();
+  for (const entry of [...normaliseVariables(template.let), ...outside.lets]) {
+    const name = variableName(entry);
+    if (name !== undefined && !readsItself(entry[name], name)) lets.add(name);
+  }
   const passed = ownVariables(variables);
   const known = new Set(names);
   for (const read of readsIn(reads)) known.add(read);

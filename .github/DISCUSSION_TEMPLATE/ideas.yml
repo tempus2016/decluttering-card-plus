@@ -1,0 +1,14 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas is for looser thoughts and things you'd like to talk through before anything gets built.
+        If you already know the change you want the card to make, a [feature request](https://github.com/tempus2016/decluttering-card-plus/issues/new?template=feature_request.yml) is easier for me to plan and track. Not sure which? Either is fine, and I'll move it if needed.
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What you'd like to see, and what you're trying to do with it. YAML sketches welcome.
+    validations:
+      required: true
