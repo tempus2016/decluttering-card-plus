@@ -97,6 +97,7 @@
   "editor.unused_many": "These variables are set here but never used by the template: {names}.",
   "editor.unused_via_set": "{name} is only used by the default of {via}, and this card sets {via} itself, so that default (and {name} with it) is never read.",
   "editor.unused_via_unread": "{name} is only used by the default of {via}, and nothing in the template uses {via} yet, so {name} has no effect.",
+  "editor.allowed_unfilled": "The choices for {name} come from {allowed}, which could not be filled in, so the field is a text box.",
   "editor.invalid_value": "The value of {name} is not one the template accepts. It expects: {expected}.",
   "editor.invalid_value_now": "It is now: {value}.",
   "editor.card_variable_clear": "Choose a different card",
@@ -250,6 +251,8 @@
   "tools.health_unused": "Templates nothing on this dashboard uses: {names}.",
 
   "tools.health_unknown_key": "Template {template} has {key}:, which no template reads, so it is ignored.",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Rename",
   "tools.rename_hint": "Changes the name here and in every card on this dashboard that uses it. Cards on other dashboards are not touched, even ones that borrow this dashboard's templates.",
@@ -365,6 +368,7 @@
   "trace.from_repeat": "the repeat",
   "trace.from_handed_down": "handed down",
   "trace.from_view": "the view",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "declared default",
   "trace.from_default": "default:",
   "trace.from_dashboard": "dashboard default",
@@ -567,6 +571,7 @@
   "lint.editor_hide_unknown": "\"{name}\" is not a part of the card editor that can be hidden, so nothing is hidden for it. It takes repeat, extras, fit, advanced, defaults, preview, or one of the Advanced settings by name.",
   "lint.strict_unknown": "\"{key}: {value}\" in strict: is not something it knows, so it does nothing and that level comes from the card, its section, its view or the dashboard instead. It takes {allowed}.",
   "lint.variable_missing_dash_space": "\"{key}\" under variables: looks like a list entry missing the space after the dash, so it declares a variable called \"{key}\". Write \"{fixed}\" instead.",
+  "lint.default_not_list": "{name} takes several values, but its default is the single value {value}, so the card gets text rather than a list until the field is changed in the editor. Write it as a list, for example [{value}].",
   "lint.where": " (at {path})",
   "tools.health_unread": "Cards using \"{template}\" on {view} that pass \"{name}\", which the template never reads: {count}.",
   "tools.health_unread_for_each": " It is set in an item of the card's for_each.",

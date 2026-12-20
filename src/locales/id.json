@@ -97,6 +97,7 @@
   "editor.unused_many": "Variabel-variabel ini diatur di sini tetapi tidak pernah dipakai templat: {names}.",
   "editor.unused_via_set": "{name} hanya dipakai oleh nilai bawaan {via}, dan kartu ini mengatur {via} sendiri, jadi nilai bawaan itu (dan {name} bersamanya) tidak pernah dibaca.",
   "editor.unused_via_unread": "{name} hanya dipakai oleh nilai bawaan {via}, dan belum ada bagian templat yang memakai {via}, jadi {name} tidak berpengaruh.",
+  "editor.allowed_unfilled": "Pilihan untuk {name} berasal dari {allowed}, yang tidak dapat diisi, jadi kolomnya berupa kotak teks.",
   "editor.invalid_value": "Nilai {name} tidak diterima templat. Yang diharapkan: {expected}.",
   "editor.invalid_value_now": "Sekarang: {value}.",
   "editor.card_variable_clear": "Pilih kartu lain",
@@ -250,6 +251,8 @@
   "tools.health_unused": "Templat yang tidak dipakai apa pun di dasbor ini: {names}.",
 
   "tools.health_unknown_key": "Template {template} memiliki {key}:, yang tidak dibaca oleh template mana pun, jadi diabaikan.",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Ganti nama",
   "tools.rename_hint": "Mengubah nama di sini dan di setiap kartu di dasbor ini yang memakainya. Kartu di dasbor lain tidak diubah, termasuk yang meminjam templat dasbor ini.",
@@ -365,6 +368,7 @@
   "trace.from_repeat": "pengulangan",
   "trace.from_handed_down": "diwariskan",
   "trace.from_view": "tampilan",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "nilai bawaan deklarasi",
   "trace.from_default": "default:",
   "trace.from_dashboard": "nilai bawaan dasbor",
@@ -567,6 +571,7 @@
   "lint.editor_hide_unknown": "\"{name}\" bukan bagian editor kartu yang dapat disembunyikan, jadi tidak ada yang disembunyikan. Yang diterima: repeat, extras, fit, advanced, defaults, preview, atau salah satu pengaturan Lanjutan berdasarkan nama.",
   "lint.strict_unknown": "\"{key}: {value}\" di strict: tidak dikenal, jadi tidak berpengaruh dan tingkat itu diambil dari kartu, bagiannya, tampilannya, atau dasbor. Yang diterima: {allowed}.",
   "lint.variable_missing_dash_space": "\"{key}\" di bawah variables: tampak seperti entri daftar tanpa spasi setelah tanda hubung, jadi ini mendeklarasikan variabel bernama \"{key}\". Tulis \"{fixed}\" sebagai gantinya.",
+  "lint.default_not_list": "{name} menerima beberapa nilai, tetapi nilai bawaannya adalah satu nilai {value}, sehingga kartu menerima teks, bukan daftar, sampai kolomnya diubah di editor. Tulis sebagai daftar, misalnya [{value}].",
   "lint.where": " (di {path})",
   "tools.health_unread": "Kartu yang memakai \"{template}\" di {view} yang mengirim \"{name}\", yang tidak pernah dibaca templat: {count}.",
   "tools.health_unread_for_each": " Diatur di salah satu item for_each kartu.",

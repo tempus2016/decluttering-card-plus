@@ -35,7 +35,7 @@ import deepReplace from './deep-replace';
 import { localize, onLanguageLoaded } from './localize';
 import { sameConfig } from './undo';
 import { LintFinding } from './lint';
-import { definedNames, lintTemplate } from './lint';
+import { definedNames, givenNames, lintTemplate } from './lint';
 import { functionNamesOf, isFunctionTemplate } from './functions';
 import { getThingType, isVariablesShape, loadCardEditorPicker, previewExamples, setOrDelete } from './shared';
 import {
@@ -606,7 +606,7 @@ export class DeclutteringTemplateEditor extends LitElement implements LovelaceCa
         ...functionNamesOf(items),
         ...(isFunctionTemplate(config) && config.template ? [config.template] : []),
       ];
-      return lintTemplate(config, [...definedNames(resolved), ...Object.keys(items)], {
+      return lintTemplate(config, [...definedNames(resolved), ...givenNames(resolved), ...Object.keys(items)], {
         name: config.template,
         functions,
         // The dashboard's and the library's types as well as its own (#472).

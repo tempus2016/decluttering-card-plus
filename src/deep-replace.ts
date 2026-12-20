@@ -50,6 +50,7 @@ import {
   withoutBaseNames,
   isHiddenName,
   BASE_PREFIX,
+  selfReadSteps,
   CLEAN_PREFIX,
   getDeclarations,
   bareRead,
@@ -87,6 +88,7 @@ import {
   onlyLogSteps,
   withoutLogSteps,
   activeLogContext,
+  clearBuildLogs,
   withLogContext,
   activeStepWarnings,
   withStepWarnings,
@@ -2094,6 +2096,8 @@ function deepReplaceBody(
       entry = { ...from, source: found.source, trace: itemTrace };
       (trace.items ??= []).push(entry);
     }
+    // The copy is part of the build that fills it, so its `log` steps speak when that build's do (#631).
+    bodyOfFill = true;
     const filled = deepReplace(
       [...own, ...variableArray],
       found.template,
@@ -2167,19 +2171,21 @@ function deepReplaceBody(
     const own = (raw: unknown): unknown => {
       const below = deeper(name, placeholderJson(raw));
       if (!below) return raw;
-      return deepReplace(
-        variableArray,
-        template,
-        raw,
-        templateName,
-        hass,
-        true,
-        undefined,
-        depth,
-        undefined,
-        undefined,
-        false,
-        below,
+      return forThisBuild(() =>
+        deepReplace(
+          variableArray,
+          template,
+          raw,
+          templateName,
+          hass,
+          true,
+          undefined,
+          depth,
+          undefined,
+          undefined,
+          false,
+          below,
+        ),
       );
     };
     if (template.for_each_from !== undefined) {
@@ -2204,19 +2210,21 @@ function deepReplaceBody(
   const filledSource = (name: string, source: unknown): unknown => {
     const below = deeper(name, placeholderJson(source));
     if (!below) return source;
-    return deepReplace(
-      variableArray,
-      {},
-      source,
-      templateName,
-      hass,
-      true,
-      undefined,
-      depth,
-      undefined,
-      undefined,
-      false,
-      below,
+    return forThisBuild(() =>
+      deepReplace(
+        variableArray,
+        {},
+        source,
+        templateName,
+        hass,
+        true,
+        undefined,
+        depth,
+        undefined,
+        undefined,
+        false,
+        below,
+      ),
     );
   };
   // What a `with:` lays over the variables: `a=1,b=2` pairs read as text, or a mapping variable.
@@ -2227,19 +2235,21 @@ function deepReplaceBody(
       (name, value) => {
         const below = deeper(name, value);
         if (!below) return value;
-        return deepReplace(
-          variableArray,
-          {},
-          value,
-          templateName,
-          hass,
-          true,
-          undefined,
-          depth,
-          undefined,
-          shield,
-          true,
-          below,
+        return forThisBuild(() =>
+          deepReplace(
+            variableArray,
+            {},
+            value,
+            templateName,
+            hass,
+            true,
+            undefined,
+            depth,
+            undefined,
+            shield,
+            true,
+            below,
+          ),
         );
       },
       settle,
@@ -2264,19 +2274,21 @@ function deepReplaceBody(
       const text = `[[${name}]]`;
       const below = deeper(name, text);
       const value = below
-        ? deepReplace(
-            scope,
-            found.template,
-            text,
-            templateName,
-            hass,
-            true,
-            undefined,
-            depth,
-            undefined,
-            shield,
-            false,
-            below,
+        ? forThisBuild(() =>
+            deepReplace(
+              scope,
+              found.template,
+              text,
+              templateName,
+              hass,
+              true,
+              undefined,
+              depth,
+              undefined,
+              shield,
+              false,
+              below,
+            ),
           )
         : undefined;
       cache.set(name, value);
@@ -2695,13 +2707,11 @@ function deepReplaceBody(
    * is one more step than the author wrote: each such step is free, so a chain that settled
    * before a self-read was added still settles. Never more than doubles the passes.
    */
-  const freePasses = Math.min(
-    MAX_PASSES,
-    variableArray.filter((entry) => Object.keys(entry)[0]?.startsWith(BASE_PREFIX)).length,
-  );
+  const freePasses = Math.min(MAX_PASSES, selfReadSteps(variableArray));
   const maxPasses = MAX_PASSES + freePasses;
   const substituteAll = (): void => {
     let passes = 0;
+    let settled = false;
     while (PLACEHOLDER.test(jsonConfig) && passes < maxPasses && budget.left > 0) {
       const before = jsonConfig;
       jsonConfig = substitutePass(
@@ -2727,7 +2737,10 @@ function deepReplaceBody(
       jsonConfig = unwrapNestedOr(jsonConfig);
       passes += 1;
       // Every remaining placeholder is one no variable defines, so further passes cannot help.
-      if (jsonConfig === before) break;
+      if (jsonConfig === before) {
+        settled = true;
+        break;
+      }
       // A chain that keeps growing has been stopped mid-expansion; carrying on would only
       // grow it further, so give up here and let the placeholders left standing be reported.
       if (jsonConfig.length > limit || budget.left <= 0) {
@@ -2735,7 +2748,7 @@ function deepReplaceBody(
         break;
       }
     }
-    if (passes === maxPasses && PLACEHOLDER.test(jsonConfig)) gaveUp = maxPasses;
+    if (!settled && passes === maxPasses && PLACEHOLDER.test(jsonConfig)) gaveUp = maxPasses;
   };
   /*
    * Anything still saying `default:`, `or:` or `bool` gets its turn after the passes, whether
@@ -3048,6 +3061,18 @@ function shownAsWritten(value: any): any {
 // Set just before a function template's body is built (#557), and read and cleared by that build alone.
 let bodyOfCall = false;
 
+// Set just before a `with:` or `repeat:` copy is built (#631), and read and cleared by that build alone.
+let bodyOfFill = false;
+
+/*
+ * Where a value worked out on the way logs: under the card around it, each line once a build.
+ * A `let:` entry read by three placeholders is worked out three times, and said once.
+ */
+function settledLogContext(): ReturnType<typeof activeLogContext> {
+  const around = activeLogContext();
+  return around && !around.settled ? { ...around, settled: true } : around;
+}
+
 // Set just before a value the build reads is worked out on the way (#587), and read and cleared by that build alone.
 let settleOfBuild = false;
 
@@ -3111,33 +3136,41 @@ function deepReplace(
    * own build. A quiet build with no name of its own - the editor checking a template, a lint, a
    * health check, a value settled ahead of the build - says nothing. Any other build keeps the
    * one around it, and so does a function's body, quiet or not: it logs for the card that called it,
-   * and so does a value the build reads worked out on the way (#587).
+   * and so does a value the build reads worked out on the way (#587), and an item template's copy
+   * filled in by `with:` or `repeat:` - inside such a value too (#631).
    */
-  const call = bodyOfCall;
+  const call = bodyOfCall || bodyOfFill;
   bodyOfCall = false;
+  bodyOfFill = false;
   // A value this build reads, worked out on the way (#587), belongs to it as a function's body does.
   const settling = settleOfBuild;
   settleOfBuild = false;
   const logging =
     trace?.logAs !== undefined
       ? { card: trace.logAs }
-      : quiet === true && !call && !settling
-        ? undefined
-        : activeLogContext();
+      : settling
+        ? settledLogContext()
+        : quiet === true && !call
+          ? undefined
+          : activeLogContext();
   /*
    * Where a step's warning is noted (#584): a traced build notes it for `debug: report` - even one
    * kept quiet while the dashboard's library loads, which is still the card's own build. A quiet
    * build with no trace of its own - the editor's checks, a lint, a value settled ahead - notes
-   * nothing. Any other build, and a function's body, keeps the one around it.
+   * nothing. Any other build keeps the one around it, and so do a function's body and a value the
+   * build reads worked out on the way - a `let:` or `default:` entry read through a step.
    */
-  const stepsSay = trace ? trace.warnings : quiet === true && !call ? undefined : activeStepWarnings();
+  const stepsSay = trace ? trace.warnings : quiet === true && !call && !settling ? undefined : activeStepWarnings();
   try {
     return withLogContext(logging, () =>
       withStepWarnings(stepsSay, () => hostedBuild(body, depth, hass, quiet, trace, templateName, extras, content)),
     );
   } finally {
     building -= 1;
-    if (!building) FILLED.clear();
+    if (!building) {
+      FILLED.clear();
+      clearBuildLogs();
+    }
   }
 }
 

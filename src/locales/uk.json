@@ -97,6 +97,7 @@
   "editor.unused_many": "Ці змінні задані тут, але шаблон їх не використовує: {names}.",
   "editor.unused_via_set": "{name} використовується лише у значенні за замовчуванням для {via}, а ця картка сама задає {via}, тож це значення за замовчуванням (і {name} разом із ним) ніколи не читається.",
   "editor.unused_via_unread": "{name} використовується лише у значенні за замовчуванням для {via}, а в шаблоні поки ніщо не використовує {via}, тож {name} ні на що не впливає.",
+  "editor.allowed_unfilled": "Варіанти для {name} беруться з {allowed}, але його не вдалося заповнити, тому поле — текстове.",
   "editor.invalid_value": "Шаблон не приймає таке значення {name}. Очікується: {expected}.",
   "editor.invalid_value_now": "Зараз: {value}.",
   "editor.card_variable_clear": "Вибрати іншу картку",
@@ -250,6 +251,8 @@
   "tools.health_unused": "Шаблони, які на цій панелі ніщо не використовує: {names}.",
 
   "tools.health_unknown_key": "У шаблоні {template} є {key}:, який не читає жоден шаблон, тому його ігнорують.",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Перейменування",
   "tools.rename_hint": "Змінює назву тут і в кожній картці цієї панелі, що її використовує. Картки на інших панелях не змінюються, навіть ті, що позичають шаблони цієї панелі.",
@@ -365,6 +368,7 @@
   "trace.from_repeat": "повтор",
   "trace.from_handed_down": "успадковано",
   "trace.from_view": "вкладка",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "оголошене типове значення",
   "trace.from_default": "default:",
   "trace.from_dashboard": "типове значення панелі",
@@ -567,6 +571,7 @@
   "lint.editor_hide_unknown": "\"{name}\" - не та частина редактора картки, яку можна приховати, тож для нього нічого не приховано. Допустимі: repeat, extras, fit, advanced, defaults, preview або назва одного з розширених налаштувань.",
   "lint.strict_unknown": "\"{key}: {value}\" у strict: невідоме, тож нічого не робить, і цей рівень береться з картки, її розділу, вкладки або панелі. Допустимі: {allowed}.",
   "lint.variable_missing_dash_space": "\"{key}\" у variables: схоже на елемент списку без пробілу після дефіса, тому оголошується змінна з назвою \"{key}\". Напишіть натомість \"{fixed}\".",
+  "lint.default_not_list": "{name} приймає кілька значень, але за замовчуванням має одне значення {value}, тож картка отримує текст замість списку, доки поле не змінять у редакторі. Запишіть його списком, наприклад [{value}].",
   "lint.where": " (у {path})",
   "tools.health_unread": "Карток із \"{template}\" у {view}, що передають \"{name}\", який шаблон ніколи не читає: {count}.",
   "tools.health_unread_for_each": " Він задається в елементі for_each картки.",

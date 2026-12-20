@@ -97,6 +97,7 @@
   "editor.unused_many": "Disse variabler er angivet her, men bruges aldrig af skabelonen: {names}.",
   "editor.unused_via_set": "{name} bruges kun af standardværdien for {via}, og dette kort angiver selv {via}, så den standardværdi (og {name} med den) læses aldrig.",
   "editor.unused_via_unread": "{name} bruges kun af standardværdien for {via}, og intet i skabelonen bruger {via} endnu, så {name} har ingen virkning.",
+  "editor.allowed_unfilled": "Valgene for {name} kommer fra {allowed}, som ikke kunne udfyldes, så feltet er et tekstfelt.",
   "editor.invalid_value": "Værdien af {name} accepteres ikke af skabelonen. Den forventer: {expected}.",
   "editor.invalid_value_now": "Den er nu: {value}.",
   "editor.card_variable_clear": "Vælg et andet kort",
@@ -250,6 +251,8 @@
   "tools.health_unused": "Skabeloner, som intet på dette betjeningspanel bruger: {names}.",
 
   "tools.health_unknown_key": "Skabelonen {template} har {key}:, som ingen skabelon læser, så den ignoreres.",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Omdøb",
   "tools.rename_hint": "Ændrer navnet her og i alle kort på dette betjeningspanel, der bruger det. Kort på andre betjeningspaneler røres ikke, heller ikke dem, der låner dette betjeningspanels skabeloner.",
@@ -365,6 +368,7 @@
   "trace.from_repeat": "gentagelsen",
   "trace.from_handed_down": "videregivet",
   "trace.from_view": "visningen",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "erklæret standard",
   "trace.from_default": "default:",
   "trace.from_dashboard": "betjeningspanelstandard",
@@ -567,6 +571,7 @@
   "lint.editor_hide_unknown": "\"{name}\" er ikke en del af korteditoren, der kan skjules, så intet skjules for den. Den tager repeat, extras, fit, advanced, defaults, preview eller en af de avancerede indstillinger ved navn.",
   "lint.strict_unknown": "\"{key}: {value}\" i strict: er ikke noget, den kender, så den gør intet, og det niveau kommer i stedet fra kortet, dets sektion, dets visning eller betjeningspanelet. Den tager {allowed}.",
   "lint.variable_missing_dash_space": "\"{key}\" under variables: ligner et listeelement uden mellemrum efter bindestregen, så det erklærer en variabel med navnet \"{key}\". Skriv \"{fixed}\" i stedet.",
+  "lint.default_not_list": "{name} tager flere værdier, men standardværdien er den enkelte værdi {value}, så kortet får tekst i stedet for en liste, indtil feltet ændres i editoren. Skriv den som en liste, for eksempel [{value}].",
   "lint.where": " (ved {path})",
   "tools.health_unread": "Kort, der bruger \"{template}\" på {view} og sender \"{name}\", som skabelonen aldrig læser: {count}.",
   "tools.health_unread_for_each": " Den er angivet i et element i kortets for_each.",

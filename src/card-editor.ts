@@ -25,6 +25,7 @@ import {
   borrowedFrom,
   moveItem,
   collectDefaults,
+  collectTemplateDefaults,
   libraryShares,
   libraryRead,
   unreadDashboards,
@@ -94,7 +95,7 @@ import { EditorHidden, editorHidden, withoutFields } from './card-editor/hide';
 import {
   DefaultPlaces,
   defaultText,
-  filledAllowed,
+  fillAllowed,
   filledDefault,
   matchesDefault,
   defaultTarget,
@@ -1092,8 +1093,9 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
     return selector;
   }
 
-  // #491: each `allowed:` made from a placeholder, filled in, by variable name - with what it was filled from.
-  private _allowedFills = new Map<string, { key: string; declaration: VariableDeclaration }>();
+  // #491: each `allowed:` made from a placeholder, filled in, by variable name - with what it was
+  // filled from, and whether it could not be filled in at all (#624).
+  private _allowedFills = new Map<string, { key: string; declaration: VariableDeclaration; unresolved: boolean }>();
 
   /*
    * A declaration with an `allowed:` made from a placeholder filled in, the way a default is
@@ -1101,20 +1103,27 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
    * every state change.
    */
   private _filledAllowed(declaration: VariableDeclaration, template: TemplateConfig | undefined): VariableDeclaration {
+    return this._fillAllowed(declaration, template).declaration;
+  }
+
+  private _fillAllowed(
+    declaration: VariableDeclaration,
+    template: TemplateConfig | undefined,
+  ): { declaration: VariableDeclaration; unresolved: boolean } {
     const written: unknown = declaration.allowed;
-    if (!template || written === undefined || Array.isArray(written)) return declaration;
+    if (!template || written === undefined || Array.isArray(written)) return { declaration, unresolved: false };
     const key = JSON.stringify([this._config?.template, written, this._config?.variables]);
     const cached = this._allowedFills.get(declaration.name);
-    if (cached && cached.key === key) return cached.declaration;
+    if (cached && cached.key === key) return cached;
     const { extras, hass } = this._defaultReads(template);
-    const filled = filledAllowed(
+    const filled = fillAllowed(
       declaration,
       withoutVariable(this._config?.variables, declaration.name),
       template,
       hass,
       extras,
     );
-    if (this.hass) this._allowedFills.set(declaration.name, { key, declaration: filled });
+    if (this.hass) this._allowedFills.set(declaration.name, { key, ...filled });
     return filled;
   }
 
@@ -1264,8 +1273,19 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
         : (ll as { views?: { sections?: { decluttering_defaults?: VariablesConfig[] }[] }[] } | undefined)?.views?.[
             place.view
           ]?.sections?.[place.section]?.decluttering_defaults;
+    const library = libraryShares();
+    const name = this._config?.template;
+    const scopedFor = (block: Record<string, VariablesConfig[]>): VariablesConfig[] | undefined =>
+      typeof name === 'string' && Object.prototype.hasOwnProperty.call(block, name) ? block[name] : undefined;
     return {
-      places: { section, dashboard: collectDefaults(ll), library: libraryShares().defaults },
+      places: {
+        section,
+        dashboard: collectDefaults(ll),
+        library: library.defaults,
+        // Own entries only: a template called `constructor` has none of Object's.
+        dashboardScoped: scopedFor(collectTemplateDefaults(ll)),
+        libraryScoped: scopedFor(library.templateDefaults),
+      },
       extras: { itemTemplates: itemTemplatesOf(ll), context: sourceContext(ll) },
       // Read with the states the card rebuilds on, as the shown defaults are (#411).
       hass: withStateScope(this.hass, this._rebuildOnFor(template)),
@@ -3982,6 +4002,10 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
     );
     const own = new Set(ownVariables(this._config?.variables).map(variableName));
     const hiddenButSet = [...hidden].filter((name) => own.has(name));
+    // An allowed: made from a placeholder that could not be filled in leaves a text box with no word why (#624).
+    const unfilledAllowed = getDeclarations(template).filter(
+      (declaration) => !hidden.has(declaration.name) && this._fillAllowed(declaration, template).unresolved,
+    );
     /*
      * A card that has given up its box has nothing left for the style option to paint on:
      * the rules still exist, they just have no element with a size to apply to. Easily
@@ -4079,6 +4103,13 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
         html`${localize('tools.health_unknown_key', { template: each.template, key: each.key }, this.hass)}${
           each.closest ? localize('error.did_you_mean', { closest: each.closest }, this.hass) : ''
         }`,
+      );
+    }
+    for (const each of unfilledAllowed) {
+      const written = typeof each.allowed === 'string' ? each.allowed : JSON.stringify(each.allowed);
+      say(
+        'warning',
+        html`${localize('editor.allowed_unfilled', { name: each.name, allowed: written ?? '' }, this.hass)}`,
       );
     }
     for (const each of invalid) {

@@ -2,6 +2,7 @@ import { TemplateConfig, VariablesConfig } from './types';
 import { localize } from './localize';
 import {
   asBuildReads,
+  BASE_PREFIX,
   filledObject,
   getDeclarations,
   objectDefaults,
@@ -12,6 +13,7 @@ import {
   ownVariables,
   readsItself,
   templateDefaults,
+  TEMPLATE_VALUES,
   VIEW_VALUES,
   withoutBaseNames,
 } from './variables';
@@ -407,6 +409,8 @@ export function variableRows(
     handedDown.includes(name) ? 'handed_down' : repeated.includes(name) ? 'repeat' : 'card',
   );
   add(ownVariables(t?.[VIEW_VALUES]), () => 'view');
+  // decluttering_template_defaults for this template by name (#595).
+  add(ownVariables(t?.[TEMPLATE_VALUES]), () => 'template_defaults');
   add(
     getDeclarations(template)
       .filter((declaration) => 'default' in declaration)
@@ -582,7 +586,7 @@ export function shownBecame<T>(value: T): T {
   if (typeof value === 'string') return withoutBaseNames(value) as T;
   if (!value || typeof value !== 'object') return value;
   const json = JSON.stringify(value);
-  return json.includes('__base_') ? JSON.parse(withoutBaseNames(json)) : value;
+  return json.includes(BASE_PREFIX) ? JSON.parse(withoutBaseNames(json)) : value;
 }
 
 /** A row's value as the build reads it: a self-read points at what it falls back to (#594). */

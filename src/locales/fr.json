@@ -97,6 +97,7 @@
   "editor.unused_many": "Ces variables sont définies ici mais le modèle ne les utilise jamais : {names}.",
   "editor.unused_via_set": "{name} n'est utilisée que par la valeur par défaut de {via}, et cette carte définit {via} elle-même : cette valeur par défaut (et {name} avec elle) n'est donc jamais lue.",
   "editor.unused_via_unread": "{name} n'est utilisée que par la valeur par défaut de {via}, et rien dans le modèle n'utilise encore {via} : {name} n'a donc aucun effet.",
+  "editor.allowed_unfilled": "Les choix de {name} viennent de {allowed}, qui n'a pas pu être rempli, le champ est donc une zone de texte.",
   "editor.invalid_value": "La valeur de {name} n'est pas une valeur que le modèle accepte. Il attend : {expected}.",
   "editor.invalid_value_now": "Elle vaut maintenant : {value}.",
   "editor.card_variable_clear": "Choisir une autre carte",
@@ -250,6 +251,8 @@
   "tools.health_unused": "Modèles que rien sur ce tableau de bord n'utilise : {names}.",
 
   "tools.health_unknown_key": "Le modèle {template} contient {key}:, qu'aucun modèle ne lit, donc il est ignoré.",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Renommer",
   "tools.rename_hint": "Change le nom ici et dans chaque carte de ce tableau de bord qui l'utilise. Les cartes d'autres tableaux de bord ne sont pas touchées, même celles qui empruntent les modèles de celui-ci.",
@@ -365,6 +368,7 @@
   "trace.from_repeat": "la répétition",
   "trace.from_handed_down": "transmise",
   "trace.from_view": "la vue",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "valeur par défaut déclarée",
   "trace.from_default": "default:",
   "trace.from_dashboard": "valeur par défaut du tableau de bord",
@@ -567,6 +571,7 @@
   "lint.editor_hide_unknown": "« {name} » n'est pas une partie de l'éditeur de carte qui peut être masquée, donc rien n'est masqué. Les valeurs possibles sont repeat, extras, fit, advanced, defaults, preview ou l'un des réglages avancés par son nom.",
   "lint.strict_unknown": "« {key}: {value} » dans strict: n'est pas connu, donc il ne fait rien et ce niveau vient de la carte, de sa section, de sa vue ou du tableau de bord. Il accepte {allowed}.",
   "lint.variable_missing_dash_space": "« {key} » sous variables: ressemble à une entrée de liste sans l'espace après le tiret, donc il déclare une variable nommée « {key} ». Écrivez « {fixed} » à la place.",
+  "lint.default_not_list": "{name} accepte plusieurs valeurs, mais sa valeur par défaut est la valeur unique {value} : la carte reçoit donc du texte au lieu d'une liste tant que le champ n'est pas modifié dans l'éditeur. Écrivez-la sous forme de liste, par exemple [{value}].",
   "lint.where": " (à {path})",
   "tools.health_unread": "Cartes utilisant « {template} » sur {view} qui transmettent « {name} », que le modèle ne lit jamais : {count}.",
   "tools.health_unread_for_each": " Il est défini dans un élément du for_each de la carte.",

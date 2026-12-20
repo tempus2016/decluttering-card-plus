@@ -11,12 +11,17 @@ import {
   INHERIT_FLAG,
   normaliseVariables,
   readsItself,
+  itemTemplatesReached,
+  outerLet,
+  TEMPLATE_VALUES,
   OWN_DEFAULTS,
   ownVariables,
   templateDefaults,
   variableName,
 } from './variables';
 import { CONSUMER_TYPES, closestTemplate, forEachPlace, placeValues } from './templates';
+import { isItemTemplate } from './structure';
+import { isFunctionTemplate } from './functions';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -129,6 +134,20 @@ export function templateReads(
     if (name !== undefined) names.add(name);
   }
   for (const name of readsIn(template)) names.add(name);
+  /*
+   * An item template it fills in - `[[row|with]]`, `[[row|repeat:list]]` - or a function it
+   * calls is built with the card's variables to hand, so a name read only in there is read.
+   * Only item and function templates are followed: a card template that happens to share a
+   * variable's name is not reached by `[[name|upper]]`.
+   */
+  const fillable: Record<string, TemplateConfig> = Object.create(null);
+  for (const [name, each] of Object.entries(templates)) {
+    if (isItemTemplate(each) || isFunctionTemplate(each)) fillable[name] = each;
+  }
+  for (const reached of itemTemplatesReached(template, fillable)) {
+    const own = OWN_DEFAULTS in reached ? { ...reached, default: (reached as any)[OWN_DEFAULTS] } : reached;
+    for (const name of readsIn(own)) names.add(name);
+  }
 
   let complete = true;
   for (const nested of inheritingTemplates(template)) {
@@ -271,11 +290,16 @@ export function checkUnreadVariables(ll: any, templates: Record<string, Template
       if (template) {
         // A name is reported once per card, from the first place the card wrote it.
         const said = new Set<string>();
+        // What decluttering_template_defaults gives this template (#595) reads names like a dashboard default.
+        const scoped = normaliseVariables((template as any)[TEMPLATE_VALUES]);
+        const withScoped = scoped.length
+          ? { lets: outside?.lets ?? [], defaults: [...(outside?.defaults ?? []), ...scoped] }
+          : outside;
         const report = (where: UnreadFinding['where'], variables: unknown): void => {
           // The card's own on_error: is built from its variables too, and so is its
           // for_each_from (#309); the template's on_error is part of the template, and
           // read with it. An item of its for_each can read the card's variables as well.
-          for (const each of unreadVariables(template, templates, variables as VariablesConfig[], outside, [
+          for (const each of unreadVariables(template, templates, variables as VariablesConfig[], withScoped, [
             node.on_error,
             node.for_each_from,
             node.for_each,
@@ -307,4 +331,28 @@ export function checkUnreadVariables(ll: any, templates: Record<string, Template
   return [...found.values()].map(({ view, template, name, closest, where, count }) =>
     closest ? { view, template, name, closest, where, count } : { view, template, name, where, count },
   );
+}
+
+/**
+ * The names `decluttering_template_defaults` gives a template that the template never reads
+ * (#595): `colour` for a template that reads `[[color]]`. The value reaches nothing, and
+ * nothing else would say so. A name another of the block's values reads is read; so is one a
+ * `decluttering_let` around the template reads. Templates are the resolved ones, which carry
+ * their block.
+ */
+export function checkUnreadTemplateDefaults(
+  templates: Record<string, TemplateConfig>,
+): { template: string; name: string; closest?: string }[] {
+  const found: { template: string; name: string; closest?: string }[] = [];
+  for (const template of Object.keys(templates).sort()) {
+    const resolved = templates[template];
+    const scoped = normaliseVariables((resolved as any)?.[TEMPLATE_VALUES]);
+    if (!scoped.length) continue;
+    const lets: VariablesConfig[] = [];
+    for (const layer of outerLet(resolved)) lets.push(...normaliseVariables(layer.values));
+    for (const each of unreadVariables(resolved, templates, scoped, { lets, defaults: [] })) {
+      found.push({ template, ...each });
+    }
+  }
+  return found;
 }

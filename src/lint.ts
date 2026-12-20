@@ -12,8 +12,10 @@ import {
   GROUPS_KEY,
   isWellFormedCondition,
   normaliseVariables,
+  outerLet,
   POSITION_NAMES,
   TEMPLATE_PLACEHOLDERS,
+  TEMPLATE_VALUES,
   templateDefaults,
   variableName,
   VariableDeclaration,
@@ -84,6 +86,8 @@ const LINTED_KEYS = [
   'style',
   'let',
   'default',
+  // The same list spelled plural, which is what people keep writing (discussion #175).
+  'defaults',
   'grid_options',
   'name',
   'alert',
@@ -93,6 +97,9 @@ const LINTED_KEYS = [
 
 // A page template's whole dashboard (idea 33), read apart from the rest: see lintTemplate.
 const PAGE_KEY = 'dashboard';
+
+// An item template's body, read for how it is written only: see lintTemplate.
+const ITEM_KEY = 'item';
 
 // Innermost placeholders: no bracket inside. A lookup like `[[colours.[[level]]]]` is read
 // from the inside out, the inner one standing in as a plain word for the outer.
@@ -362,6 +369,22 @@ export function definedNames(template: TemplateConfig | undefined): string[] {
   return [...names];
 }
 
+/**
+ * The names the template's dashboard gives it rather than a card: what
+ * `decluttering_template_defaults` sets for it by name (#595), and what a `decluttering_let`
+ * around it works out. A resolved copy carries them; a template as written has none.
+ */
+export function givenNames(template: TemplateConfig | undefined): string[] {
+  const names = new Set<string>();
+  const entries = [...normaliseVariables((template as any)?.[TEMPLATE_VALUES])];
+  for (const layer of outerLet(template)) entries.push(...normaliseVariables(layer.values));
+  for (const entry of entries) {
+    const name = variableName(entry);
+    if (name !== undefined) names.add(name);
+  }
+  return [...names];
+}
+
 /** show_if and hide_if (#347) are `if:` conditions without the `if:`, not placeholders. */
 function lintVisibility(written: Pick<VariableDeclaration, 'show_if' | 'hide_if'>, at: string, scan: Scan): void {
   for (const key of ['show_if', 'hide_if'] as const) {
@@ -555,6 +578,57 @@ function lintSelfConditions(template: TemplateConfig, findings: LintFinding[]): 
   });
 }
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+/*
+ * Whether a declaration takes several values (#627): a written selector saying `multiple: true`,
+ * or, with none written, `allowed:` with `multiple: true` and no `type:` other than select. A
+ * written selector wins, as it does in the editor. typeSelector is not asked: it warns on unknown types.
+ */
+function takesSeveral(declaration: VariableDeclaration): boolean {
+  if (isPlainObject(declaration.selector)) {
+    return Object.values(declaration.selector).some((inner) => isPlainObject(inner) && inner.multiple === true);
+  }
+  if (declaration.multiple !== true) return false;
+  if (declaration.type !== undefined && declaration.type !== 'select') return false;
+  const allowed = declaration.allowed as unknown;
+  return (Array.isArray(allowed) && allowed.length > 0) || typeof allowed === 'string';
+}
+
+/*
+ * A single value as the default of a variable that takes several (#627) reaches the card as text
+ * until the field is edited, which then quietly makes it a list. Said here; nothing is changed.
+ */
+function lintSingleDefaults(template: TemplateConfig, findings: LintFinding[]): void {
+  const single = (value: unknown): boolean =>
+    value !== undefined &&
+    value !== null &&
+    value !== '' &&
+    !Array.isArray(value) &&
+    !(typeof value === 'string' && value.includes('[['));
+  const shown = (value: unknown): string => {
+    if (typeof value === 'string') return value;
+    const text = JSON.stringify(value) ?? String(value);
+    return text.length > 60 ? `${text.slice(0, 60)}…` : text;
+  };
+  const say = (name: string, value: unknown, path: string): void => {
+    findings.push({ level: 'warning', key: 'lint.default_not_list', params: { name, value: shown(value) }, path });
+  };
+  const several = new Set<string>();
+  getDeclarations(template).forEach((declaration, index) => {
+    if (!takesSeveral(declaration)) return;
+    several.add(declaration.name);
+    if (single(declaration.default)) say(declaration.name, declaration.default, `variables[${index}].default`);
+  });
+  if (!several.size) return;
+  for (const entry of normaliseVariables(templateDefaults(template))) {
+    for (const [name, value] of Object.entries(entry)) {
+      if (several.has(name) && single(value)) say(name, value, `default.${name}`);
+    }
+  }
+}
+
 /*
  * `-name: x` under a mapping `variables:` is a list entry written without the space after its
  * dash (#590): YAML reads it as a variable called "-name" with "x" as its default, so the name
@@ -614,6 +688,17 @@ export function lintTemplate(
     const value = (template as any)[key];
     if (value !== undefined) walkHoisted(value, key);
   }
+  /*
+   * An item template's body is filled in by the `with:` or `repeat:` that names it, from that
+   * step's pairs and the variables of the card around it, which nobody can name here. So it is
+   * read for mistakes in how it is written - a step nobody has heard of, brackets that do not
+   * pair up - and not for whose names it uses.
+   */
+  if ((template as any)[ITEM_KEY] !== undefined) {
+    const hoisted = hoistInlineBodies((template as any)[ITEM_KEY], []);
+    walk(hoisted.content, ITEM_KEY, inBodies);
+    for (const entry of hoisted.added) walk(Object.values(entry)[0], ITEM_KEY, inBodies);
+  }
   if ((template as any)[PAGE_KEY] !== undefined) {
     // The page's own template keys are definitions, each linted where it is used. A repeat's
     // content is filled for each copy from items nobody can name here - `[[entity]]`,
@@ -626,6 +711,8 @@ export function lintTemplate(
   }
   getDeclarations(template).forEach((declaration, index) => {
     if (declaration.default !== undefined) walkHoisted(declaration.default, `variables[${index}].default`);
+    // An allowed: made from a placeholder (#491) reads names the way a default does (#624).
+    if (declaration.allowed !== undefined) walkHoisted(declaration.allowed, `variables[${index}].allowed`);
     lintVisibility(declaration, `variables[${index}]`, scan);
   });
 
@@ -655,6 +742,7 @@ export function lintTemplate(
   const isItem = isItemTemplate(template);
   const defined = new Set([
     ...definedNames(template),
+    ...givenNames(template),
     ...known,
     ...POSITION_NAMES,
     ...TEMPLATE_PLACEHOLDERS,
@@ -732,6 +820,8 @@ export function lintTemplate(
           : `variables[${unknown.index}].selector.object.fields.${unknown.field}.type`,
     });
   }
+
+  lintSingleDefaults(template, findings);
 
   // The same mistake written twice in one place is one thing to fix.
   const seen = new Set<string>();

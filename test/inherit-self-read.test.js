@@ -283,4 +283,63 @@ check(
   );
 }
 
+/* ------------------------------------- text that only looks like a hidden name */
+
+{
+  // Users can write `__base_` themselves: in a value, a key, a variable name or a warning.
+  const content = { url: '/local/__base_img.png', __base_key: 'k', v: '[[color]]', w: '[[__base_x]]' };
+  const plain = lovelace({ default: [{ color: 'red' }] });
+  const selfRead = lovelace({ default: [{ color: '[[color|default:red]]' }] });
+  const expected = { url: '/local/__base_img.png', __base_key: 'k', v: 'red', w: 'mine' };
+  check('__base_ text is left alone with no self-read', build(plain, [{ __base_x: 'mine' }], content), expected);
+  check('__base_ text is left alone next to a self-read', build(selfRead, [{ __base_x: 'mine' }], content), expected);
+  check('and nothing is said', said.length, 0);
+  build(selfRead, undefined, { v: '[[color]]', w: '[[__base_x]]' });
+  check(
+    'an unset __base_ variable is named as written',
+    said.some((line) => line.includes('[[__base_x]]')),
+    true,
+  );
+  check('a variable called __base_x is not hidden', isHiddenName('__base_x'), false);
+  check(
+    'nor is it treated as a fallback in the order',
+    resolveVariables([{ __base_x: 1 }], { default: [{ color: '[[color|default:red]]' }] }).map(
+      (e) => Object.keys(e)[0],
+    ),
+    ['__base_x', 'color'],
+  );
+  const { usedVariables } = require('../.test-build/variables.js');
+  check(
+    'lint sees a __base_ variable by its own name',
+    usedVariables({ card: { name: '[[__base_x]] [[color]]' }, default: [{ color: '[[color|default:red]]' }] }).sort(),
+    ['__base_x', 'color'],
+  );
+}
+
+/* ------------------------------------- a long chain with nothing below the self-read */
+
+{
+  const chain = (color) => {
+    const defaults = [];
+    for (let at = 0; at < 8; at++) defaults.push({ [`v${at}`]: `[[v${at + 1}]]` });
+    defaults.push({ v8: '[[color]]' }, { color });
+    return lovelace({ default: defaults });
+  };
+  check(
+    '8 links to a plain value settle',
+    [build(chain('red'), undefined, { v: '[[v0]]' }), said.length],
+    [{ v: 'red' }, 0],
+  );
+  check(
+    '8 links to a self-read with nothing below settle the same, with no warning',
+    [build(chain('[[color|default:red]]'), undefined, { v: '[[v0]]' }), said.length],
+    [{ v: 'red' }, 0],
+  );
+  build(lovelace({ default: [{ a: '[[b]]' }, { b: '[[a]]' }, { color: '[[color|default:red]]' }] }), undefined, {
+    v: '[[a]]',
+    w: '[[color]]',
+  });
+  check('a real a/b loop next to a self-read still warns', gaveUp(), true);
+}
+
 console.warn = realWarn;

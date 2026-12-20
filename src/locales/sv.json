@@ -97,6 +97,7 @@
   "editor.unused_many": "De här variablerna anges här men används aldrig av mallen: {names}.",
   "editor.unused_via_set": "{name} används bara av standardvärdet för {via}, och det här kortet anger {via} själv, så standardvärdet (och {name} med det) läses aldrig.",
   "editor.unused_via_unread": "{name} används bara av standardvärdet för {via}, och inget i mallen använder {via} ännu, så {name} har ingen effekt.",
+  "editor.allowed_unfilled": "Valen för {name} kommer från {allowed}, som inte kunde fyllas i, så fältet är en textruta.",
   "editor.invalid_value": "Värdet för {name} är inte ett som mallen godtar. Den förväntar sig: {expected}.",
   "editor.invalid_value_now": "Nu är det: {value}.",
   "editor.card_variable_clear": "Välj ett annat kort",
@@ -250,6 +251,8 @@
   "tools.health_unused": "Mallar som inget på den här kontrollpanelen använder: {names}.",
 
   "tools.health_unknown_key": "Mallen {template} har {key}:, som ingen mall läser, så den ignoreras.",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Byt namn",
   "tools.rename_hint": "Ändrar namnet här och i varje kort på den här kontrollpanelen som använder det. Kort på andra kontrollpaneler påverkas inte, inte ens de som lånar den här kontrollpanelens mallar.",
@@ -365,6 +368,7 @@
   "trace.from_repeat": "upprepningen",
   "trace.from_handed_down": "nedärvt",
   "trace.from_view": "vyn",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "deklarerat standardvärde",
   "trace.from_default": "default:",
   "trace.from_dashboard": "kontrollpanelens standardvärde",
@@ -567,6 +571,7 @@
   "lint.editor_hide_unknown": "\"{name}\" är inte en del av kortredigeraren som kan döljas, så inget döljs för den. Den tar repeat, extras, fit, advanced, defaults, preview, eller någon av inställningarna under Avancerat med namn.",
   "lint.strict_unknown": "\"{key}: {value}\" i strict: är inget den känner till, så det gör ingenting och den nivån kommer i stället från kortet, dess sektion, dess vy eller kontrollpanelen. Den tar {allowed}.",
   "lint.variable_missing_dash_space": "\"{key}\" under variables: ser ut som en listpost utan mellanslag efter bindestrecket, så den deklarerar en variabel som heter \"{key}\". Skriv \"{fixed}\" i stället.",
+  "lint.default_not_list": "{name} tar flera värden, men standardvärdet är det enskilda värdet {value}, så kortet får text i stället för en lista tills fältet ändras i redigeraren. Skriv det som en lista, till exempel [{value}].",
   "lint.where": " (vid {path})",
   "tools.health_unread": "Kort som använder \"{template}\" på {view} och skickar \"{name}\", som mallen aldrig läser: {count}.",
   "tools.health_unread_for_each": " Den anges i en post i kortets for_each.",

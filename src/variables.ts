@@ -2534,6 +2534,27 @@ export function withFunctionHost<T>(host: FunctionHost | undefined, run: () => T
 export interface LogContext {
   /** The card's name in the console, as traceLabel gives it. */
   card: string;
+  /**
+   * Set while a value the build reads is worked out on the way (#587). A `let:` or `default:`
+   * entry is worked out again for each placeholder that reads it, and one line for the value
+   * says as much as five - so such a line is written once a build.
+   */
+  settled?: boolean;
+}
+
+/*
+ * The `log` lines one outermost build has written: the ones from values worked out on the way,
+ * and the rest. A line from a worked-out value is skipped when either has it; any other line -
+ * a copy of a `repeat:` saying the same as the copy before it - only when a worked-out value
+ * said it already, since the same entry read plainly is that value again.
+ */
+const settledLogs = new Set<string>();
+const plainLogs = new Set<string>();
+
+/** Forgets them, when the outermost build is done. */
+export function clearBuildLogs(): void {
+  settledLogs.clear();
+  plainLogs.clear();
 }
 
 let logContext: LogContext | undefined;
@@ -2585,6 +2606,16 @@ function logClock(): string {
 function writeLog(step: string, value: unknown, hass?: any): void {
   const context = logContext;
   if (!context) return;
+  // Told apart by the step and the start of the value: the same line twice is one line.
+  let text: string;
+  try {
+    text = typeof value === 'string' ? value : (JSON.stringify(value) ?? '');
+  } catch {
+    text = String(value);
+  }
+  const id = `${context.card}|${step}|${text.length > 500 ? text.slice(0, 500) : text}`;
+  if (settledLogs.has(id) || (context.settled && plainLogs.has(id))) return;
+  (context.settled ? settledLogs : plainLogs).add(id);
   const { label, level } = logArgs(step);
   const prefix = localize(
     label === undefined ? 'log.prefix' : 'log.prefix_label',
@@ -3663,6 +3694,13 @@ export function templateDefaults(template: TemplateConfig | undefined): any {
  */
 export const VIEW_VALUES = Symbol('decluttering view values');
 
+/**
+ * Where a template copy carries the values `decluttering_template_defaults:` gives that one
+ * template by name (#595). They sit under the view's values and over the template's own
+ * defaults, and ride on a symbol for the same reason: an exported template never carries them.
+ */
+export const TEMPLATE_VALUES = Symbol('decluttering template values');
+
 /*
  * `decluttering_let:` on the dashboard, a view or a section (discussion #162): values worked
  * out per card exactly as a template's `let:` is - from that card's own variables, placeholders
@@ -3712,6 +3750,8 @@ export function resolveVariables(
   // The view is closer to the card than the template is: a room page that says
   // `room: kitchen` means every card on it, whatever the template would have picked.
   combined.push(...normaliseVariables((template as any)?.[VIEW_VALUES]));
+  // Then what the dashboard says for this template alone, over anything the template says.
+  combined.push(...normaliseVariables((template as any)?.[TEMPLATE_VALUES]));
   const declarations = getDeclarations(template);
   for (const declaration of declarations) {
     // A declaration that only names a variable says nothing about its value, and must not
@@ -3733,18 +3773,30 @@ export function resolveVariables(
  * Only a placeholder's head counts - `[[color]]`, `[[color.on|upper]]`, `[[a.[[color]]]]` - not
  * a step's argument, and not an escaped `[[!color]]`, which is text.
  */
-export const BASE_PREFIX = '__base_';
+/*
+ * The hidden name is the name its author wrote behind a Unicode noncharacter, one per layer:
+ * noncharacters are set aside for a program's own use, so no name, value or key a user writes
+ * can look like one, and taking them out again never touches anything the user wrote.
+ */
+export const BASE_PREFIX = '\uFDD0';
 
 /** Whether a variable is one only the build reads: a value set under `clean:` (#524) or one a self-read falls back to (#594). */
 export function isHiddenName(name: string): boolean {
   return isCleanName(name) || name.startsWith(BASE_PREFIX);
 }
 
-const BASE_NAMES = new RegExp(`(^|[^\\w])(?:${BASE_PREFIX})+`, 'g');
+const BASE_NAMES = new RegExp(BASE_PREFIX, 'g');
 
 /** Text with every hidden fallback name (#594) said as the name its author wrote. */
 export function withoutBaseNames(text: string): string {
-  return text.includes(BASE_PREFIX) ? text.replace(BASE_NAMES, '$1') : text;
+  return text.includes(BASE_PREFIX) ? text.replace(BASE_NAMES, '') : text;
+}
+
+/** How many self-reads the variables point at a value below them (#594): each is one more step for the build. */
+export function selfReadSteps(list: VariablesConfig[]): number {
+  const json = JSON.stringify(list);
+  if (!json.includes(BASE_PREFIX)) return 0;
+  return new Set(json.match(new RegExp(`\\[\\[${BASE_PREFIX}+[^.|?\\]]*`, 'g'))).size;
 }
 
 const escapeForPattern = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -4100,6 +4152,7 @@ export function inheritableVariables(
   const combined: VariablesConfig[] = [];
   combined.push(...ownVariables(variables));
   combined.push(...ownVariables((template as any)?.[VIEW_VALUES]));
+  combined.push(...ownVariables((template as any)?.[TEMPLATE_VALUES]));
   for (const declaration of getDeclarations(template)) {
     if ('default' in declaration) combined.push({ [declaration.name]: declaration.default });
   }
@@ -4356,6 +4409,7 @@ function usesStep(
     template,
     outerLet(template).map((layer) => layer.values),
     (template as any)?.[VIEW_VALUES],
+    (template as any)?.[TEMPLATE_VALUES],
     (template as any)?.[SHARED_TYPES],
     cardValues,
     ...itemTemplatesReached(template, itemTemplates),

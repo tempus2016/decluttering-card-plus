@@ -97,6 +97,7 @@
   "editor.unused_many": "Tyto proměnné jsou zde nastaveny, ale šablona je nikdy nepoužívá: {names}.",
   "editor.unused_via_set": "{name} používá jen výchozí hodnota {via} a tato karta nastavuje {via} sama, takže se tato výchozí hodnota (a s ní {name}) nikdy nečte.",
   "editor.unused_via_unread": "{name} používá jen výchozí hodnota {via} a v šabloně zatím nic {via} nepoužívá, takže {name} nemá žádný vliv.",
+  "editor.allowed_unfilled": "Volby pro {name} pocházejí z {allowed}, které nešlo vyplnit, takže pole je textové.",
   "editor.invalid_value": "Hodnotu {name} šablona nepřijímá. Očekává: {expected}.",
   "editor.invalid_value_now": "Teď je: {value}.",
   "editor.card_variable_clear": "Zvolit jinou kartu",
@@ -250,6 +251,8 @@
   "tools.health_unused": "Šablony, které nic na tomto ovládacím panelu nepoužívá: {names}.",
 
   "tools.health_unknown_key": "Šablona {template} má {key}:, které žádná šablona nečte, takže se ignoruje.",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "Přejmenovat",
   "tools.rename_hint": "Změní název zde i v každé kartě tohoto ovládacího panelu, která ho používá. Karty na jiných ovládacích panelech se nemění, ani ty, které si šablony tohoto panelu vypůjčují.",
@@ -365,6 +368,7 @@
   "trace.from_repeat": "opakování",
   "trace.from_handed_down": "předáno shora",
   "trace.from_view": "pohled",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "deklarovaná výchozí hodnota",
   "trace.from_default": "default:",
   "trace.from_dashboard": "výchozí hodnota ovládacího panelu",
@@ -567,6 +571,7 @@
   "lint.editor_hide_unknown": "„{name}“ není část editoru karty, kterou lze skrýt, takže se pro ni nic neskryje. Přijímá repeat, extras, fit, advanced, defaults, preview nebo název jednoho z pokročilých nastavení.",
   "lint.strict_unknown": "„{key}: {value}“ ve strict: není nic, co zná, takže nic nedělá a tato úroveň se místo toho bere z karty, její sekce, jejího pohledu nebo ovládacího panelu. Přijímá {allowed}.",
   "lint.variable_missing_dash_space": "\"{key}\" pod variables: vypadá jako položka seznamu bez mezery za pomlčkou, takže deklaruje proměnnou s názvem \"{key}\". Napište místo toho \"{fixed}\".",
+  "lint.default_not_list": "{name} přijímá více hodnot, ale jeho výchozí hodnota je jediná hodnota {value}, takže karta dostává text místo seznamu, dokud se pole nezmění v editoru. Zapište ji jako seznam, například [{value}].",
   "lint.where": " (na {path})",
   "tools.health_unread": "Karty používající „{template}“ v {view}, které předávají „{name}“, jež šablona nikdy nečte: {count}.",
   "tools.health_unread_for_each": " Je nastavena v položce for_each karty.",

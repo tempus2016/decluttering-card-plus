@@ -97,6 +97,7 @@
   "editor.unused_many": "هذه المتغيرات مضبوطة هنا لكن القالب لا يستخدمها أبداً: {names}.",
   "editor.unused_via_set": "{name} مستخدم فقط في القيمة الافتراضية لـ {via}، وهذه البطاقة تضبط {via} بنفسها، لذا لا تُقرأ تلك القيمة الافتراضية (ولا {name} معها) أبداً.",
   "editor.unused_via_unread": "{name} مستخدم فقط في القيمة الافتراضية لـ {via}، ولا شيء في القالب يستخدم {via} بعد، لذا ليس لـ {name} أي أثر.",
+  "editor.allowed_unfilled": "تأتي خيارات {name} من {allowed}، الذي تعذّر ملؤه، لذا فالحقل مربع نص.",
   "editor.invalid_value": "قيمة {name} ليست مما يقبله القالب. المتوقع: {expected}.",
   "editor.invalid_value_now": "القيمة الآن: {value}.",
   "editor.card_variable_clear": "اختر بطاقة أخرى",
@@ -250,6 +251,8 @@
   "tools.health_unused": "قوالب لا يستخدمها شيء على لوحة التحكم هذه: {names}.",
 
   "tools.health_unknown_key": "يحتوي القالب {template} على {key}:، ولا يقرؤه أي قالب، لذا يتم تجاهله.",
+  "tools.health_unread_template_defaults": "decluttering_template_defaults gives \"{template}\" a value for \"{name}\", which that template never reads, so it does nothing.",
+  "tools.health_unknown_template_defaults": "decluttering_template_defaults names \"{template}\", but there is no template called that, so its values reach nothing.",
 
   "tools.rename_header": "إعادة التسمية",
   "tools.rename_hint": "يغيّر الاسم هنا وفي كل بطاقة على لوحة التحكم هذه تستخدمه. البطاقات على لوحات التحكم الأخرى لا تُمسّ، حتى التي تستعير قوالب هذه اللوحة.",
@@ -365,6 +368,7 @@
   "trace.from_repeat": "التكرار",
   "trace.from_handed_down": "موروث",
   "trace.from_view": "العرض",
+  "trace.from_template_defaults": "dashboard value for this template",
   "trace.from_declared": "القيمة الافتراضية المعرَّفة",
   "trace.from_default": "default:",
   "trace.from_dashboard": "القيمة الافتراضية للوحة التحكم",
@@ -567,6 +571,7 @@
   "lint.editor_hide_unknown": "\"{name}\" ليس جزءاً من محرر البطاقة يمكن إخفاؤه، لذا لا يُخفى شيء بسببه. يقبل repeat أو extras أو fit أو advanced أو defaults أو preview أو أحد الإعدادات المتقدمة باسمه.",
   "lint.strict_unknown": "\"{key}: {value}\" في strict: ليس شيئاً يعرفه، لذا لا يفعل شيئاً ويأتي ذلك المستوى من البطاقة أو قسمها أو عرضها أو لوحة التحكم بدلاً من ذلك. يقبل {allowed}.",
   "lint.variable_missing_dash_space": "\"{key}\" تحت variables: يبدو كعنصر قائمة تنقصه المسافة بعد الشرطة، لذا يعرّف متغيراً اسمه \"{key}\". اكتب \"{fixed}\" بدلاً من ذلك.",
+  "lint.default_not_list": "{name} يأخذ عدة قيم، لكن قيمته الافتراضية قيمة واحدة هي {value}، لذا تحصل البطاقة على نص بدلاً من قائمة إلى أن يُغيَّر الحقل في المحرر. اكتبها كقائمة، مثلاً [{value}].",
   "lint.where": " (عند {path})",
   "tools.health_unread": "بطاقات تستخدم \"{template}\" في {view} وتمرّر \"{name}\" الذي لا يقرؤه القالب أبداً: {count}.",
   "tools.health_unread_for_each": " مضبوط في عنصر من for_each الخاص بالبطاقة.",

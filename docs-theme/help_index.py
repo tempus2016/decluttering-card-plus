@@ -23,6 +23,7 @@ KEYS = [
     "for_each", "for_each_from", "columns", "min_column_width", "gap", "empty", "lazy", "lazy_eager",
     "on_error", "rebuild_on", "debug", "strict", "fit", "name", "inherit_variables", "template_by_domain",
     "decluttering_templates", "decluttering_defaults", "decluttering_variables", "decluttering_let",
+    "decluttering_template_defaults",
     "decluttering_template_sources", "required", "pattern", "allowed", "selector", "label",
 ]
 
