@@ -24,13 +24,7 @@ import {
   templateSourcePath,
   unreadDashboards,
 } from './templates';
-import {
-  forEachVariables,
-  inheritableVariables,
-  ownVariables,
-  hasRequiredVariables,
-  withStateScope,
-} from './variables';
+import { forEachVariables, handDownParts, ownVariables, hasRequiredVariables, withStateScope } from './variables';
 import { chainWith, withChain, withInherited, withoutStamps } from './cycles';
 import { columnsFor, eagerCopies } from './layout';
 import { alertContent, buildThing, contentFor, leftStanding, templateAlerts, withGridOptions } from './build';
@@ -1899,10 +1893,11 @@ export abstract class DeclutteringElement extends LitElement {
     templateName?: string,
   ): unknown[] {
     // Escapes stay in: these values are the nested card's variables, and it substitutes them.
+    const { entries, fallbacks } = handDownParts(variables, templateConfig);
     const list = deepReplace(
-      variables,
+      fallbacks.length ? [...fallbacks, ...ownVariables(variables)] : variables,
       templateConfig,
-      inheritableVariables(variables, templateConfig),
+      entries,
       templateName,
       this._buildHass,
       true,

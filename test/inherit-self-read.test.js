@@ -450,4 +450,52 @@ check(
   check('and no name twice in a row', /\[\[a\]\] → \[\[a\]\]/.test(loop), false);
 }
 
+/* ------------------------------------- handed down to a nested card (#161) */
+
+{
+  const { runTemplate } = require('../.test-build/try-template.js');
+  const { handDownParts } = require('../.test-build/variables.js');
+  const CARD = 'custom:decluttering-card-plus';
+  // The outer template's default reads its own name; the nested card asks for the outer's variables.
+  const nested = (outer, shared, card = {}, name = '[[color]]') =>
+    runTemplate(
+      {
+        ...(shared ? { decluttering_defaults: shared } : {}),
+        decluttering_templates: {
+          inner: { card: { type: 'tile', name } },
+          outer: { ...outer, card: { type: CARD, template: 'inner', inherit_variables: true } },
+        },
+      },
+      { type: CARD, template: 'outer', ...card },
+      { states: {}, entities: {}, devices: {}, areas: {} },
+    ).final;
+  check(
+    'a self-reading default is handed down once',
+    nested({ default: [{ color: '[[color]] C' }] }, { color: 'blue' }),
+    {
+      type: 'tile',
+      name: 'blue C',
+    },
+  );
+  check('with nothing below, its fallback once', nested({ default: [{ color: '[[color|default:red]] C' }] }), {
+    type: 'tile',
+    name: 'red C',
+  });
+  check(
+    'a card value reading its own name, once',
+    nested({ default: [{ color: 'D' }] }, undefined, { variables: [{ color: '[[color]] (card)' }] }),
+    { type: 'tile', name: 'D (card)' },
+  );
+  check(
+    'a mapping read by its dotted name, once',
+    nested({ default: [{ room: { light: '[[room.light]] L' } }] }, { room: { light: 'la' } }, {}, '[[room.light]]'),
+    { type: 'tile', name: 'la L' },
+  );
+  check(
+    'a list with no self-read hands down as before, with no fallbacks',
+    handDownParts([{ a: 1 }], { default: [{ b: '[[a]]' }] }),
+    { entries: [{ a: 1 }, { b: '[[a]]' }], fallbacks: [] },
+  );
+}
+
 console.warn = realWarn;
