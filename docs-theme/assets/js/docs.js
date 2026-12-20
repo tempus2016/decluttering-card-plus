@@ -249,7 +249,7 @@
       computed: ['let'],
       calculated: ['let'],
       derived: ['let'],
-      global: ['decluttering_defaults', 'decluttering_let', 'decluttering_variables'],
+      global: ['decluttering_defaults', 'decluttering_let', 'decluttering_variables', 'decluttering_template_defaults'],
       attribute: ['attr'],
       attributes: ['attr'],
       room: ['area', 'areas'],

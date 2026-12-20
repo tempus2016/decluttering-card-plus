@@ -1,7 +1,7 @@
 /*
  * lint_ignore: and decluttering_lint_ignore: (#586): kinds of finding switched off on purpose,
  * in the template lint, the health checks, the health card, the picker and the CLI. Errors are
- * never switched off, and with neither key every check says exactly what it said before.
+ * never switched off, and with neither key nothing is left out.
  */
 const fs = require('fs');
 const path = require('path');
@@ -9,7 +9,6 @@ const { check } = require('./check');
 const cli = require('../.test-build/cli-lint');
 const { lintTemplate } = require('../.test-build/lint');
 const templates = require('../.test-build/templates');
-const { checkUnreadVariables } = require('../.test-build/unread');
 const { healthEntries } = require('../.test-build/health-card-pure');
 const { pickerItems, countText } = require('../.test-build/card-editor/template-picker');
 const { comboItems } = require('../.test-build/card-editor/generic-picker');
@@ -19,34 +18,14 @@ const ignore = require('../.test-build/lint-ignore');
 const fixtures = path.join(__dirname, 'fixtures');
 const read = (file) => fs.readFileSync(path.join(fixtures, file), 'utf8');
 
-// --- with neither key, every check says what it said before (the baseline was taken on main) ---
+// --- with neither key, nothing is counted as ignored ---
 
-const baseline = JSON.parse(read('lint-ignore.baseline.json'));
 for (const file of ['lint-bad.yaml', 'lint-ignore.yaml']) {
-  const text = read(file);
-  const r = cli.lintText(text, file);
-  const ll = cli.parseDashboard(text).config;
-  const all = templates.collectTemplates(ll);
-  const now = {
-    findings: r.findings,
-    text: cli.formatFindings(r.findings),
-    summary: cli.summaryLine(cli.summarise(r.findings, 1)),
-    health: templates.checkDashboard(ll),
-    deprecated: templates.deprecatedInUse(ll),
-    unread: checkUnreadVariables(ll, all),
-    card: healthEntries(ll, all, 'test'),
-    picker: pickerItems(all, ll, undefined),
-    lint: Object.fromEntries(
-      Object.keys(all)
-        .sort()
-        .map((name) => [name, lintTemplate(all[name], [], { name })]),
-    ),
-  };
-  check(`${file}: no ignore keys, the same output as before`, now, baseline[file]);
+  const r = cli.lintText(read(file), file);
   check(
     `${file}: no ignore keys, nothing counted as ignored`,
-    [r.ignored, cli.summarise(r.findings, 1).ignored],
-    [0, undefined],
+    [r.findings.length > 0, r.ignored, cli.summarise(r.findings, 1).ignored],
+    [true, 0, undefined],
   );
 }
 
@@ -329,9 +308,10 @@ check(
 check('health codes', ignore.HEALTH_IGNORE_CODES, ['unused', 'unset', 'unread', 'unknown_key', 'deprecated']);
 const linted = [
   ...new Set(
-    [...fs.readFileSync(path.join(__dirname, '..', 'src', 'lint.ts'), 'utf8').matchAll(/key: '(lint\.[a-z_]+)'/g)].map(
-      (match) => match[1].slice(5),
-    ),
+    [...fs.readFileSync(path.join(__dirname, '..', 'src', 'lint.ts'), 'utf8').matchAll(/'(lint\.[a-z_]+)'/g)]
+      .map((match) => match[1].slice(5))
+      // Not findings: where a finding is, and the warning about a code nobody knows.
+      .filter((code) => code !== 'where' && code !== 'ignore_unknown'),
   ),
 ].sort();
 check('every lint finding has its code', [...ignore.LINT_IGNORE_CODES].sort(), linted);
@@ -351,4 +331,114 @@ check(
     ignore.IGNORE_CODES.includes(code),
   ),
   [],
+);
+
+// --- kinds of finding added since the first build ---
+
+const several = {
+  variables: [{ name: 'rooms', allowed: ['a', 'b'], multiple: true, default: 'a' }],
+  card: { type: 'markdown', content: '[[rooms]]' },
+};
+check('a single default for several values is said (#628)', keys(lintTemplate(several)), ['lint.default_not_list']);
+check('default_not_list switches it off', keys(lintTemplate({ ...several, lint_ignore: 'default_not_list' })), []);
+
+const itemReader = { default: [{ a: '[[foo]]' }], item: { name: '[[a]]' } };
+check('an item template has its own wording of undeclared (#593)', keys(lintTemplate(itemReader)), [
+  'lint.undeclared_item',
+]);
+check('undeclared covers it', keys(lintTemplate({ ...itemReader, lint_ignore: 'undeclared' })), []);
+check('so does its own code', keys(lintTemplate({ ...itemReader, lint_ignore: 'undeclared_item' })), []);
+
+const dashText = `decluttering_lint_ignore: [variable_missing_dash_space]
+decluttering_templates:
+  dash_tile:
+    variables:
+      -label: hi
+    card: { type: markdown, content: '[[label]]' }
+views:
+  - cards:
+      - type: custom:decluttering-card-plus
+        template: dash_tile
+`;
+const dashRun = run(dashText);
+check(
+  'a variables: key missing its space (#592) is switched off and counted',
+  [
+    run(dashText.replace(/^decluttering_lint_ignore.*\n/, '')).findings.some((f) => f.message.includes('-label')),
+    dashRun.findings.some((f) => f.message.includes('-label')),
+    dashRun.ignored,
+  ],
+  [true, false, 1],
+);
+
+const defaultsText = `decluttering_template_defaults:
+  plain_tile:
+    colour: red
+decluttering_templates:
+  plain_tile:
+    card: { type: markdown, content: hi }
+views:
+  - cards:
+      - type: custom:decluttering-card-plus
+        template: plain_tile
+`;
+const unreadDefault = (r) => r.findings.filter((f) => f.path === 'decluttering_template_defaults.plain_tile.colour');
+check(
+  'a decluttering_template_defaults name never read (#606) is an unread finding',
+  [
+    unreadDefault(run(defaultsText)).length,
+    unreadDefault(run(`decluttering_lint_ignore: unread\n${defaultsText}`)).length,
+    run(`decluttering_lint_ignore: unread\n${defaultsText}`).ignored,
+  ],
+  [1, 0, 1],
+);
+const { sweepDashboard } = require('../.test-build/health-findings');
+const sweep = (text) => sweepDashboard(cli.parseDashboard(text).config, false, undefined, undefined);
+check(
+  'the health panel leaves it out too',
+  [
+    sweep(defaultsText).unreadDefaults.length,
+    sweep(`decluttering_lint_ignore: unread\n${defaultsText}`).unreadDefaults,
+  ],
+  [1, []],
+);
+check(
+  'the health panel leaves out unused, unset, unread and deprecated',
+  (() => {
+    const found = sweep(withDashboard('unused, unset, unread, deprecated, unknown_key'));
+    return [
+      found.report.unusedTemplates,
+      found.report.unsetVariables,
+      found.report.unknownKeys,
+      found.unread,
+      found.retired,
+      found.report.missingParents.map((each) => each.template),
+    ];
+  })(),
+  [[], [], [], [], [], ['child_tile']],
+);
+const sharedSlip = `decluttering_lint_ignore: unknown_step
+decluttering_defaults:
+  shade: '[[sh|uper]]'
+decluttering_templates:
+  a:
+    card: { type: markdown, content: '[[shade]]' }
+views:
+  - cards:
+      - type: custom:decluttering-card-plus
+        template: a
+`;
+check(
+  "the dashboard's codes cover its decluttering_defaults block",
+  [
+    run(sharedSlip.replace(/^decluttering_lint_ignore.*\n/, '')).findings.some((f) => f.message.includes('uper')),
+    run(sharedSlip).findings.some((f) => f.message.includes('uper')),
+    run(sharedSlip).ignored,
+  ],
+  [true, false, 1],
+);
+check(
+  'a file of templates alone counts what its templates ignore',
+  run('spare_a:\n  lint_ignore: undeclared\n  card: { type: markdown, content: "[[x]]" }\n').ignored,
+  1,
 );

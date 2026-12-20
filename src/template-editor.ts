@@ -35,7 +35,7 @@ import deepReplace from './deep-replace';
 import { localize, onLanguageLoaded } from './localize';
 import { sameConfig } from './undo';
 import { LintFinding } from './lint';
-import { definedNames, lintTemplate } from './lint';
+import { definedNames, givenNames, lintTemplate } from './lint';
 import {
   DASHBOARD_LINT_IGNORE_KEY,
   dashboardIgnoreCodes,
@@ -616,7 +616,7 @@ export class DeclutteringTemplateEditor extends LitElement implements LovelaceCa
       const ignore = dashboardIgnoreCodes(ll);
       return [
         ...unknownIgnoreFindings(ignore, DASHBOARD_LINT_IGNORE_KEY),
-        ...lintTemplate(config, [...definedNames(resolved), ...Object.keys(items)], {
+        ...lintTemplate(config, [...definedNames(resolved), ...givenNames(resolved), ...Object.keys(items)], {
           name: config.template,
           functions,
           // The dashboard's and the library's types as well as its own (#472).

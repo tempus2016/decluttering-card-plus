@@ -1,0 +1,23 @@
+title: Borrowing fixture
+decluttering_templates_from:
+  - shared-templates
+decluttering_template_defaults:
+  shared_tile:
+    colour: amber
+decluttering_templates:
+  my_room:
+    extends: shared_base
+    default:
+      - rows: '[[row_item|with]]'
+    card:
+      type: markdown
+      content: '[[rows]]'
+views:
+  - title: Rooms
+    cards:
+      - type: custom:decluttering-card-plus
+        template: shared_tile
+        variables:
+          - entity: light.kitchen
+      - type: custom:decluttering-card-plus
+        template: my_room

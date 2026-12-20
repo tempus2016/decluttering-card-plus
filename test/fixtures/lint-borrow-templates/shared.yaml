@@ -1,0 +1,19 @@
+title: Shared templates
+decluttering_templates:
+  shared_tile:
+    variables:
+      - name: entity
+      - name: colour
+        default: blue
+    card:
+      type: tile
+      entity: '[[entity]]'
+      color: '[[colour]]'
+  shared_base:
+    card:
+      type: markdown
+      content: base
+  row_item:
+    item:
+      entity: light.hall
+views: []

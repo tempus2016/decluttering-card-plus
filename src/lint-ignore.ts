@@ -33,6 +33,7 @@ export const LINT_IGNORE_CODES: readonly string[] = [
   'checks_not_list',
   'condition_malformed',
   'condition_reads_itself',
+  'default_not_list',
   'editor_hide_unknown',
   'function_shadowed',
   'group_not_mapping',
@@ -49,8 +50,10 @@ export const LINT_IGNORE_CODES: readonly string[] = [
   'translation_unknown',
   'unclosed',
   'undeclared',
+  'undeclared_item',
   'unknown_step',
   'unknown_type',
+  'variable_missing_dash_space',
 ];
 
 /** Every code either key can name. */
@@ -58,6 +61,16 @@ export const IGNORE_CODES: readonly string[] = [...HEALTH_IGNORE_CODES, ...LINT_
 
 /** The warning for a code nobody knows. It is never switched off itself. */
 export const IGNORE_UNKNOWN_KEY = 'lint.ignore_unknown';
+
+/** Whether a lint finding is one the codes switch off. The warning about an unknown code never is. */
+export function isIgnoredFinding(finding: { key: string }, codes: ReadonlySet<string> | readonly string[]): boolean {
+  if (finding.key === IGNORE_UNKNOWN_KEY || !finding.key.startsWith('lint.')) return false;
+  const code = finding.key.slice('lint.'.length);
+  const has = (one: string): boolean =>
+    Array.isArray(codes) ? codes.includes(one) : (codes as ReadonlySet<string>).has(one);
+  // `undeclared` covers an item template's own wording of the same finding (#593).
+  return has(code) || (code === 'undeclared_item' && has('undeclared'));
+}
 
 /** The codes a key gives: one text or a list of them; anything else gives none. */
 export function ignoreCodes(value: unknown): string[] {

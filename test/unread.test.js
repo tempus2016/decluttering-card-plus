@@ -328,3 +328,39 @@ check(
   ).map((each) => each.name),
   ['stray'],
 );
+
+/* ---------------------------------------------- read inside an item or function template */
+{
+  const filled = (body, extra = {}) =>
+    collectTemplates({
+      decluttering_templates: {
+        row: { item: { a: '[[in_row]]', b: '[[inner|with]]' } },
+        inner: { item: { c: '[[in_inner]]' } },
+        shout: { function: '[[value|upper]][[in_fn]]' },
+        in_row: { card: { type: 'x', v: '[[only_here]]' } },
+        cam: { card: { type: 'x', r: body } },
+        ...extra,
+      },
+    });
+  const passed = [{ in_row: 1 }, { in_inner: 2 }, { in_fn: 3 }, { only_here: 4 }, { stray: 5 }];
+  const unread = (body) => {
+    const all = filled(body);
+    return unreadVariables(all.cam, all, passed).map((each) => each.name);
+  };
+  check('a name read in an item template filled by with: is read', unread('[[row|with]]'), [
+    'in_fn',
+    'only_here',
+    'stray',
+  ]);
+  check('and by with: given pairs', unread('[[row|with:a=1]]'), ['in_fn', 'only_here', 'stray']);
+  check('a name read in a function the template calls is read', unread('[[stray|shout]]'), [
+    'in_row',
+    'in_inner',
+    'only_here',
+  ]);
+  check(
+    'a card template named like a variable is not followed',
+    unread('[[in_row|upper]]').includes('only_here'),
+    true,
+  );
+}

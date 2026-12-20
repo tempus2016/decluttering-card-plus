@@ -1,0 +1,6 @@
+decluttering_templates:
+  t:
+    card:
+      type: markdown
+      content: '[[x'
+views: !include views.yaml

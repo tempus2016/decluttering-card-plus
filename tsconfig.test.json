@@ -29,6 +29,7 @@
     "src/health-card-pure.ts",
     "src/templates.ts",
     "src/lint-ignore.ts",
+    "src/health-findings.ts",
     "src/template-keys.ts",
     "src/share.ts",
     "src/variables.ts",

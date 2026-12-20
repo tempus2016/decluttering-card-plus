@@ -409,6 +409,7 @@
                 "checks_not_list",
                 "condition_malformed",
                 "condition_reads_itself",
+                "default_not_list",
                 "editor_hide_unknown",
                 "function_shadowed",
                 "group_not_mapping",
@@ -425,8 +426,10 @@
                 "translation_unknown",
                 "unclosed",
                 "undeclared",
+                "undeclared_item",
                 "unknown_step",
-                "unknown_type"
+                "unknown_type",
+                "variable_missing_dash_space"
               ]
             },
             {
@@ -448,6 +451,7 @@
                   "checks_not_list",
                   "condition_malformed",
                   "condition_reads_itself",
+                  "default_not_list",
                   "editor_hide_unknown",
                   "function_shadowed",
                   "group_not_mapping",
@@ -464,8 +468,10 @@
                   "translation_unknown",
                   "unclosed",
                   "undeclared",
+                  "undeclared_item",
                   "unknown_step",
-                  "unknown_type"
+                  "unknown_type",
+                  "variable_missing_dash_space"
                 ]
               }
             }
