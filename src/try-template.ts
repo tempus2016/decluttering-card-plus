@@ -48,7 +48,7 @@ import {
   forEachItems,
   forEachVariables,
   hasRequiredVariables,
-  inheritableVariables,
+  handDownParts,
   ownVariables,
   withEveryStateReadable,
   withInheritedVariables,
@@ -204,10 +204,11 @@ function handDown(
   hass: any,
   chain: string[],
 ): unknown[] {
+  const { entries, fallbacks } = handDownParts(variables, template);
   const list = deepReplace(
-    variables,
+    fallbacks.length ? [...fallbacks, ...ownVariables(variables)] : variables,
     template,
-    inheritableVariables(variables, template),
+    entries,
     name,
     hass,
     true,

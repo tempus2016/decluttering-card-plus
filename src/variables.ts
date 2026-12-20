@@ -4251,6 +4251,41 @@ export function inheritableVariables(
 }
 
 /*
+ * #594 with #161: a value handed down that reads its own name reads the value below it, as this
+ * card's own build does - the dashboard's shared values included, though those are not handed
+ * down themselves. `entries` are what is handed down, each self-read pointed at a hidden
+ * fallback, and `fallbacks` are those hidden values, for the build that fills the entries in.
+ * Filled in with only the card's values, a self-read read the name itself, so a template default
+ * of `'[[color]] C'` over a dashboard `blue` was handed down as `blue C C`.
+ */
+export function handDownParts(
+  variables: VariablesConfig[] | VariablesConfig | undefined,
+  template: TemplateConfig | undefined,
+): { entries: VariablesConfig[]; fallbacks: VariablesConfig[] } {
+  const entries = inheritableVariables(variables, template);
+  const selfReading = entries.some((entry) => {
+    const name = firstKey(entry);
+    return name !== undefined && readsItself(entry[name], name);
+  });
+  if (!selfReading) return { entries, fallbacks: [] };
+  // The order resolveVariables uses, less the `let:` values, which are never handed down.
+  const chain: VariablesConfig[] = [
+    ...normaliseVariables(variables),
+    ...normaliseVariables((template as any)?.[VIEW_VALUES]),
+    ...normaliseVariables((template as any)?.[TEMPLATE_VALUES]),
+  ];
+  for (const declaration of getDeclarations(template)) {
+    if ('default' in declaration) chain.push(...normaliseEntry({ [declaration.name]: declaration.default }));
+  }
+  chain.push(...defaultList(template));
+  const pointed = withInheritedValues(chain);
+  return {
+    entries: entries.map((entry) => pointed.find((each) => firstKey(each) === firstKey(entry)) ?? entry),
+    fallbacks: pointed.filter((each) => isHiddenName(firstKey(each) ?? '')),
+  };
+}
+
+/*
  * A card with `inherit_variables: true` and something handed down to it, as if it had
  * written those variables itself - after its own, so anything it does write still wins.
  * Everything downstream then reads them the way it reads any instance variable.
