@@ -1260,6 +1260,12 @@ function resolvedTemplates(
   return found;
 }
 
+/*
+ * Each place's templates by dashboard configuration, kept until a read of another dashboard
+ * (the library's values among them) moves the version. Read-only, like the resolved set.
+ */
+const PLACED = new WeakMap<object, { version: number; places: Map<string, Record<string, TemplateConfig>> }>();
+
 /**
  * The same, with the dashboard's own shared values put underneath each template - which is
  * what a card on this dashboard is rendered from.
@@ -1270,13 +1276,35 @@ export function collectTemplates(
   own?: DeclutteringTemplateConfig,
   section?: number,
 ): Record<string, TemplateConfig> {
+  // A place's collection is kept the way the resolved one is (#617): every card on a view
+  // asks for it, and so does the health sweep, once for every view and section it checks.
+  const keep = !own && !!ll && typeof ll === 'object';
+  const key = `${view ?? ''}/${section ?? ''}`;
+  let kept = keep ? PLACED.get(ll as object) : undefined;
+  if (kept && kept.version !== readVersion) kept = undefined;
+  const found = kept?.places.get(key);
+  if (found) return found;
+
   const templates = resolvedTemplates(ll, own);
   const place = placeGives(ll, view, section);
-  if (!place) return templates;
-
-  const out: Record<string, TemplateConfig> = Object.create(null);
-  for (const [name, template] of Object.entries(templates)) out[name] = withPlace(template, place, name);
+  let out = templates;
+  if (place) {
+    out = Object.create(null);
+    for (const [name, template] of Object.entries(templates)) out[name] = withPlace(template, place, name);
+  }
+  if (keep) {
+    if (!kept) {
+      kept = { version: readVersion, places: new Map() };
+      PLACED.set(ll as object, kept);
+    }
+    kept.places.set(key, out);
+  }
   return out;
+}
+
+/** How many times another dashboard's read has landed: whatever was worked out from them is stale once it moves. */
+export function templatesReadVersion(): number {
+  return readVersion;
 }
 
 /** What a card's place gives every template it may use: the view's and section's values, the shared ones, the library's. */
