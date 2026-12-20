@@ -112,6 +112,18 @@ check('the copy’s conditions read the name', run({ out: ['[[show|repeat:types|
   out: ['motion'],
 });
 check(
+  'a condition reads a field through the name',
+  run({ out: ['[[room_row|repeat:rooms|as:room|if:room.enabled]]'] }, [
+    {
+      rooms: [
+        { name: 'Hall', floor: 'ground', enabled: true },
+        { name: 'Loft', floor: 'top', enabled: false },
+      ],
+    },
+  ]),
+  { out: ['Hall (ground) Hall 1/1'] },
+);
+check(
   'as: may come before flat and the conditions',
   run({ out: ['[[per_type|repeat:types|as:sub_type|if:sub_type=sound|flat]]'] }, [{ types }, { detectors }]).out.length,
   2,
