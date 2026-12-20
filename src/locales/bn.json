@@ -319,7 +319,7 @@
   "warn.refused_pick": "কোনো এন্ট্রিতে সেই মান না থাকলে, বা খুঁজে পাওয়া এন্ট্রিতে সেই ফিল্ড না থাকলে pick: কিছুই দেয় না। এর পরে |default:something যোগ করুন।",
   "warn.unknown_step": "decluttering-card-plus: {which} প্লেসহোল্ডারটি যেমন লেখা তেমনই কার্ডে রেখে দেওয়া হয়েছে।",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" এমন কোনো ধাপ নয় যা এই কার্ড চেনে।",
-  "warn.step_not_alone": "{step}-এর পরে কেবল if:, unless:, flat, empty:, entries বা registry আসতে পারে",
+  "warn.step_not_alone": "{step}-এর পরে কেবল if:, unless:, flat, empty:, as:, entries বা registry আসতে পারে",
   "warn.with_not_alone": "with:-এর পরে কেবল if: বা unless: আসতে পারে",
   "warn.registry_no_keys": "{arg}-এ রেজিস্ট্রি সোর্সের কোনো কী (area, domain, entities, label ইত্যাদি) নেই, তাই |registry এতে কিছুই পায় না। এর এন্ট্রিগুলো ঘুরে দেখতে |entries ব্যবহার করুন।",
   "warn.fills_itself": "{name} অবিরাম নিজেকেই পূরণ করে ({chain})",
@@ -1241,5 +1241,10 @@
   "warn.empty_twice": "একটি repeat: একটি empty: নেয়, আর এটিতে একাধিক আছে",
   "warn.empty_not_found": "empty: {name}-এর নাম দেয়, কিন্তু এখানে ওই নামে কোনো আইটেম টেমপ্লেট নেই",
   "warn.where_not_list": "{step} একটি তালিকা বা ম্যাপিংয়ের এন্ট্রি রাখে, আর \"{value}\" কোনোটিই নয়, তাই কিছুই রাখা হয়নি",
-  "trace.repeat_empty_used": "{placeholder} কোনো কপি তৈরি করেনি, তাই তার empty: থেকে {name} তার জায়গায় বসানো হয়েছে"
+  "trace.repeat_empty_used": "{placeholder} কোনো কপি তৈরি করেনি, তাই তার empty: থেকে {name} তার জায়গায় বসানো হয়েছে",
+  "warn.as_after_repeat": "as: কেবল repeat:-এর পরে কাজ করে",
+  "warn.as_twice": "একটি repeat: একটি as: নেয়, আর এটিতে একাধিক আছে",
+  "warn.as_empty": "as:-এর পরে একটি নাম দরকার, যেমন as:room",
+  "warn.as_shape": "as:{name} এমন নাম নয় যা কোনো কপিকে দেওয়া যায়: অক্ষর, সংখ্যা ও _ ব্যবহার করুন, শুরুতে সংখ্যা বা __ নয়",
+  "warn.as_taken": "as:{name} কপির নিজের {name} লুকিয়ে ফেলবে, তাই অন্য নাম বেছে নিন"
 }

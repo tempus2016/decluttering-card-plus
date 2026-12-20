@@ -319,7 +319,7 @@
   "warn.refused_pick": "pick: nedá nic, když žádná položka nemá tuto hodnotu nebo nalezená položka takové pole nemá. Přidejte za něj |default:něco.",
   "warn.unknown_step": "decluttering-card-plus: {which} Zástupný symbol zůstává v kartě tak, jak je zapsán.",
   "warn.unknown_step_one": "{placeholder}: „{step}“ není krok, který tato karta zná.",
-  "warn.step_not_alone": "Po {step} může následovat jen if:, unless:, flat, empty:, entries nebo registry",
+  "warn.step_not_alone": "Po {step} může následovat jen if:, unless:, flat, empty:, as:, entries nebo registry",
   "warn.with_not_alone": "Po with: může následovat jen if: nebo unless:",
   "warn.registry_no_keys": "{arg} nemá žádný z klíčů zdroje registru (area, domain, entities, label atd.), takže v něm |registry nic nenajde. Pro procházení jeho položek použijte |entries.",
   "warn.fills_itself": "{name} se vyplňuje sama sebou donekonečna ({chain})",
@@ -1241,5 +1241,10 @@
   "warn.empty_twice": "repeat: bere jedno empty:, a tento jich má víc",
   "warn.empty_not_found": "empty: uvádí {name}, ale žádná šablona položky toho jména tu není",
   "warn.where_not_list": "{step} ponechává položky seznamu nebo mapování a \"{value}\" není ani jedno, takže nic neponechal",
-  "trace.repeat_empty_used": "{placeholder} nevytvořil žádné kopie, takže místo nich bylo vloženo {name} z jeho empty:"
+  "trace.repeat_empty_used": "{placeholder} nevytvořil žádné kopie, takže místo nich bylo vloženo {name} z jeho empty:",
+  "warn.as_after_repeat": "as: funguje jen po repeat:",
+  "warn.as_twice": "repeat: bere jedno as:, a tento jich má víc",
+  "warn.as_empty": "as: potřebuje za sebou jméno, například as:room",
+  "warn.as_shape": "as:{name} není jméno, které lze kopii dát: použijte písmena, číslice a _, nezačínejte číslicí ani __",
+  "warn.as_taken": "as:{name} by skrylo vlastní {name} kopie, zvolte jiné jméno"
 }

@@ -14,6 +14,8 @@ import {
   mappingItems,
   EMPTY_STEP,
   emptyFallbackNames,
+  AS_STEP,
+  loopNameProblem,
 } from './variables';
 import { isRegistrySource, registryNames } from './registry';
 
@@ -29,8 +31,8 @@ import { isRegistrySource, registryNames } from './registry';
 // a `repeat:` may end in `|flat` (#311).
 // Either may stand bare (#314), which gives the argument as "".
 // After it may come `|entries` or `|registry`, and the copy's own `if:` and `unless:` (#429),
-// and a repeat's `|empty:` stand-in (#563).
-const STRUCTURE_PLACEHOLDER = `\\[\\[([^|[\\]?]+)\\|(${WITH_STEP}|${REPEAT_STEP})(?::([^|\\]]*?))?((?:\\|(?:${FLAT_STEP}|${ENTRIES_STEP}|${REGISTRY_STEP}|${EMPTY_STEP}:[A-Za-z0-9_.-]+|(?:if|unless):[^|[\\]]*))*)\\??\\]\\]`;
+// and a repeat's `|empty:` stand-in (#563) and `|as:` name for its entry (#630).
+const STRUCTURE_PLACEHOLDER = `\\[\\[([^|[\\]?]+)\\|(${WITH_STEP}|${REPEAT_STEP})(?::([^|\\]]*?))?((?:\\|(?:${FLAT_STEP}|${ENTRIES_STEP}|${REGISTRY_STEP}|${EMPTY_STEP}:[A-Za-z0-9_.-]+|${AS_STEP}:[^|[\\]?]*|(?:if|unless):[^|[\\]]*))*)\\??\\]\\]`;
 
 /** The names the items of a written-out list set: a mapping's keys, or `item` and `entity`. */
 function itemNames(items: unknown[]): string[] {
@@ -78,6 +80,12 @@ export function structureNames(written: TemplateConfig | undefined, extra?: Vari
     }
     // Every copy may carry these; `key` and `value` come with a mapping repeated entry by entry (#429).
     for (const name of [...POSITION_NAMES, ...REPEAT_COPY_NAMES]) names.add(name);
+    // `|as:room` gives each copy its entry as `room` too (#630).
+    for (const part of tail) {
+      if (!part.startsWith(`${AS_STEP}:`)) continue;
+      const loop = part.slice(AS_STEP.length + 1).trim();
+      if (!loopNameProblem(loop)) names.add(loop);
+    }
     const source = values[arg];
     const asSource = tail.includes(REGISTRY_STEP)
       ? !!source && typeof source === 'object' && !Array.isArray(source)

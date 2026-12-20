@@ -319,7 +319,7 @@
   "warn.refused_pick": "pick: ger ingenting när ingen post har det värdet, eller när posten den hittar saknar det fältet. Lägg till |default:något efter den.",
   "warn.unknown_step": "decluttering-card-plus: {which} Platshållaren lämnas i kortet som den är skriven.",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" är inte ett steg som det här kortet känner till.",
-  "warn.step_not_alone": "{step} kan bara följas av if:, unless:, flat, empty:, entries eller registry",
+  "warn.step_not_alone": "{step} kan bara följas av if:, unless:, flat, empty:, as:, entries eller registry",
   "warn.with_not_alone": "with: kan bara följas av if: eller unless:",
   "warn.registry_no_keys": "{arg} har ingen av en registerkällas nycklar (area, domain, entities, label och så vidare), så |registry hittar inget i den. Använd |entries för att gå igenom dess poster.",
   "warn.fills_itself": "{name} fyller i sig själv i all oändlighet ({chain})",
@@ -1241,5 +1241,10 @@
   "warn.empty_twice": "en repeat: tar ett empty:, och den här har fler än ett",
   "warn.empty_not_found": "empty: anger {name}, men det finns ingen objektmall med det namnet här",
   "warn.where_not_list": "{step} behåller poster i en lista eller mappning, och \"{value}\" är ingetdera, så inga behölls",
-  "trace.repeat_empty_used": "{placeholder} gav inga kopior, så {name} från dess empty: sattes in i stället"
+  "trace.repeat_empty_used": "{placeholder} gav inga kopior, så {name} från dess empty: sattes in i stället",
+  "warn.as_after_repeat": "as: fungerar bara efter en repeat:",
+  "warn.as_twice": "en repeat: tar ett as:, och den här har fler än ett",
+  "warn.as_empty": "as: behöver ett namn efter sig, till exempel as:room",
+  "warn.as_shape": "as:{name} är inte ett namn en kopia kan få: använd bokstäver, siffror och _, och börja inte med en siffra eller __",
+  "warn.as_taken": "as:{name} skulle dölja kopians egen {name}, så välj ett annat namn"
 }

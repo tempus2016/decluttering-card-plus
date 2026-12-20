@@ -29,7 +29,9 @@ import {
   templateDefaults,
   typesOf,
   VariableDeclaration,
+  loopNames,
 } from './variables';
+import { placeholderJson } from './placeholder-text';
 import { exampleVariables } from './examples';
 import deepReplace from './deep-replace';
 import { localize, onLanguageLoaded } from './localize';
@@ -611,6 +613,8 @@ export class DeclutteringTemplateEditor extends LitElement implements LovelaceCa
         functions,
         // The dashboard's and the library's types as well as its own (#472).
         types: typesOf(resolved ?? config),
+        // What the dashboard's `|as:` steps name a repeat's entry (#630), for an item template.
+        loopNames: loopNames(placeholderJson([items, ll?.views ?? null, config]) ?? ''),
       });
     });
     if (!findings.length) return html``;

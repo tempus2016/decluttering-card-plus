@@ -32,6 +32,7 @@ import {
   typesOf,
   unknownTypes,
   variableValues,
+  loopNameProblem,
 } from './variables';
 import { isRegistrySource, REGISTRY_KEYS, SOURCE_KEYS } from './registry';
 
@@ -109,6 +110,7 @@ const INNERMOST = '\\[\\[([^[\\]]*)\\]\\]';
 const STAND_IN = '_';
 
 const DEFAULT_STEP = 'default:';
+const AS_PREFIX = 'as:';
 const OR_STEP = 'or:';
 
 /** The variable an `or:` or `if:` step reads, or undefined for any other step. */
@@ -206,6 +208,16 @@ function scanPlaceholder(inside: string, path: string, scan: Scan): void {
         path,
       });
       continue;
+    }
+    // `|as:name` (#630) names a repeat's entry for its copies: only after a repeat:, and a plain name.
+    if (step.startsWith(AS_PREFIX)) {
+      const loop = step.slice(AS_PREFIX.length).trim();
+      const problem = loopNameProblem(loop);
+      if (!steps.some((other) => /^repeat(?::|$)/.test(other))) {
+        scan.findings.push({ level: 'warning', key: 'warn.as_after_repeat', params: { placeholder }, path });
+      } else if (problem) {
+        scan.findings.push({ level: 'warning', key: `warn.as_${problem}`, params: { name: loop, placeholder }, path });
+      }
     }
     const fallback = step.startsWith(DEFAULT_STEP) || step.startsWith(OR_STEP);
     // A `default:` with text in it always fills the gap, so nothing after it ever runs.
@@ -670,7 +682,13 @@ export function lintTemplate(
   // The template's own name, and the dashboard's templates that can be used as steps (#307),
   // when the caller knows them; the functions default to the dashboard last read.
   // The variable types it can name (#472), when the caller has its dashboard's; its own otherwise.
-  options: { name?: string; functions?: readonly string[]; types?: Record<string, Record<string, unknown>> } = {},
+  // The names the dashboard's `|as:` steps give the copies they fill (#630), which an item template may read.
+  options: {
+    name?: string;
+    functions?: readonly string[];
+    types?: Record<string, Record<string, unknown>>;
+    loopNames?: readonly string[];
+  } = {},
 ): LintFinding[] {
   if (!template || typeof template !== 'object') return [];
   const functions = options.functions ?? knownFunctionNames();
@@ -747,7 +765,7 @@ export function lintTemplate(
     ...POSITION_NAMES,
     ...TEMPLATE_PLACEHOLDERS,
     ...structureNames(template),
-    ...(isItem ? REPEAT_COPY_NAMES : []),
+    ...(isItem ? [...REPEAT_COPY_NAMES, ...(options.loopNames ?? [])] : []),
     ALERTS_NAME,
     ...(isFunction ? [FUNCTION_VALUE, ...functionParameters(template)] : []),
   ]);

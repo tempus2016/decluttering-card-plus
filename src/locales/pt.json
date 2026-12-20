@@ -319,7 +319,7 @@
   "warn.refused_pick": "pick: não dá nada quando nenhuma entrada tem esse valor ou a entrada encontrada não tem esse campo. Acrescente |default:algo a seguir.",
   "warn.unknown_step": "decluttering-card-plus: {which} O marcador fica no cartão tal como está escrito.",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" não é um passo que este cartão conheça.",
-  "warn.step_not_alone": "Depois de {step} só podem vir if:, unless:, flat, empty:, entries ou registry",
+  "warn.step_not_alone": "Depois de {step} só podem vir if:, unless:, flat, empty:, as:, entries ou registry",
   "warn.with_not_alone": "Depois de with: só podem vir if: ou unless:",
   "warn.registry_no_keys": "{arg} não tem nenhuma das chaves de uma fonte do registo (area, domain, entities, label, etc.), por isso |registry não encontra nada. Usa |entries para percorrer as suas entradas.",
   "warn.fills_itself": "{name} preenche-se a si próprio sem fim ({chain})",
@@ -1241,5 +1241,10 @@
   "warn.empty_twice": "um repeat: aceita um só empty:, e este tem mais de um",
   "warn.empty_not_found": "empty: indica {name}, mas aqui não há nenhum modelo de item com esse nome",
   "warn.where_not_list": "{step} mantém entradas de uma lista ou de um mapeamento, e \"{value}\" não é nenhum dos dois, por isso não manteve nenhuma",
-  "trace.repeat_empty_used": "{placeholder} não gerou cópias, por isso {name} do seu empty: entrou no lugar"
+  "trace.repeat_empty_used": "{placeholder} não gerou cópias, por isso {name} do seu empty: entrou no lugar",
+  "warn.as_after_repeat": "as: só funciona depois de um repeat:",
+  "warn.as_twice": "um repeat: aceita um só as:, e este tem mais de um",
+  "warn.as_empty": "as: precisa de um nome a seguir, como as:room",
+  "warn.as_shape": "as:{name} não é um nome que se possa dar a uma cópia: use letras, algarismos e _, sem começar por um algarismo nem por __",
+  "warn.as_taken": "as:{name} esconderia o {name} da própria cópia, por isso escolha outro nome"
 }

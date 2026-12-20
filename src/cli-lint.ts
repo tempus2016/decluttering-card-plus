@@ -25,6 +25,8 @@ import {
 import { TemplateConfig } from './types';
 import { checkUnreadTemplateDefaults, checkUnreadVariables } from './unread';
 import { localize } from './localize';
+import { loopNames } from './variables';
+import { placeholderJson } from './placeholder-text';
 
 export type CliLevel = 'error' | 'warning' | 'info';
 
@@ -420,8 +422,10 @@ export function lintDashboard(
   for (const entry of sharedDefaults) known.push(...Object.keys(entry));
   // Resolved templates hold variables: as a list, so a key written `-name:` (#590) is looked for as written.
   const raw = collectRawTemplates(config);
+  // What the dashboard's `|as:` steps name a repeat's entry (#630): an item template may read those.
+  const loops = loopNames(placeholderJson([reachable, config]) ?? '');
   for (const name of Object.keys(templates).sort()) {
-    const linted = lintTemplate(written[name] ?? templates[name], known, { name, functions });
+    const linted = lintTemplate(written[name] ?? templates[name], known, { name, functions, loopNames: loops });
     const dashes = missingDashSpaces(raw[name]).filter((one) => !linted.some((seen) => seen.path === one.path));
     for (const finding of [...linted, ...dashes]) {
       // Several variables read but not declared: one finding each, at the place it is read,

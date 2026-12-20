@@ -319,7 +319,7 @@
   "warn.refused_pick": "pick: liefert nichts, wenn kein Eintrag diesen Wert hat oder dem gefundenen Eintrag das Feld fehlt. Füge danach |default:etwas hinzu.",
   "warn.unknown_step": "decluttering-card-plus: {which} Der Platzhalter bleibt so in der Karte, wie er geschrieben ist.",
   "warn.unknown_step_one": "{placeholder}: \"{step}\" ist kein Schritt, den diese Karte kennt.",
-  "warn.step_not_alone": "Nach {step} dürfen nur if:, unless:, flat, empty:, entries oder registry folgen",
+  "warn.step_not_alone": "Nach {step} dürfen nur if:, unless:, flat, empty:, as:, entries oder registry folgen",
   "warn.with_not_alone": "Nach with: dürfen nur if: oder unless: folgen",
   "warn.registry_no_keys": "{arg} hat keinen der Schlüssel einer Registry-Quelle (area, domain, entities, label usw.), daher findet |registry darin nichts. Nimm |entries, um seine Einträge zu durchlaufen.",
   "warn.fills_itself": "{name} füllt sich endlos selbst aus ({chain})",
@@ -1241,5 +1241,10 @@
   "warn.empty_twice": "ein repeat: nimmt ein empty:, und dieses hat mehr als eins",
   "warn.empty_not_found": "empty: nennt {name}, aber hier gibt es keine Item-Vorlage mit diesem Namen",
   "warn.where_not_list": "{step} behält Einträge einer Liste oder Zuordnung, und \"{value}\" ist keins von beiden, also wurde nichts behalten",
-  "trace.repeat_empty_used": "{placeholder} ergab keine Kopien, also wurde stattdessen {name} aus seinem empty: eingesetzt"
+  "trace.repeat_empty_used": "{placeholder} ergab keine Kopien, also wurde stattdessen {name} aus seinem empty: eingesetzt",
+  "warn.as_after_repeat": "as: funktioniert nur nach einem repeat:",
+  "warn.as_twice": "ein repeat: nimmt ein as:, und dieses hat mehr als eins",
+  "warn.as_empty": "as: braucht einen Namen dahinter, etwa as:room",
+  "warn.as_shape": "as:{name} ist kein Name, den eine Kopie bekommen kann: Buchstaben, Ziffern und _ verwenden, nicht mit einer Ziffer oder __ beginnen",
+  "warn.as_taken": "as:{name} würde das eigene {name} der Kopie verdecken, also einen anderen Namen wählen"
 }
