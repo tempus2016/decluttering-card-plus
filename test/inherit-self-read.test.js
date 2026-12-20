@@ -433,4 +433,21 @@ check(
   );
 }
 
+/* ------------------------------------- a loop through a self-read names each name once */
+
+{
+  // Both a and its hidden fallback stand left; they are said as one [[a]].
+  build(lovelace({ default: [{ a: '[[a]][[b]]' }, { b: '[[b]][[a]]' }] }, { a: 'A', b: 'B' }), undefined, {
+    a: '[[a]]',
+    b: '[[b]]',
+  });
+  const line = said.find((each) => /never ends/.test(each)) ?? '';
+  check('the names left are each said once', line.match(/could not fill in ([^.]*)\./)?.[1], '[[b]], [[a]]');
+  // a reads its own fallback, which reads b, which reads a: the step through the fallback is not a second [[a]].
+  build(lovelace({ default: [{ a: '[[a]]+' }, { b: '[[a]]' }] }, { a: '[[b]]' }), undefined, { v: '[[a]]' });
+  const loop = said.find((each) => /leads back/.test(each)) ?? '';
+  check('the loop says each step once', loop.includes('[[b]] → [[a]] → [[b]]'), true);
+  check('and no name twice in a row', /\[\[a\]\] → \[\[a\]\]/.test(loop), false);
+}
+
 console.warn = realWarn;
