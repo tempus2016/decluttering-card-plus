@@ -137,6 +137,8 @@ export function renameVariableKey(variables: any, from: string, to: string): any
  * placeholders in their values are this template's, and are renamed.
  */
 export function renameVariableInTemplate<T extends TemplateConfig>(template: T, from: string, to: string): T {
+  // An entry left empty in YAML is null: it has nothing to rename.
+  if (!template || typeof template !== 'object') return template;
   const out = renameEverywhere(template, from, to);
   if (Array.isArray(out.variables)) {
     out.variables = out.variables.map((entry: any) =>
