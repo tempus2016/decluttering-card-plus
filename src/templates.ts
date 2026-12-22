@@ -351,7 +351,7 @@ export function listPlainCards(
     // A container card's children are candidates of their own.
     for (const value of Object.values(node)) walk(value, viewTitle);
   };
-  for (const view of ((ll as any)?.views ?? []) as any[]) {
+  for (const view of viewList(ll)) {
     walk(view?.cards, view?.title ?? view?.path ?? '');
     walk(view?.sections, view?.title ?? view?.path ?? '');
   }
@@ -367,7 +367,7 @@ export function listSections(
   ll: LovelaceConfig | null | undefined,
 ): { label: string; view: number; section: number; cards: Record<string, any>[] }[] {
   const found: { label: string; view: number; section: number; cards: Record<string, any>[] }[] = [];
-  ((ll as any)?.views ?? []).forEach((view: any, viewIndex: number) => {
+  viewList(ll).forEach((view: any, viewIndex: number) => {
     if (!Array.isArray(view?.sections)) return;
     view.sections.forEach((section: any, sectionIndex: number) => {
       const cards = Array.isArray(section?.cards) ? section.cards : [];
@@ -399,7 +399,7 @@ export function replaceSectionCards(
   replacement: Record<string, any>[],
 ): any {
   const target = ll?.views?.[view]?.sections?.[section];
-  if (!target || JSON.stringify(target.cards) !== JSON.stringify(original)) return ll;
+  if (!target || !Array.isArray(ll.views) || JSON.stringify(target.cards) !== JSON.stringify(original)) return ll;
   const views = ll.views.map((each: any, viewIndex: number) =>
     viewIndex !== view
       ? each
@@ -1117,7 +1117,7 @@ function placeLet(ll: LovelaceConfig | null | undefined, view: number | undefine
  * itself shows for a URL that stops at the dashboard.
  */
 export function viewIndexFromPath(ll: LovelaceConfig | null | undefined, segment: string | undefined): number {
-  const views: any[] = (ll as any)?.views ?? [];
+  const views = viewList(ll);
   if (segment) {
     const byPath = views.findIndex((view) => view?.path === segment);
     if (byPath !== -1) return byPath;
@@ -1947,7 +1947,7 @@ export function collectUsages(ll: LovelaceConfig | null | undefined, template: s
   const asStep = isFunctionTemplate(defined[template]) && !isBuiltinStepName(template);
   const uses = (node: any): number => countUses(node, template) + (asStep ? countStepUses(node, template) : 0);
 
-  (ll.views ?? []).forEach((view, index) => {
+  viewList(ll).forEach((view, index) => {
     const count = uses(view);
     if (count)
       usages.views.push({
@@ -1963,7 +1963,8 @@ export function collectUsages(ll: LovelaceConfig | null | undefined, template: s
   // cannot silently fall outside the count. The definition's own `template:` name is a
   // bare string, which the walk ignores.
   for (const [name, definition] of Object.entries(defined)) {
-    if (name === template) continue;
+    // An entry left empty in YAML (`name:` with nothing under it) is null, and uses nothing.
+    if (name === template || !definition || typeof definition !== 'object') continue;
     if (uses(Object.values(definition))) usages.templates.push(name);
   }
   // A template built on this one depends on it as surely as one that uses it, whichever
@@ -1999,7 +2000,7 @@ function definesTemplate(node: any, template: string): boolean {
 export function findTemplateLocation(ll: LovelaceConfig | null | undefined, template: string): TemplateLocation | null {
   if (!ll) return null;
 
-  const views = ll.views ?? [];
+  const views = viewList(ll);
   for (let index = 0; index < views.length; index += 1) {
     const view = views[index] as any;
     if (definesTemplate(view, template)) {
@@ -2212,4 +2213,11 @@ export function replaceTemplate(ll: any, name: string, template: Record<string, 
     out.decluttering_templates = rebuilt;
   }
   return out;
+} /**
+ * The dashboard's views, or none when `views:` is missing or is not a list. A dashboard being
+ * written by hand can say `views: {}` for a moment, and nothing that reads it should throw.
+ */
+export function viewList(ll: LovelaceConfig | null | undefined): any[] {
+  const views = (ll as any)?.views;
+  return Array.isArray(views) ? views : [];
 }
