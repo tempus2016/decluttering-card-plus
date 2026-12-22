@@ -22,7 +22,11 @@ import {
   collectTemplates,
   deprecatedInUse,
   extendsLoops,
+  templateNameOf,
+  byDomainOf,
 } from './templates';
+import { THING_TYPE_KEYS } from './build';
+import { CONSUMER_TYPES } from './variables';
 import { TemplateConfig } from './types';
 import { checkUnreadTemplateDefaults, checkUnreadVariables } from './unread';
 import { localize } from './localize';
@@ -423,8 +427,65 @@ export function lintDashboardCounted(
         message: `The template "${name}" should be a mapping with a card:, row:, badge: or element: in it`,
         template: name,
       });
+    } else if (template !== null && template !== undefined) {
+      // `card:` with nothing under it - the key is there, the content is not.
+      const written = THING_TYPE_KEYS.filter((key) => Object.prototype.hasOwnProperty.call(template, key));
+      const empty = written.filter((key) => (template as Record<string, unknown>)[key] == null);
+      if (empty.length && empty.length === written.length) {
+        findings.push({
+          file,
+          level: 'error',
+          ...at(name),
+          path: `${name}.${empty[0]}`,
+          message: `The template "${name}" has ${empty[0]}: with nothing under it, so there is nothing to build`,
+          template: name,
+        });
+      }
     }
   }
+  // An extends: entry that is not a name - a number, a mapping, an empty line - is passed over.
+  for (const [name, definition] of Object.entries(collectRawTemplates(config))) {
+    const parents = (definition as { extends?: unknown } | null)?.extends;
+    if (parents === undefined) continue;
+    const entries = Array.isArray(parents) ? parents : [parents];
+    entries.forEach((entry, index) => {
+      if (typeof entry === 'string' && entry) return;
+      findings.push({
+        file,
+        level: 'warning',
+        ...lineOrNone(lineOfPath(text, name, Array.isArray(parents) ? `extends[${index}]` : 'extends')),
+        path: `${name}.extends`,
+        message: `extends: ${JSON.stringify(entry) ?? 'null'} is not a template name, so it is skipped`,
+        template: name,
+      });
+    });
+  }
+  // A card's template: that names nothing: left out, empty, or a list or mapping.
+  const cardTemplates = (node: unknown, path: string): void => {
+    if (Array.isArray(node)) {
+      node.forEach((item, index) => cardTemplates(item, `${path}[${index}]`));
+      return;
+    }
+    if (!node || typeof node !== 'object') return;
+    const card = node as Record<string, unknown>;
+    if (typeof card.type === 'string' && CONSUMER_TYPES.includes(card.type) && byDomainOf(card) === undefined) {
+      if (!templateNameOf(card.template)) {
+        const where = lineOfTopPath(text, `${path}.template`);
+        findings.push({
+          file,
+          level: 'error',
+          ...lineOrNone(where.line ? where : lineOfTopPath(text, path)),
+          path: `${path}.template`,
+          message:
+            card.template === undefined || card.template === null || card.template === ''
+              ? 'This card has no template: to build from'
+              : `template: should be one template's name, not ${JSON.stringify(card.template)}`,
+        });
+      }
+    }
+    for (const [key, value] of Object.entries(card)) cardTemplates(value, `${path}.${key}`);
+  };
+  cardTemplates((config as { views?: unknown } | null | undefined)?.views, 'views');
   const shared = collectSharedDeclarations(config).map((declaration) => declaration.name);
   // A code decluttering_lint_ignore does not know is said at its own line, with its near miss.
   for (const unknown of unknownIgnoreFindings(dashboardWrittenCodes(config), DASHBOARD_LINT_IGNORE_KEY)) {
@@ -552,6 +613,21 @@ export function lintDashboardCounted(
     });
   }
   for (const missing of health.missingTemplates) {
+    // `name:` with nothing under it is there, but empty: said so, rather than "doesn't exist".
+    // One nothing uses is only unused, below.
+    if (Object.prototype.hasOwnProperty.call(templates, missing.template)) {
+      if (templates[missing.template] == null) {
+        findings.push({
+          file,
+          level: 'error',
+          ...at(missing.template),
+          path: missing.template,
+          message: `The template "${missing.template}" is empty. Give it a card:, row:, badge: or element:, or take it out`,
+          template: missing.template,
+        });
+      }
+      continue;
+    }
     findings.push({
       file,
       level: 'error',

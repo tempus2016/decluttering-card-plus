@@ -402,6 +402,10 @@ export class DeclutteringCard extends DeclutteringElement {
    * its own error card. A card with `on_error:` says it instead, so it can show that.
    */
   public setConfig(config: DeclutteringCardConfig): void {
+    // YAML reads `template: 2024` as a number: it names the template "2024" all the same.
+    if (typeof (config as { template?: unknown })?.template === 'number') {
+      config = { ...config, template: String(config.template) };
+    }
     this._lastConfig = config;
     // Whatever was being fetched for the config before this one is out of date (see hassAvailable).
     this._configured += 1;

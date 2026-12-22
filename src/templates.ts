@@ -180,13 +180,14 @@ export function checkDashboard(
       }
       return;
     }
-    if (CONSUMER_TYPES.includes(node.type) && typeof node.template === 'string') {
-      const template = here[node.template];
+    const named = CONSUMER_TYPES.includes(node.type) ? templateNameOf(node.template) : undefined;
+    if (named) {
+      const template = here[named];
       if (!template) {
         // A name built from a placeholder - `[[kind]]_tile` - is picked when the card builds,
         // so there is no one template to look for and nothing to call missing.
-        if (!elsewhere.has(node.template) && !node.template.includes('[[')) {
-          missing.set(node.template, (missing.get(node.template) ?? 0) + 1);
+        if (!elsewhere.has(named) && !named.includes('[[')) {
+          missing.set(named, (missing.get(named) ?? 0) + 1);
         }
       } else {
         // A `with:` or `repeat:` in the template supplies names to the body it fills in, and
@@ -200,10 +201,10 @@ export function checkDashboard(
         // A card's `slots:` are variables by another name (idea 35), so they count as set.
         const problems = diagnoseInstance(withSlotVariables(node).variables, template, supplements);
         if (problems.missing.length) {
-          const entry = unset.get(node.template) ?? { names: new Set<string>(), count: 0 };
+          const entry = unset.get(named) ?? { names: new Set<string>(), count: 0 };
           for (const name of problems.missing) entry.names.add(name);
           entry.count += 1;
-          unset.set(node.template, entry);
+          unset.set(named, entry);
         }
       }
       return;
@@ -527,13 +528,24 @@ export function byDomainOf(config: unknown): Record<string, string> | undefined 
 }
 
 /**
+ * The template name a card's `template:` gives: text as written, and a number - YAML reads
+ * `template: 2024` as one - as its digits. A list or a mapping names no template.
+ */
+export function templateNameOf(value: unknown): string | undefined {
+  if (typeof value === 'string') return value || undefined;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return undefined;
+}
+
+/**
  * Every template one of our cards names: its `template:` and each one in its
  * `template_by_domain:`, once each. Anything else names nothing - a template card carries
  * the same key, but it defines that template rather than using it.
  */
 export function templatesNamedBy(node: any): string[] {
   if (!node || typeof node !== 'object' || !CONSUMER_TYPES.includes(node.type)) return [];
-  const names = typeof node.template === 'string' && node.template ? [node.template] : [];
+  const named = templateNameOf(node.template);
+  const names = named ? [named] : [];
   for (const name of Object.values(byDomainOf(node) ?? {})) if (!names.includes(name)) names.push(name);
   return names;
 }
