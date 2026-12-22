@@ -19,6 +19,8 @@ import { LovelaceThingConfig, LovelaceThingType, TemplateConfig, VariablesConfig
 export const THING_TYPE_KEYS = ['card', 'row', 'element', 'badge', 'group'];
 
 export function getThingType(templateConfig: TemplateConfig): LovelaceThingType | undefined {
+  // A template left empty in YAML is null, and defines nothing.
+  if (!templateConfig || typeof templateConfig !== 'object') return undefined;
   const thingTypes = Object.keys(templateConfig).filter((key) => THING_TYPE_KEYS.includes(key));
   if (thingTypes.length !== 1) return undefined;
   return thingTypes[0] === 'group' ? 'card' : (thingTypes[0] as LovelaceThingType);

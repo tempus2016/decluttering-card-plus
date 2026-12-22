@@ -121,7 +121,7 @@ export function templateReads(
   seen: Set<string> = new Set(),
 ): { names: Set<string>; complete: boolean } {
   const names = new Set<string>();
-  if (!template) return { names, complete: true };
+  if (!template || typeof template !== 'object') return { names, complete: true };
   /*
    * A template collected from a dashboard carries the dashboard's decluttering_defaults
    * under its own, and those are every template's - a name in them says nothing about
