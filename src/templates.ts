@@ -932,7 +932,12 @@ function resolveExtends(templates: Record<string, TemplateConfig>): Record<strin
     if (!parentNames.length || walking.has(name)) return template;
     if (parentNames.some((parent) => out[parent] === undefined)) return template;
     walking.add(name);
-    const parents = parentNames.map((parent) => resolve(parent));
+    // A parent left empty (null in YAML), or written as text or a list, has nothing to put
+    // underneath. Reading keys off it threw here, which took every card on the dashboard down.
+    const parents = parentNames.map((parent) => {
+      const resolved: unknown = resolve(parent);
+      return (isMapping(resolved) ? resolved : {}) as TemplateConfig;
+    });
     walking.delete(name);
     const base = parents.slice(1).reduce((under, over) => mergeTemplates(under, over), parents[0]);
     const child: any = { ...(template as any) };

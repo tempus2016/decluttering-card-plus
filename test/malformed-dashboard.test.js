@@ -93,3 +93,50 @@ check(
   replaceSectionCards({ views: { 0: { sections: [{ cards: [] }] } } }, 0, 0, [], [card('light_card')]),
   { views: { 0: { sections: [{ cards: [] }] } } },
 );
+
+/*
+ * The card editor redraws its template picker on every update, so a throw there left the
+ * whole editor stuck. A template written as text, a list or a number is as much of a trap as
+ * an empty one: `'card' in 'text'` throws too.
+ */
+const { pickerItems } = require('../.test-build/card-editor/template-picker.js');
+const { getThingType } = require('../.test-build/build.js');
+const { healthEntries } = require('../.test-build/health-card-pure.js');
+const { checkUnreadVariables } = require('../.test-build/unread.js');
+const { collectTemplates, templatePickerOptions, deprecatedInUse } = require('../.test-build/templates.js');
+
+for (const [label, odd] of [
+  ['empty', null],
+  ['text', 'oops'],
+  ['a list', [1]],
+  ['a number', 5],
+]) {
+  const ll = {
+    decluttering_defaults: [{ colour: 'red' }],
+    decluttering_templates: { light_card: withEmpty.decluttering_templates.light_card, odd_one: odd },
+    views: [{ path: 'home', cards: [card('light_card'), card('odd_one')] }],
+  };
+  const templates = collectTemplates(ll);
+  check(
+    `a template that is ${label}: the picker offers the others`,
+    pickerItems(templates, ll, undefined).map((item) => item.value),
+    ['light_card'],
+  );
+  check(
+    `a template that is ${label}: one extending it builds from its own content`,
+    collectTemplates({
+      decluttering_templates: { odd_one: odd, child: { extends: 'odd_one', card: { type: 'tile' } } },
+    }).child,
+    { card: { type: 'tile' } },
+  );
+  check(`a template that is ${label}: it defines no kind of card`, getThingType(odd), undefined);
+  for (const [what, run] of [
+    ['the health card', () => healthEntries(ll, templates, 'home')],
+    ['the unread check', () => checkUnreadVariables(ll, templates)],
+    ['the template dropdown', () => templatePickerOptions(templates)],
+    ['the deprecated check', () => deprecatedInUse(ll)],
+    ['the dashboard check', () => checkDashboard(ll)],
+  ]) {
+    check(`a template that is ${label}: ${what} reads the dashboard`, throws(run), false);
+  }
+}

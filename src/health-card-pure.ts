@@ -4,7 +4,7 @@ import { CONSUMER_TYPES, closestTemplate, deprecationOf, ignoredCodesOf } from '
 import { diagnoseInstance, forEachNames, normaliseVariables, POSITION_NAMES } from './variables';
 import { isRegistrySource, registryNames } from './registry';
 import { rebuildOnEntities } from './rebuild';
-import { structureNames } from './structure';
+import { isItemTemplate, structureNames } from './structure';
 import { withSlotVariables } from './slots';
 import { STRATEGY_TYPE } from './strategy';
 
@@ -135,7 +135,7 @@ export function healthEntries(
   const counts: HealthCounts = { missing: 0, unset: 0, deprecated: 0, fine: 0, cards: 0 };
   const entries: HealthEntry[] = [];
   const available = Object.keys(templates);
-  const itemNames = available.filter((name) => 'item' in (templates[name] ?? {}));
+  const itemNames = available.filter((name) => isItemTemplate(templates[name]));
   const views: any[] = Array.isArray((ll as any)?.views) ? (ll as any).views : [];
   // What lint_ignore and decluttering_lint_ignore switch off is not counted (#586), as the panel does not list it.
   const quiet = ignoredCodesOf(ll, templates);

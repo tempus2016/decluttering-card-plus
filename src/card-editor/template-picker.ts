@@ -45,6 +45,8 @@ export function pickerItems(
   const items: PickerItem[] = [];
   const quiet = ignoredCodesOf(ll, templates);
   for (const [name, template] of Object.entries(templates)) {
+    // One left empty in YAML (`name:` with nothing under it) is null, and has nothing to build.
+    if (!template || typeof template !== 'object') continue;
     // An item template is not something a card can be built from.
     if (!CONTENT_KEYS.some((key) => key in (template as object))) continue;
     // Nor is a base, which is only there to be extended (#444) - unless this card already uses it.

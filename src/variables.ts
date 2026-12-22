@@ -4321,7 +4321,10 @@ export function inheritableVariables(
   }
   // Checked with `in`: a template with no `default:` of its own keeps an undefined here, and
   // falling back on that would hand down the shared values after all.
-  const own = template && OWN_DEFAULTS in template ? (template as any)[OWN_DEFAULTS] : templateDefaults(template);
+  const own =
+    template && typeof template === 'object' && OWN_DEFAULTS in template
+      ? (template as any)[OWN_DEFAULTS]
+      : templateDefaults(template);
   combined.push(...ownVariables(own));
   return firstDefinitionWins(combined);
 }
