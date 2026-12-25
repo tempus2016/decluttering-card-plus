@@ -3918,27 +3918,51 @@ export function selfReadSteps(list: VariablesConfig[]): number {
 
 const escapeForPattern = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** The value with every placeholder whose head is `name`, or a dotted name under it, made to read `to`; `found` says whether it had any. */
-function pointedAt(value: unknown, name: string, to: string | undefined): { value: unknown; found: boolean } {
-  const pattern = new RegExp(`\\[\\[${escapeForPattern(name)}(?=[.|?\\]])`, 'g');
+/*
+ * Whether a dotted name read at `path` is the value there reading itself (#658): that very
+ * name, one it sits under, or one under it. Any other is another entry of the same mapping,
+ * read by the usual order. A name cut short by a placeholder inside it - `m.` in
+ * `[[m.[[which]]]]` - can only be told to be under the path.
+ */
+function isSelfRead(ref: string, path: string, cutShort: boolean): boolean {
+  if (ref.startsWith(`${path}.`)) return true;
+  return !cutShort && (ref === path || path.startsWith(`${ref}.`));
+}
+
+/**
+ * The value with every self-read of the variable `name` made to read `to` instead; `found`
+ * says whether it had any. `at` is the name the value is set under: the variable's own, or a
+ * dotted one under it. Entries of a list have no names, so all of a list is read at its own.
+ */
+function pointedAt(
+  value: unknown,
+  name: string,
+  to: string | undefined,
+  at: string = name,
+): { value: unknown; found: boolean } {
+  const pattern = new RegExp(
+    `\\[\\[(${escapeForPattern(name)})((?:\\.(?:[^[|?\\]]|\\[(?!\\[))*)?)(?=(\\[\\[)|[|?\\]])`,
+    'g',
+  );
   let found = false;
-  const walk = (node: unknown): unknown => {
+  const walk = (node: unknown, path: string, inList: boolean): unknown => {
     if (typeof node === 'string') {
       if (!node.includes('[[')) return node;
-      pattern.lastIndex = 0;
-      if (!pattern.test(node)) return node;
-      found = true;
-      return to === undefined ? node : node.replace(pattern, `[[${to}`);
+      return node.replace(pattern, (whole: string, head: string, rest: string, inner: string | undefined) => {
+        if (!isSelfRead(head + rest, path, inner !== undefined)) return whole;
+        found = true;
+        return to === undefined ? whole : `[[${to}${rest}`;
+      });
     }
-    if (Array.isArray(node)) return node.map(walk);
+    if (Array.isArray(node)) return node.map((item) => walk(item, path, true));
     if (isPlainMapping(node)) {
       const out: Record<string, unknown> = {};
-      for (const [key, item] of Object.entries(node)) out[key] = walk(item);
+      for (const [key, item] of Object.entries(node)) out[key] = walk(item, inList ? path : `${path}.${key}`, inList);
       return out;
     }
     return node;
   };
-  const out = walk(value);
+  const out = walk(value, at, false);
   return { value: found ? out : value, found };
 }
 
@@ -3959,13 +3983,28 @@ function holdsBrackets(value: unknown): boolean {
   return found;
 }
 
+/** Whether some text in a value passes `test`; one with no placeholder in it never does. */
+function someText(value: unknown, test: (text: string) => boolean): boolean {
+  if (typeof value === 'string') return test(value);
+  if (!holdsBrackets(value)) return false;
+  if (Array.isArray(value)) return value.some((item) => someText(item, test));
+  if (isPlainMapping(value)) return Object.values(value).some((item) => someText(item, test));
+  return false;
+}
+
 /** Whether some text in a value holds `text`: a cheap look before a pattern is built for it. */
 function holdsText(value: unknown, text: string): boolean {
-  if (typeof value === 'string') return value.includes(text);
-  if (!holdsBrackets(value)) return false;
-  if (Array.isArray(value)) return value.some((item) => holdsText(item, text));
-  if (isPlainMapping(value)) return Object.values(value).some((item) => holdsText(item, text));
-  return false;
+  return someText(value, (each) => each.includes(text));
+}
+
+/**
+ * Whether a value reads a name, or any dotted name under it, as a placeholder head - an entry
+ * of a mapping reading another entry included, which readsItself leaves out (#658).
+ */
+export function readsNameWithin(value: unknown, name: string): boolean {
+  if (!holdsText(value, `[[${name}`)) return false;
+  const pattern = new RegExp(`\\[\\[${escapeForPattern(name)}(?=[.|?\\]])`);
+  return someText(value, (each) => pattern.test(each));
 }
 
 /** Whether a value reads its own name as a placeholder head (#594). */
@@ -3992,7 +4031,13 @@ function entryReadsItself(entry: VariablesConfig, key: string): boolean {
   return found;
 }
 
-/** The variables, in the order that decides which wins, with each self-read pointed at the value below it (#594). */
+/*
+ * The variables, in the order that decides which wins, with each self-read pointed at the value
+ * below it (#594). In a mapping, only an entry reading its own name does: `fg: '[[m.bg]]'` in
+ * `m` reads another entry, so it is left as written and reads what `m.bg` is - this mapping's
+ * own `bg`, else a lower one's (#658). A value that is not a mapping sits at the variable's
+ * own name, so any read of a name under it is a self-read.
+ */
 export function withInheritedValues(list: VariablesConfig[]): VariablesConfig[] {
   let out = list;
   const names: string[] = [];
@@ -4021,9 +4066,24 @@ export function withInheritedValues(list: VariablesConfig[]): VariablesConfig[] 
       if (!readsItself(out[at][current], name)) break;
       const hidden = `${BASE_PREFIX}${current}`;
       const next = out.slice();
-      for (let index = at; index < end; index++) {
+      const whole = out[at][current];
+      const pointed = pointedAt(whole, name, hidden).value;
+      next[at] = { [current]: pointed };
+      /*
+       * The dotted names the mapping gave are given again by the mapping as it now is, so they
+       * and it say the same: `chosen` holds the value of another entry, and is judged as that
+       * one. A dotted name set on its own is judged by its own name.
+       */
+      const before = new Map(isDottable(whole) ? dottedSuffixes(whole) : []);
+      const after = new Map(isDottable(pointed) ? dottedSuffixes(pointed) : []);
+      for (let index = at + 1; index < end; index++) {
         const key = firstKey(out[index]) as string;
-        next[index] = { [key]: pointedAt(out[index][key], name, hidden).value };
+        const suffix = key.slice(current.length);
+        const value = out[index][key];
+        const derived = before.has(suffix) && before.get(suffix) === value;
+        next[index] = {
+          [key]: derived ? after.get(suffix) : pointedAt(value, name, hidden, name + suffix).value,
+        };
       }
       // The definitions further down, under the hidden name; the originals stay, losing as before.
       const below: VariablesConfig[] = [];

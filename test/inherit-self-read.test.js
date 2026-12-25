@@ -498,4 +498,134 @@ check(
   );
 }
 
+/* ------------------------------------- an entry of a mapping reading another entry (#658) */
+
+{
+  const { withInheritedValues, diagnoseInstance } = require('../.test-build/variables.js');
+  const { checkDashboard } = require('../.test-build/templates.js');
+  const { checkUnreadVariables } = require('../.test-build/unread.js');
+  const { runTemplate } = require('../.test-build/try-template.js');
+  const CARD = 'custom:decluttering-card-plus';
+
+  const m = { bg: 'yellow', fg: '[[m.bg]]', other: '[[m.fg]]' };
+  const content = { all: '[[m]]', fg: '[[m.fg]]' };
+  const filled = { all: { bg: 'yellow', fg: 'yellow', other: 'yellow' }, fg: 'yellow' };
+  const places = {
+    'default:': [lovelace({ default: [{ m }] })],
+    'a declaration': [lovelace({ variables: [{ name: 'm', default: m }] })],
+    'let:': [lovelace({ let: [{ m }] })],
+    'a card variable': [lovelace({}), [{ m }]],
+  };
+  for (const [place, [dashboard, variables]] of Object.entries(places)) {
+    check(`658: a sibling entry is read, in ${place}`, build(dashboard, variables, content), filled);
+    check(`658: with nothing said, in ${place}`, said, []);
+  }
+
+  const one = (upper, lower, read = { v: '[[m]]' }, template = {}) =>
+    build(lovelace({ default: [{ m: upper }], ...template }, lower && { m: lower }), undefined, read);
+
+  check(
+    '658: through steps, and down a chain',
+    one({ a: 'x', b: '[[m.a|upper]]', c: '[[m.b]]1', d: '[[m.c]]2' }, undefined, { v: '[[m]]', d: '[[m.d]]' }),
+    { v: { a: 'x', b: 'X', c: 'X1', d: 'X12' }, d: 'X12' },
+  );
+  const field = { name: 'm', selector: { object: { fields: { bg: { default: 'teal' }, fg: {} } } } };
+  check(
+    '658: a sibling only a field default gives',
+    one({ fg: '[[m.bg]]' }, undefined, { v: '[[m]]', fg: '[[m.fg]]' }, { variables: [field] }),
+    { v: { fg: 'teal', bg: 'teal' }, fg: 'teal' },
+  );
+  check('658: its own sibling beats a lower one', one({ bg: 'yellow', fg: '[[m.bg]]' }, { bg: 'blue' }), {
+    v: { bg: 'yellow', fg: 'yellow' },
+  });
+  check('658: a sibling only the lower mapping has', one({ fg: '[[m.bg]]' }, { bg: 'blue' }), { v: { fg: 'blue' } });
+  check(
+    '658: the same entry reads below, a sibling reads this mapping',
+    one({ on: '[[m.on]] bright', off: '[[m.on]]' }, { on: 'yellow' }, { v: '[[m]]', on: '[[m.on]]', off: '[[m.off]]' }),
+    { v: { on: 'yellow bright', off: 'yellow bright' }, on: 'yellow bright', off: 'yellow bright' },
+  );
+  check('658: no warnings from any of them', said, []);
+  check(
+    '658: merge: over a lower mapping with a sibling read',
+    build(
+      lovelace({ default: [{ m: '[[m|merge:extra]]' }, { extra: { x: 1 } }] }, { m: { bg: 'yellow', fg: '[[m.bg]]' } }),
+      undefined,
+      { v: '[[m]]' },
+    ),
+    { v: { bg: 'yellow', fg: 'yellow', x: 1 } },
+  );
+  check('658: merge: says nothing', said, []);
+  check(
+    '658: a key that is a placeholder',
+    build(lovelace({ default: [{ m: { bg: 'yellow', fg: '[[m.[[which]]]]' } }, { which: 'bg' }] }), undefined, content),
+    { all: { bg: 'yellow', fg: 'yellow' }, fg: 'yellow' },
+  );
+  check(
+    '658: names that start the same are not confused',
+    one({ on: 'yes', on_color: '[[m.on]]' }, { on: 'no', on_color: 'red' }),
+    { v: { on: 'yes', on_color: 'yes' } },
+  );
+  check('658: in a nested mapping', one({ a: { x: 'deep', y: '[[m.a.x]]' } }, { a: { x: 'low' } }), {
+    v: { a: { x: 'deep', y: 'deep' } },
+  });
+  check(
+    '658: an entry reading a dotted name of its own reads below',
+    one({ a: { y: '[[m.a.x]]!', x: 'up' }, b: '[[m.b.c]]' }, { b: { c: 'low' } }),
+    {
+      v: { a: { y: 'up!', x: 'up' }, b: 'low' },
+    },
+  );
+  check(
+    '658: the chosen entry and its own name are one value, its suffix added once',
+    one({ active_choice: 'a', a: '[[m.a]] s' }, { a: 'base' }, { chosen: '[[m.chosen]]', a: '[[m.a]]', v: '[[m]]' }),
+    { chosen: 'base s', a: 'base s', v: { active_choice: 'a', a: 'base s' } },
+  );
+  check('658: and nothing said', said, []);
+
+  one({ a: '[[m.b]]', b: '[[m.a]]' });
+  check('658: two siblings reading each other warn as any loop does', [gaveUp(), leaked()], [true, false]);
+
+  const list = resolveVariables([{ m }], {});
+  check('658: only sibling reads: the very same list back', withInheritedValues(list) === list, true);
+
+  check(
+    '658: handed down to a nested card filled in',
+    runTemplate(
+      {
+        decluttering_templates: {
+          inner: { card: { type: 'tile', name: '[[m.other]]', all: '[[m]]' } },
+          outer: { default: [{ m }], card: { type: CARD, template: 'inner', inherit_variables: true } },
+        },
+      },
+      { type: CARD, template: 'outer' },
+      { states: {}, entities: {}, devices: {}, areas: {} },
+    ).final,
+    { type: 'tile', name: 'yellow', all: filled.all },
+  );
+
+  const dash = (template, variables) => ({
+    decluttering_templates: { t: template },
+    views: [{ cards: [{ type: CARD, template: 't', ...(variables ? { variables } : {}) }] }],
+  });
+  const plain = dash({ card: { type: 'tile', name: '[[m.fg]]', all: '[[m]]' }, default: [{ m }] });
+  check(
+    '658: the editor and the health card find nothing missing or unset',
+    [diagnoseInstance(undefined, collectTemplates(plain, 0).t), checkDashboard(plain).unsetVariables],
+    [{ missing: [], unused: [], required: [] }, []],
+  );
+  const reaching = dash({ card: { type: 'tile', name: '[[m.fg]]' }, let: [{ m: { fg: '[[m.bg]]' } }] }, [
+    { m: { bg: 'pink' } },
+  ]);
+  check(
+    '658: a let: mapping reading an entry only the card has: the card value is not unread',
+    checkUnreadVariables(reaching, collectTemplates(reaching, 0)),
+    [],
+  );
+  check(
+    '658: and it is what the card shows',
+    build(lovelace({ let: [{ m: { fg: '[[m.bg]]' } }] }), [{ m: { bg: 'pink' } }], { v: '[[m.fg]]' }),
+    { v: 'pink' },
+  );
+}
+
 console.warn = realWarn;
