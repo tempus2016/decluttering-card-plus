@@ -61,6 +61,7 @@ async function reportIn(
   width: number,
   kind: 'grid' | 'flex',
   view: 'formatted' | 'tree',
+  variables: Record<string, string>[] = [{ x: LONG }, { y: 'short' }],
 ): Promise<{ el: any; column: HTMLElement; report: HTMLElement }> {
   stubLovelace({
     decluttering_templates: { t: { card: { type: 'markdown', content: 'x [[y]]', title: '[[x]]' } } },
@@ -68,7 +69,7 @@ async function reportIn(
   });
   const { column, slot: holder } = slot(width, kind);
   const el = document.createElement('decluttering-card-plus') as any;
-  el.setConfig({ template: 't', debug: 'report', variables: [{ x: LONG }, { y: 'short' }] });
+  el.setConfig({ template: 't', debug: 'report', variables });
   el.hass = stubHass();
   // A flex item grows into the row, as a stack card's cards do, and keeps min-width: auto.
   if (kind === 'flex') el.style.flex = '1 1 0';
@@ -118,6 +119,24 @@ describe('a wide debug report keeps to its column (#618)', () => {
       column.remove();
       el.remove();
     }
+  });
+
+  it('a table of several columns with ordinary long values scrolls rather than squeezing its cells (#662)', async () => {
+    const values = [
+      { x: 'sensor.sim_living_room_temperature' },
+      { y: 'The living room, by the window' },
+      { z: '[[x|object_id|title]]' },
+    ];
+    const { el, column, report } = await reportIn(360, 'grid', 'tree', values);
+    const wraps = [...report.querySelectorAll('.tree .table-wrap')] as HTMLElement[];
+    const wide = wraps.find((wrap) => wrap.querySelectorAll('th').length >= 4) as HTMLElement;
+    expect(!!wide, 'a table of several columns').to.equal(true);
+    expect(wide.scrollWidth, 'it scrolls in its box').to.be.above(wide.clientWidth);
+    expect(right(wide), "the box's right edge").to.be.at.most(right(report));
+    const narrowest = Math.min(...[...wide.querySelectorAll('td')].map((cell) => cell.getBoundingClientRect().width));
+    expect(narrowest, 'no cell is squeezed to a few letters').to.be.above(60);
+    column.remove();
+    el.remove();
   });
 
   it('a report that fits needs no scroll box anywhere', async () => {

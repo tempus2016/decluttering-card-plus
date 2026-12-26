@@ -41,6 +41,10 @@ export interface BuildTrace {
   placeholders: Map<string, unknown>;
   /** The placeholders left in the built config, whose entry above says why rather than what (#376). */
   left?: Set<string>;
+  /** Why each of those was left, without the words that say it was (#662). */
+  reasons?: Map<string, string>;
+  /** The item templates that can be read by name here, no variable having the name (#662). */
+  itemNames?: Set<string>;
   /** Where an empty option took something out of the built config, and why. */
   dropped: string[];
   /** What substitution warned about in the console while building it. */
@@ -474,6 +478,7 @@ export type SectionEvaluate = (
   content: unknown,
   onMissing: (names: string[]) => void,
   values?: Record<string, unknown>[],
+  trace?: BuildTrace,
 ) => unknown;
 
 export interface TraceReport {
@@ -528,9 +533,15 @@ const PLAIN_NAME = /^[A-Za-z0-9_-]+$/;
  * `[[fr_name]]` became `[[fr_camera|object_id]]` - and following those rows by hand is the
  * work this saves. Each placeholder is followed to the end before the next, so the steps read
  * as a chain; innermost first, as the build does. One the build left standing keeps its
- * place, and its step says why.
+ * place, and its step says why. `met` is told of each step as the build has it: the
+ * placeholder with any hidden name in it, and what it became.
  */
-export function workedOut(value: unknown, trace: BuildTrace, hass?: any): Worked {
+export function workedOut(
+  value: unknown,
+  trace: BuildTrace,
+  hass?: any,
+  met?: (placeholder: string, became: unknown) => void,
+): Worked {
   const steps: [string, string][] = [];
   const noted = new Set<string>();
   let budget = MOST_STEPS;
@@ -543,6 +554,7 @@ export function workedOut(value: unknown, trace: BuildTrace, hass?: any): Worked
   const note = (placeholder: string, text: string): void => {
     if (noted.has(placeholder)) return;
     noted.add(placeholder);
+    met?.(placeholder, trace.placeholders.get(placeholder));
     /*
      * A self-read's hidden fallback (#594) is said as the name its author wrote. A `clean:`
      * text's hidden name stays until the step is written out: redaction goes by it (#662).

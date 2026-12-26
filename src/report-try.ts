@@ -1,6 +1,6 @@
-import { PlaygroundResult, tryPlaceholderWith } from './playground';
+import { namesRead, PlaygroundResult, tidied, tryTraced } from './playground';
 import { asksForSecret, redact, secretValues } from './report';
-import { BuildTrace, ItemTrace, itemTitle, SectionEvaluate, TraceReport } from './trace';
+import { BuildTrace, ItemTrace, itemTitle, newTrace, SectionEvaluate, TraceReport } from './trace';
 import { cleanedVariablesIn, withoutBaseNames } from './variables';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -69,11 +69,54 @@ export function reportSecrets(reports: TraceReport[]): string[] {
   return secrets;
 }
 
+/** Whether a placeholder reads a secret-named variable, as its own name or in any step - `with:pin` too. */
+function readsSecret(placeholder: string): boolean {
+  return asksForSecret(placeholder) || namesRead(placeholder).some((name) => asksForSecret(`[[${name}]]`));
+}
+
+// Far more names than any real chain reads; past it, a value is taken to be a secret's.
+const MOST_NAMES = 100;
+
+/*
+ * Whether a variable is made out of a secret, however many others are in between. A step reads
+ * a variable already filled in, so `[[mid|upper]]` can be a password shouted with no sign of
+ * the password's own name in the build: each name is asked for on its own to find out.
+ */
+function madeOfSecret(scope: TryScope): (name: string) => boolean {
+  const known = new Map<string, boolean>();
+  const made = (name: string): boolean => {
+    const before = known.get(name);
+    if (before !== undefined) return before;
+    if (known.size >= MOST_NAMES) return true;
+    known.set(name, false);
+    const trace = newTrace();
+    scope.evaluate({ value: `[[${name}]]` }, () => undefined, scope.values, trace);
+    const found = [...trace.placeholders.keys()].some((each) => readsSecret(each) || namesRead(each).some(made));
+    known.set(name, found);
+    return found;
+  };
+  return made;
+}
+
+// As much of a value as a message quotes: BRIEF in deep-replace.
+const QUOTED = 300;
+
+/** Every piece of text a value holds. */
+function textsIn(value: unknown): string[] {
+  if (value === null || value === undefined || typeof value === 'boolean') return [];
+  if (typeof value !== 'object') return [String(value)];
+  return ([] as string[]).concat(...Object.values(value).map(textsIn));
+}
+
 /*
  * What the box shows for one placeholder in one scope, redacted as the report is: a secret
  * named in it hides every value outright - a step that only changes its case would still say
  * it - and anything else has the report's own rules run over it, the known secrets included,
- * so a variable built out of a password does not give it away either.
+ * so a variable built out of a password does not give it away either. The rows it was followed
+ * through (#662) are judged one by one, by the placeholder as the build has it: a `clean:`
+ * text's hidden name says whose value it is, which the `__this__` shown for it does not. What a
+ * secret became on the way is taken out of every row and reason, however short it is, since a
+ * step can carry it into the text of another placeholder or of the reason itself.
  */
 export function tryInReport(
   scope: TryScope,
@@ -81,16 +124,36 @@ export function tryInReport(
   reports: TraceReport[],
   redacting: boolean,
 ): PlaygroundResult {
-  const result = tryPlaceholderWith(
-    (content, onMissing) => scope.evaluate(content, onMissing, scope.values),
+  const result = tryTraced(
+    (content, onMissing, trace) => scope.evaluate(content, onMissing, scope.values, trace),
     expression,
   );
-  if (!redacting) return result;
-  const secret = asksForSecret(expression);
-  const secrets = secret ? [] : reportSecrets(reports);
-  const hide = (value: unknown): unknown => {
+  if (!redacting) return tidied(result);
+  const secret = readsSecret(expression);
+  const made = madeOfSecret(scope);
+  // A name on its own gives its value as written, which says no more than the names in it.
+  const carries = (placeholder: string): boolean =>
+    readsSecret(placeholder) || (placeholder.includes('|') && namesRead(placeholder).some(made));
+  const steps = result.steps.map(({ written, value }): [string, unknown] => [written, value]);
+  const named = result.followed.map(({ placeholder, value }): [string, unknown] => [`[[${placeholder}]]`, value]);
+  // One still holding a placeholder is how the secret is written, not what it is.
+  const met = textsIn(
+    [...result.met, ...steps, ...named]
+      // A whole body filled in with one is mostly not the secret.
+      .filter(([each, value]) => asksForSecret(each) || (typeof value !== 'object' && carries(each)))
+      .map(([, value]) => value),
+  );
+  const secrets = [
+    ...new Set([
+      ...reportSecrets(reports),
+      ...met.filter((text) => text.length > 1 && !text.includes('[[')),
+      // A reason quotes no more than the start of a long value.
+      ...met.filter((text) => text.length > QUOTED && !text.includes('[[')).map((text) => text.slice(0, QUOTED)),
+    ]),
+  ].sort((a, b) => b.length - a.length);
+  const hide = (value: unknown, hidden = secret): unknown => {
     if (value === undefined) return value;
-    if (secret) return '<redacted>';
+    if (hidden) return '<redacted>';
     if (typeof value === 'string') return redact(value, secrets);
     if (value === null) return value;
     // A number can be a secret too: a PIN of 1234 is in the known secrets as text.
@@ -98,12 +161,31 @@ export function tryInReport(
     const cleaned = redact(text, secrets);
     return cleaned === text ? value : cleaned;
   };
-  return {
+  const why = (each: { why?: string }): { why?: string } =>
+    each.why === undefined ? {} : { why: redact(each.why, secrets) };
+  return tidied({
     ...result,
-    steps: result.steps.map((step) => ({ ...step, value: hide(step.value) })),
-    whole: { ...result.whole, value: hide(result.whole.value) },
+    steps: result.steps.map((step) => ({ ...step, value: hide(step.value), ...why(step) })),
+    whole: { ...result.whole, value: hide(result.whole.value), ...why(result.whole) },
     inText: result.inText === undefined ? undefined : (hide(result.inText) as string),
-  };
+    followed: result.followed.map((row) => ({
+      ...row,
+      placeholder: redact(row.placeholder, secrets),
+      // A variable's row has its bare name, which reads as a placeholder in brackets.
+      ...(row.value === undefined
+        ? {}
+        : {
+            value: hide(
+              row.value,
+              row.placeholder.includes('[[')
+                ? carries(row.placeholder)
+                : readsSecret(`[[${row.placeholder}]]`) || (!row.within && made(row.placeholder)),
+            ),
+          }),
+      ...why(row),
+      ...(row.within === undefined ? {} : { within: redact(row.within, secrets) }),
+    })),
+  });
 }
 
 /*

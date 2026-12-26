@@ -47,7 +47,7 @@ function build(variables, template, content, handedDown) {
     variables: workOutRows(variableRows(variables, template, handedDown), (what, quiet) => run(what, quiet)),
     trace,
     built,
-    evaluate: (what, onMissing, values) => run(what, undefined, onMissing, values),
+    evaluate: (what, onMissing, values, traced) => run(what, traced, onMissing, values),
   };
   const reports = [{ label: '"t"', chain: [], ms: 1, sections: [section] }];
   const everything = [
@@ -231,6 +231,19 @@ check(
   'trying it gives the text its author wrote',
   tryInReport(scopes[0], '[[picks]]', refused.reports, true).whole.value,
   REFUSED,
+);
+
+check(
+  'nor is the hidden name in any row or reason it gives (#662)',
+  ['[[picks]]', 'x [[picks]]', '[[wrap|with:__clean_picks]]', '[[wrap|with:picks|as:p]]', '[[__clean_picks|nope]]'].map(
+    (each) =>
+      [true, false].some((redacting) =>
+        JSON.stringify({ ...tryInReport(scopes[0], each, refused.reports, redacting), inText: '', whole: '' })
+          .replace(/"written":"[^"]*"|"step":"[^"]*"/g, '')
+          .includes('__clean_'),
+      ),
+  ),
+  Array(5).fill(false),
 );
 
 check(

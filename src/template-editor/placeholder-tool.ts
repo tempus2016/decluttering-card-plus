@@ -2,11 +2,11 @@ import { LitElement, html, TemplateResult, css, CSSResult, nothing, PropertyValu
 import { property, state } from 'lit/decorators.js';
 import { HomeAssistant, LovelaceConfig } from 'custom-card-helpers';
 import { DeclutteringTemplateConfig, FormSchemaEntry, TemplateConfig } from '../types';
-import { PlaygroundResult, StepResult, firstRowUnset, kindOf, tryPlaceholderIn } from '../playground';
+import { FollowedRow, PlaygroundResult, StepResult, firstRowUnset, kindOf, tryPlaceholderIn } from '../playground';
 import { listPlaceholders } from '../placeholders';
 import { exampleVariables } from '../examples';
 import { collectTemplates, itemTemplatesOf } from '../templates';
-import { KNOWN_PARAM_STEPS, KNOWN_STEPS, normaliseVariables, templateDefaults } from '../variables';
+import { isStructureStep, KNOWN_PARAM_STEPS, KNOWN_STEPS, normaliseVariables, templateDefaults } from '../variables';
 import { knownFunctionNames } from '../closest';
 import { localize } from '../localize';
 import { previewExamples, sourceContext } from '../shared';
@@ -124,6 +124,23 @@ export class DeclutteringPlaceholderTool extends LitElement {
       }
       td.from {
         color: var(--secondary-text-color);
+        overflow-wrap: anywhere;
+      }
+      .why {
+        color: var(--error-color, #db4437);
+      }
+      .followed {
+        margin: 12px 0 4px;
+        font-weight: 500;
+      }
+      .followed-in th:first-child,
+      .followed-in th:last-child {
+        width: 33%;
+      }
+      td .within {
+        color: var(--secondary-text-color);
+        font-family: var(--ha-font-family-body, inherit);
+        font-size: 0.9em;
       }
     `;
   }
@@ -224,7 +241,7 @@ export class DeclutteringPlaceholderTool extends LitElement {
     if (!result) return html``;
     if (result.error) return html`<ha-alert alert-type="error">${result.error}</ha-alert>`;
     const rows = result.steps.length ? result.steps : [];
-    const refusedAt = rows.findIndex((row) => row.kind === 'unresolved');
+    const refusedAt = this._refusedAt(rows);
     return html`
       <table>
         <thead>
@@ -241,11 +258,59 @@ export class DeclutteringPlaceholderTool extends LitElement {
             <td class="code ${result.whole.kind === 'unresolved' ? 'bad' : ''}">
               ${this._renderValue(result.whole.value, result.whole.kind)}
             </td>
-            <td class="from">${localize(`placeholder_tool.kind_${result.whole.kind}`, undefined, this.hass)}</td>
+            <td class="from">
+              ${localize(`placeholder_tool.kind_${result.whole.kind}`, undefined, this.hass)}
+              ${this._renderWhy(result.whole.why)}
+            </td>
           </tr>
         </tbody>
       </table>
       <p class="hint">${localize('placeholder_tool.steps_hint', undefined, this.hass)}</p>
+      ${result.followed?.length ? this._renderFollowed(result.followed) : nothing}
+    `;
+  }
+
+  /*
+   * The row that refused: the first left standing. An item template's name is only there to be
+   * filled in, so what comes before the `with:` or `repeat:` that does so has refused nothing (#662).
+   */
+  private _refusedAt(rows: StepResult[]): number {
+    const fill = rows[0]?.item ? rows.findIndex((row, index) => index > 0 && isStructureStep(row.step)) : -1;
+    return rows.findIndex((row, index) => row.kind === 'unresolved' && index >= fill);
+  }
+
+  private _renderWhy(why: string | undefined): TemplateResult | typeof nothing {
+    return why === undefined ? nothing : html`<div class="why">${why}</div>`;
+  }
+
+  /* How the value got there, or what stopped it on the way (#662). */
+  private _renderFollowed(rows: FollowedRow[]): TemplateResult {
+    return html`
+      <p class="followed">${localize('placeholder_tool.followed', undefined, this.hass)}</p>
+      <table class="followed-in">
+        <thead>
+          <tr>
+            <th>${localize('placeholder_tool.placeholder', undefined, this.hass)}</th>
+            <th>${localize('placeholder_tool.col_gives', undefined, this.hass)}</th>
+            <th>${localize('placeholder_tool.col_why', undefined, this.hass)}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(
+            (row) =>
+              html`<tr class=${row.kind === 'unresolved' && row.why !== undefined ? 'bad' : ''}>
+                <td class="code">
+                  <span class="value">${row.placeholder}</span>
+                  ${row.within === undefined ? nothing : html`<div class="within">${row.within}</div>`}
+                </td>
+                <td class="code">
+                  ${row.kind === undefined || row.value === undefined ? nothing : this._renderValue(row.value, row.kind)}
+                </td>
+                <td class="from">${row.kind === 'unresolved' ? this._renderWhy(row.why) : row.why}</td>
+              </tr>`,
+          )}
+        </tbody>
+      </table>
     `;
   }
 
@@ -256,7 +321,7 @@ export class DeclutteringPlaceholderTool extends LitElement {
       index === 0
         ? firstRowUnset(row, result)
           ? localize('placeholder_tool.from_unset', undefined, this.hass)
-          : localize('placeholder_tool.from_variables', undefined, this.hass)
+          : localize(`placeholder_tool.${row.item ? 'from_item_template' : 'from_variables'}`, undefined, this.hass)
         : bad
           ? localize('placeholder_tool.from_refused', undefined, this.hass)
           : '';
@@ -269,7 +334,7 @@ export class DeclutteringPlaceholderTool extends LitElement {
             : this._renderValue(row.value, row.kind)
         }
       </td>
-      <td class="from">${from}</td>
+      <td class="from">${from} ${bad && !firstRowUnset(row, result) ? this._renderWhy(row.why) : nothing}</td>
     </tr>`;
   }
 

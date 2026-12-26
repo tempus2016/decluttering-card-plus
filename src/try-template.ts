@@ -261,7 +261,7 @@ function section(
     ),
     trace,
     built: withoutStamps(built),
-    evaluate: (content, onMissing, values) =>
+    evaluate: (content, onMissing, values, tried) =>
       deepReplace(
         (values as VariablesConfig[]) ?? variables,
         values ? ({} as TemplateConfig) : template,
@@ -271,7 +271,7 @@ function section(
         true,
         onMissing,
         0,
-        undefined,
+        tried,
         undefined,
         false,
         extras,
