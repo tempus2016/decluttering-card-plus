@@ -97,6 +97,21 @@ check('a name like __this__x is left alone', withCleanedValues([{ x: 1 }], [{ na
   { __clean_x: 1 },
 ]);
 
+check(
+  '__this__ outside a placeholder is text, and one inside still reads the value',
+  ['__this__ W', '__this__: [[__this__|upper]]', '[[[ return "__this__ [[__this__]]" ]]]', '[[ __this__'].map(
+    (clean) => run([{ x: 'a' }], { variables: [{ name: 'x', clean }] }, { c: '[[x]]' }).c,
+  ),
+  ['__this__ W', '__this__: A', '[[[ return "__this__ a" ]]]', '[[ __this__'],
+);
+check(
+  '__this__ is read wherever a placeholder can name a variable',
+  ['[[nope|or:__this__]]', '[[[__this__]]]', '[[__this__?]]', '[[t_[[__this__]]]]', '[[__this__|if:__this__=a]]'].map(
+    (clean) => run([{ x: 'a' }, { t_a: 'T' }], { variables: [{ name: 'x', clean }] }, { c: '[[x]]' }).c,
+  ),
+  ['a', '[a]', 'a', 'T', 'a'],
+);
+
 const said = [];
 const warn = console.warn;
 console.warn = (message) => said.push(String(message));
