@@ -6,6 +6,7 @@
 import { describe, it, expect, settle, until } from './runner';
 import { stubHass, stubLovelace } from './stubs';
 import { setPreviewPaused } from '../../src/preview-hold';
+import { libraryRead, setLibraryForTest } from '../../src/templates';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -1266,4 +1267,125 @@ describe('preview_on with a delay (#567)', () => {
     await wait(250);
     expect(sent.length).to.equal(0);
   });
+});
+
+/*
+ * #646: the borrowed dashboards landing gave the editor a fresh collection of the same
+ * templates, and every build it had just made was made again. Here another dashboard's read
+ * is held until the editor has drawn, and then the library is there or not.
+ */
+describe('the library read while the editor is open (#646)', () => {
+  let made = 0;
+  const open = async (
+    rebuildOn?: string,
+  ): Promise<{ editor: any; land: (library: any, lent?: any) => Promise<void> }> => {
+    made += 1;
+    let answer: (config: any) => void = () => undefined;
+    const lender = new Promise((resolve) => (answer = resolve));
+    const lovelace = stubLovelace({
+      decluttering_templates_from: `lender-646-${made}`,
+      decluttering_templates: {
+        t: {
+          extends: 'base',
+          variables: [
+            { name: 'room', default: 'Hall' },
+            { name: 'title', default: '[[room|upper]] lights' },
+            { name: 'size' },
+          ],
+          card: { type: 'markdown', content: '[[title]] [[size?]] [[line|with]]' },
+          ...(rebuildOn ? { rebuild_on: rebuildOn } : {}),
+        },
+        base: { default: [{ colour: 'red' }] },
+        line: { item: '[[colour]]' },
+      },
+      views: [{ cards: [] }],
+    });
+    const editor = document.createElement('decluttering-card-plus-editor') as any;
+    editor.hass = { ...stubHass({}), callWS: () => lender };
+    setLibraryForTest(undefined);
+    editor.lovelace = lovelace.config;
+    editor.setConfig({ type: 'custom:decluttering-card-plus', template: 't', variables: [{ room: 'Den' }] });
+    editor._resultOpen = true;
+    document.body.appendChild(editor);
+    await until(() => !!editor._builds.last('result'), 3000, 'the Result');
+    await settle(4);
+    expect(editor._loadingTemplates, 'still waiting for the other dashboard').to.equal(true);
+    return {
+      editor,
+      land: async (library, lent = null) => {
+        setLibraryForTest(library);
+        answer(lent);
+        await until(() => !editor._loadingTemplates, 3000, 'the read');
+        // Past the wait a changed Result makes for typing to stop.
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        await settle(4);
+      },
+    };
+  };
+  const size = (editor: any): any => editor._builds.last('resets').get('size');
+  const withLibraryBack = (run: () => Promise<void>) => async (): Promise<void> => {
+    const library = libraryRead();
+    try {
+      await run();
+    } finally {
+      setLibraryForTest(library);
+      document.querySelectorAll('decluttering-card-plus-editor').forEach((each) => each.remove());
+    }
+  };
+
+  it(
+    'a library that is not there builds nothing again but the diagnosis',
+    withLibraryBack(async () => {
+      const { editor, land } = await open();
+      const templates = editor._templates;
+      const builds = editor._builds.builds;
+      expect(editor._builds.last('diagnose'), 'no diagnosis while the templates load').to.equal(undefined);
+      await land(null);
+      expect(editor._templates === templates, 'the same templates').to.equal(true);
+      expect(!!editor._builds.last('diagnose'), 'diagnosed once they are in').to.equal(true);
+      expect(editor._builds.builds - builds, 'and nothing else built').to.equal(1);
+
+      // The dialog hands the dashboard over again: nothing in it changed.
+      const after = editor._builds.builds;
+      const { config } = { config: editor._lovelace };
+      editor.lovelace = config;
+      editor.requestUpdate();
+      await settle(4);
+      expect(editor._builds.builds, 'the same dashboard again builds nothing').to.equal(after);
+      expect(editor._templates === templates, 'and keeps the templates').to.equal(true);
+    }),
+  );
+
+  it(
+    'a default the library gives is shown once it has been read',
+    withLibraryBack(async () => {
+      const { editor, land } = await open();
+      expect(size(editor), 'nothing gives it a value yet').to.equal(undefined);
+      await land({ decluttering_defaults: [{ size: 'big' }], views: [] });
+      expect(size(editor).text).to.equal('big');
+      expect(size(editor).source).to.equal('library');
+      expect(editor._builds.last('result').resolved.content, 'and is in the Result').to.include('big');
+    }),
+  );
+
+  it(
+    'a borrowed template is listed once its dashboard has been read, and the open one is kept',
+    withLibraryBack(async () => {
+      const { editor, land } = await open();
+      const own = editor._templates.t;
+      await land(null, { decluttering_templates: { lent: { card: { type: 'x' } }, extra: { item: 'e' } }, views: [] });
+      expect(editor._pickerItems.map((item: any) => item.value ?? item.name ?? item.label)).to.include('lent');
+      expect(editor._templates.t === own, 'the template being edited is the same object').to.equal(true);
+    }),
+  );
+
+  it(
+    'what it rebuilds on is worked out again when a borrowed template it reads arrives',
+    withLibraryBack(async () => {
+      const { editor, land } = await open("[['light.den'|lent_step]]");
+      expect(editor._rebuildOnFor(editor._templates.t), 'no such step yet').to.deep.equal([]);
+      await land(null, { decluttering_templates: { lent_step: { function: '[[value]]' } }, views: [] });
+      expect(editor._rebuildOnFor(editor._templates.t)).to.deep.equal(['light.den']);
+    }),
+  );
 });
