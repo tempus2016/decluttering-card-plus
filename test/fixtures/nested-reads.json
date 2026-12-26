@@ -1,0 +1,203 @@
+{
+  "self": {
+    "out": {
+      "v": "[[ME|UPPER]] X",
+      "w": "[[me|upper]] x"
+    },
+    "lines": [
+      "decluttering-card-plus: template \"t\" uses [[ME|UPPER]], [[me|upper]], which nothing gives a value to, so it is rendered as written. Set it on the card, or give it a default in the template. To write those brackets on purpose, escape it as [[!ME|UPPER]]."
+    ]
+  },
+  "self_traced": {
+    "out": {
+      "v": "[[ME|UPPER]] X",
+      "w": "[[me|upper]] x"
+    },
+    "lines": [
+      "decluttering-card-plus: template \"t\" uses [[ME|UPPER]], [[me|upper]], which nothing gives a value to, so it is rendered as written. Set it on the card, or give it a default in the template. To write those brackets on purpose, escape it as [[!ME|UPPER]]."
+    ],
+    "warnings": [
+      "decluttering-card-plus: template \"t\" uses [[ME|UPPER]], [[me|upper]], which nothing gives a value to, so it is rendered as written. Set it on the card, or give it a default in the template. To write those brackets on purpose, escape it as [[!ME|UPPER]]."
+    ]
+  },
+  "mutual": {
+    "out": {
+      "one": "[[P|LOWER]]",
+      "two": "[[q|if:p]]",
+      "three": "[[p|if:q]]"
+    },
+    "lines": [
+      "decluttering-card-plus: left [[q|if:p]] (its if: or unless: condition does not hold), [[p|if:q]] (its if: or unless: condition does not hold) in the card rather than substituting. An if: step keeps a value only while its condition holds. Add ? to drop the option when it does not, or a default: to show something in its place.",
+      "decluttering-card-plus: template \"t\" uses [[P|LOWER]], which nothing gives a value to, so it is rendered as written. Set it on the card, or give it a default in the template. To write those brackets on purpose, escape it as [[!P|LOWER]]."
+    ]
+  },
+  "mutual_traced": {
+    "out": {
+      "one": "[[P|LOWER]]",
+      "two": "[[q|if:p]]",
+      "three": "[[p|if:q]]"
+    },
+    "lines": [
+      "decluttering-card-plus: left [[q|if:p]] (its if: or unless: condition does not hold), [[p|if:q]] (its if: or unless: condition does not hold) in the card rather than substituting. An if: step keeps a value only while its condition holds. Add ? to drop the option when it does not, or a default: to show something in its place.",
+      "decluttering-card-plus: template \"t\" uses [[P|LOWER]], which nothing gives a value to, so it is rendered as written. Set it on the card, or give it a default in the template. To write those brackets on purpose, escape it as [[!P|LOWER]]."
+    ],
+    "warnings": [
+      "decluttering-card-plus: left [[q|if:p]] (its if: or unless: condition does not hold), [[p|if:q]] (its if: or unless: condition does not hold) in the card rather than substituting. An if: step keeps a value only while its condition holds. Add ? to drop the option when it does not, or a default: to show something in its place.",
+      "decluttering-card-plus: template \"t\" uses [[P|LOWER]], which nothing gives a value to, so it is rendered as written. Set it on the card, or give it a default in the template. To write those brackets on purpose, escape it as [[!P|LOWER]]."
+    ]
+  },
+  "through_copy": {
+    "out": {
+      "one": "\"[[B|WITH:OWN]]\"",
+      "two": "[[x.k|if:y]]",
+      "three": "\"[[b|with:own]]\""
+    },
+    "lines": [
+      "decluttering-card-plus: left [[b|with:own]] (b fills itself in without end (b → b)) in the card rather than substituting.",
+      "decluttering-card-plus: template \"t\" uses [[B|WITH:OWN]], [[x.k|if:y]], which nothing gives a value to, so it is rendered as written. Set it on the card, or give it a default in the template. To write those brackets on purpose, escape it as [[!B|WITH:OWN]]."
+    ]
+  },
+  "through_copy_traced": {
+    "out": {
+      "one": "\"[[B|WITH:OWN]]\"",
+      "two": "[[x.k|if:y]]",
+      "three": "\"[[b|with:own]]\""
+    },
+    "lines": [
+      "decluttering-card-plus: left [[b|with:own]] (b fills itself in without end (b → b)) in the card rather than substituting.",
+      "decluttering-card-plus: template \"t\" uses [[B|WITH:OWN]], [[x.k|if:y]], which nothing gives a value to, so it is rendered as written. Set it on the card, or give it a default in the template. To write those brackets on purpose, escape it as [[!B|WITH:OWN]]."
+    ],
+    "warnings": [
+      "decluttering-card-plus: left [[b|with:own]] (b fills itself in without end (b → b)) in the card rather than substituting.",
+      "decluttering-card-plus: template \"t\" uses [[B|WITH:OWN]], [[x.k|if:y]], which nothing gives a value to, so it is rendered as written. Set it on the card, or give it a default in the template. To write those brackets on purpose, escape it as [[!B|WITH:OWN]]."
+    ]
+  },
+  "too_deep": {
+    "out": {
+      "far": "[[Z11|UPPER|IF:Z11]]",
+      "near": "[[z3|if:z12]]",
+      "mid": "[[z6|if:z9]]"
+    },
+    "lines": [
+      "decluttering-card-plus: left [[z3|if:z12]] (its if: or unless: condition does not hold), [[z6|if:z9]] (its if: or unless: condition does not hold) in the card rather than substituting. An if: step keeps a value only while its condition holds. Add ? to drop the option when it does not, or a default: to show something in its place.",
+      "decluttering-card-plus: z4 (z12 → z11 → z10 → z9 → z8 → z7 → z6 → z5 → z4), z1 (z9 → z8 → z7 → z6 → z5 → z4 → z3 → z2 → z1) was read more than 8 values deep, so it was used part-built. Read it nearer the card, or shorten the path.",
+      "decluttering-card-plus: template \"t\" uses [[Z11|UPPER|IF:Z11]], which nothing gives a value to, so it is rendered as written. Set it on the card, or give it a default in the template. To write those brackets on purpose, escape it as [[!Z11|UPPER|IF:Z11]]."
+    ]
+  },
+  "too_deep_traced": {
+    "out": {
+      "far": "[[Z11|UPPER|IF:Z11]]",
+      "near": "[[z3|if:z12]]",
+      "mid": "[[z6|if:z9]]"
+    },
+    "lines": [
+      "decluttering-card-plus: left [[z3|if:z12]] (its if: or unless: condition does not hold), [[z6|if:z9]] (its if: or unless: condition does not hold) in the card rather than substituting. An if: step keeps a value only while its condition holds. Add ? to drop the option when it does not, or a default: to show something in its place.",
+      "decluttering-card-plus: z4 (z12 → z11 → z10 → z9 → z8 → z7 → z6 → z5 → z4), z1 (z9 → z8 → z7 → z6 → z5 → z4 → z3 → z2 → z1) was read more than 8 values deep, so it was used part-built. Read it nearer the card, or shorten the path.",
+      "decluttering-card-plus: template \"t\" uses [[Z11|UPPER|IF:Z11]], which nothing gives a value to, so it is rendered as written. Set it on the card, or give it a default in the template. To write those brackets on purpose, escape it as [[!Z11|UPPER|IF:Z11]]."
+    ],
+    "warnings": [
+      "decluttering-card-plus: left [[z3|if:z12]] (its if: or unless: condition does not hold), [[z6|if:z9]] (its if: or unless: condition does not hold) in the card rather than substituting. An if: step keeps a value only while its condition holds. Add ? to drop the option when it does not, or a default: to show something in its place.",
+      "decluttering-card-plus: z4 (z12 → z11 → z10 → z9 → z8 → z7 → z6 → z5 → z4), z1 (z9 → z8 → z7 → z6 → z5 → z4 → z3 → z2 → z1) was read more than 8 values deep, so it was used part-built. Read it nearer the card, or shorten the path.",
+      "decluttering-card-plus: template \"t\" uses [[Z11|UPPER|IF:Z11]], which nothing gives a value to, so it is rendered as written. Set it on the card, or give it a default in the template. To write those brackets on purpose, escape it as [[!Z11|UPPER|IF:Z11]]."
+    ]
+  },
+  "fills_itself": {
+    "out": {
+      "box": "[[a|with:more]]",
+      "again": "[[a|with:more]]"
+    },
+    "lines": [
+      "decluttering-card-plus: left [[a|with:more]] (a fills itself in without end (a → a)) in the card rather than substituting."
+    ]
+  },
+  "fills_itself_traced": {
+    "out": {
+      "box": "[[a|with:more]]",
+      "again": "[[a|with:more]]"
+    },
+    "lines": [
+      "decluttering-card-plus: left [[a|with:more]] (a fills itself in without end (a → a)) in the card rather than substituting."
+    ],
+    "warnings": [
+      "decluttering-card-plus: left [[a|with:more]] (a fills itself in without end (a → a)) in the card rather than substituting."
+    ]
+  },
+  "style": {
+    "out": {
+      "style": "color: a  b",
+      "title": "a; } b A; } B"
+    },
+    "lines": []
+  },
+  "style_traced": {
+    "out": {
+      "style": "color: a  b",
+      "title": "a; } b A; } B"
+    },
+    "lines": [],
+    "warnings": []
+  },
+  "no_room": {
+    "out": {
+      "a": "[[big|upper]]",
+      "b": "[[big|if:big]]",
+      "c": "[[small|upper]]"
+    },
+    "lines": [
+      "decluttering-card-plus: template \"t\" could not fill in [[big|upper]], [[big|if:big]], [[small|upper]]. Each value brings in another, more than 10 deep. Check whether a variable refers to itself, or shorten the chain."
+    ]
+  },
+  "no_room_traced": {
+    "out": {
+      "a": "[[big|upper]]",
+      "b": "[[big|if:big]]",
+      "c": "[[small|upper]]"
+    },
+    "lines": [
+      "decluttering-card-plus: template \"t\" could not fill in [[big|upper]], [[big|if:big]], [[small|upper]]. Each value brings in another, more than 10 deep. Check whether a variable refers to itself, or shorten the chain."
+    ],
+    "warnings": [
+      "decluttering-card-plus: template \"t\" could not fill in [[big|upper]], [[big|if:big]], [[small|upper]]. Each value brings in another, more than 10 deep. Check whether a variable refers to itself, or shorten the chain."
+    ]
+  },
+  "log": {
+    "out": {
+      "a": "R",
+      "b": "R",
+      "c": "R"
+    },
+    "lines": []
+  },
+  "log_traced": {
+    "out": {
+      "a": "R",
+      "b": "R",
+      "c": "R"
+    },
+    "lines": [
+      "%s decluttering-card-plus TIME \"t\" · low: r",
+      "%s decluttering-card-plus TIME \"t\" · side: R",
+      "%s decluttering-card-plus TIME \"t\" · top: R"
+    ],
+    "warnings": []
+  },
+  "refused": {
+    "out": {
+      "a": "word",
+      "b": "word"
+    },
+    "lines": [
+      "decluttering-card-plus: |round:x works on numbers, but was given \"word\", so the value is left as it was."
+    ]
+  },
+  "refused_traced": {
+    "out": {
+      "a": "word",
+      "b": "word"
+    },
+    "lines": [],
+    "warnings": [
+      "decluttering-card-plus: |round:x works on numbers, but was given \"word\", so the value is left as it was."
+    ]
+  }
+}

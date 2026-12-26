@@ -107,8 +107,10 @@ import {
   defaultLine,
   resetVariable,
   shownDefaults,
+  templateRows,
   withoutVariable,
 } from './card-editor/defaults';
+import { keepSameTemplates } from './card-editor/same-templates';
 import { changedNames, leftBehind, nextNotes, stillBehind } from './card-editor/left-behind';
 import { heldChange } from './card-editor/preview-on';
 import { CARD_SLOT_TAG } from './card-editor/card-slot';
@@ -885,6 +887,10 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
   @property() public hass?: HomeAssistant;
 
   private _templates?: Record<string, TemplateConfig>;
+  // The templates as last collected, kept when they are asked for again, so one that has not changed stays the same object (#646).
+  private _lastTemplates?: Record<string, TemplateConfig>;
+  // The item templates the builds read, the same way, with what they were last handed as.
+  private _itemTemplates?: { read: Record<string, TemplateConfig>; kept: Record<string, TemplateConfig> };
   // How many times the borrowed templates have been asked for, to tell the latest answer.
   private _templatesAsked = 0;
   // The language the templates' own texts were put in (#392).
@@ -1226,16 +1232,21 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
     if (!this._templates) {
       const place = this._editingPlace();
       this._templatesLanguage = language;
-      this._templates = translatedTemplates(
-        collectTemplates(this._lovelace, place.view, undefined, place.section),
-        this.hass,
-      );
+      this._setTemplates(collectTemplates(this._lovelace, place.view, undefined, place.section));
       this._loadBorrowedTemplates();
     }
     // "A card of my choosing" is remembered only until a card is written for it. Settled
     // here rather than while drawing, which would ask for another update from inside one.
     if (this._onErrorMode && onErrorCard(this._config)) this._onErrorMode = undefined;
     this._noteLeftBehind();
+  }
+
+  // The templates in the user's language, each that is as it was before still the object it was (#646).
+  private _setTemplates(templates: Record<string, TemplateConfig>): void {
+    this._templates = keepSameTemplates(this._lastTemplates, translatedTemplates(templates, this.hass));
+    this._lastTemplates = this._templates;
+    // The picker also lists how often each is used and where it is borrowed from, which may be new.
+    this._pickerFor = undefined;
   }
 
   /*
@@ -3689,11 +3700,14 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
   private _rebuildOnEach(template: TemplateConfig | undefined): RebuildOnEntry[] {
     const ll = this._lovelace ?? getLovelaceConfig();
     // Asked for twice a render, and filled in without reading any state, as _rebuildOnFor is.
-    return this._drawn.get('rebuild_on_each', buildKey(this.hass, [], this._config, template, ll, libraryRead()), () =>
-      rebuildOnEach(this._config, template, this.hass, {
-        itemTemplates: itemTemplatesOf(ll),
-        context: sourceContext(ll),
-      }),
+    return this._drawn.get(
+      'rebuild_on_each',
+      buildKey(this.hass, [], this._config, template, this._itemTemplatesKey(ll), ll, libraryRead() ?? null),
+      () =>
+        rebuildOnEach(this._config, template, this.hass, {
+          itemTemplates: itemTemplatesOf(ll),
+          context: sourceContext(ll),
+        }),
     );
   }
 
@@ -3703,7 +3717,7 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
     // Filled in without reading any state, so the states are not part of what it reads.
     return this._builds.get(
       'rebuild_on',
-      buildKey(this.hass, [], this._config, template, ll, libraryRead()),
+      buildKey(this.hass, [], this._config, template, this._itemTemplatesKey(ll), ll, libraryRead() ?? null),
       () =>
         rebuildOnFor(this._config, template, this.hass, {
           itemTemplates: itemTemplatesOf(ll),
@@ -3713,9 +3727,23 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
   }
 
   /*
-   * #430: everything a build in this editor reads - the card, its template and the others,
-   * the dashboard, where the card is on it, the library, and the states of only the entities
-   * it rebuilds on. A state changing anywhere else leaves every build as it was.
+   * The dashboard's item templates, as the same object for as long as they hold the same
+   * (#646): they are collected again whenever a borrowed dashboard has been read, even one
+   * that turned out not to be there.
+   */
+  private _itemTemplatesKey(ll: Parameters<typeof itemTemplatesOf>[0]): unknown {
+    const read = itemTemplatesOf(ll);
+    if (this._itemTemplates?.read !== read) {
+      this._itemTemplates = { read, kept: keepSameTemplates(this._itemTemplates?.kept, read) };
+    }
+    return this._itemTemplates.kept;
+  }
+
+  /*
+   * #430: everything a build in this editor reads - the card, its template, the item templates
+   * it can fill in, the dashboard, where the card is on it, the library, and the states of only
+   * the entities it rebuilds on. A state changing anywhere else leaves every build as it was,
+   * and so does a library not there: read and found missing is the same as not read yet (#646).
    */
   private _readsKey(template: TemplateConfig | undefined, ...more: unknown[]): unknown[] {
     const ll = this._lovelace ?? getLovelaceConfig();
@@ -3725,11 +3753,11 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
       this._rebuildOnFor(template),
       this._config,
       template,
-      this._templates,
+      this._itemTemplatesKey(ll),
       ll,
       place.view,
       place.section,
-      libraryRead(),
+      libraryRead() ?? null,
       typeof window === 'undefined' ? '' : window.location.pathname,
       ...more,
     );
@@ -3885,9 +3913,10 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
     const { places, extras, hass: scoped } = this._defaultReads(template);
     const own = variableValues(variables);
     const targets = new Map<string, ResetTarget>();
+    const rows = templateRows(template);
     for (const declaration of shown) {
       if (isCardDeclaration(declaration)) continue;
-      const target = defaultTarget(declaration.name, variables, template, places);
+      const target = defaultTarget(declaration.name, variables, template, places, rows);
       if (target) targets.set(declaration.name, target);
     }
     // #646: the computed defaults filled in together where the card's variables allow it.
@@ -4356,7 +4385,7 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
     const place = this._editingPlace();
     collectAllTemplates(this.hass, this._lovelace, place.view, undefined, place.section)
       .then((templates) => {
-        if (asked === this._templatesAsked) this._templates = translatedTemplates(templates, this.hass);
+        if (asked === this._templatesAsked) this._setTemplates(templates);
       })
       .finally(() => {
         if (asked !== this._templatesAsked) return;
