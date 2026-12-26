@@ -1,6 +1,6 @@
 {
   "name": "decluttering-card-plus",
-  "version": "3.11.1",
+  "version": "3.11.2",
   "description": "Card templates for Home Assistant dashboards: reusable cards, badges, rows and views with variables",
   "main": "dist/decluttering-card-plus.js",
   "scripts": {
