@@ -4319,11 +4319,10 @@ function withObjectFieldDefaults(resolved: VariablesConfig[], declarations: Vari
  * so one that has grown since is worked out again.
  */
 interface BareRead {
-  length: number;
   list: VariablesConfig[];
   values?: Record<string, any>;
 }
-const BARE_READS = new WeakMap<VariablesConfig[], BareRead>();
+const BARE_READS = new WeakMap<VariablesConfig[], { length: number; held: BareRead }>();
 
 /** Whether a template has nothing of its own: no `let:`, defaults, declarations or values laid on it. */
 export function isBareTemplate(template: TemplateConfig | undefined): boolean {
@@ -4334,16 +4333,27 @@ export function isBareTemplate(template: TemplateConfig | undefined): boolean {
  * What resolveVariables gives for this list under a bare template, and its values, worked out
  * once. The list handed back is a copy, free to be added to. The values are shared: whoever
  * changes them copies them first.
+ *
+ * `canonical` is the list itself, never to be changed, for a build further in to be handed
+ * (#646): a list already resolved resolves to itself, so asking about it gives this same
+ * answer. Handed the copy, each level further in worked the whole list out again.
  */
-export function bareRead(variables: VariablesConfig[]): { list: VariablesConfig[]; values: () => Record<string, any> } {
+export function bareRead(variables: VariablesConfig[]): {
+  list: VariablesConfig[];
+  canonical: VariablesConfig[];
+  values: () => Record<string, any>;
+} {
   let memo = BARE_READS.get(variables);
   if (!memo || memo.length !== variables.length) {
-    memo = { length: variables.length, list: resolveVariables(variables, undefined) };
+    const list = resolveVariables(variables, undefined);
+    memo = { length: variables.length, held: { list } };
     BARE_READS.set(variables, memo);
+    BARE_READS.set(list, { length: list.length, held: memo.held });
   }
-  const held = memo;
+  const { held } = memo;
   return {
     list: held.list.slice(),
+    canonical: held.list,
     values: () => (held.values ??= variableValues(held.list)),
   };
 }

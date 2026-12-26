@@ -205,18 +205,25 @@ function hoistContent(content: unknown): Hoisted {
   return { content: hoistValue(content, found), found };
 }
 
+// Lists never changed again that have no quoted body in them (#646), so are not looked through again.
+const NONE_IN_LIST = new WeakSet<VariablesConfig[]>();
+
 /**
  * The content and the variables with every quoted `with:`/`repeat:` body taken out, and the
  * variables that now hold them. Nothing to take out gives back the same content and list.
+ * `settled` is the list `variables` is a copy of, when there is one that never changes.
  */
 export function hoistInlineBodies(
   content: unknown,
   variables: VariablesConfig[],
+  settled?: VariablesConfig[],
 ): { content: unknown; variables: VariablesConfig[]; added: VariablesConfig[] } {
   const fromContent = hoistContent(content);
+  const noneInList = !!settled && NONE_IN_LIST.has(settled);
+  if (noneInList && !fromContent.found.size) return { content: fromContent.content, variables, added: [] };
   const found = new Map(fromContent.found);
   let list = variables;
-  for (let index = 0; index < variables.length; index += 1) {
+  for (let index = 0; !noneInList && index < variables.length; index += 1) {
     const entry = variables[index];
     const key = Object.keys(entry)[0];
     if (key === undefined || key.startsWith(INLINE_PREFIX)) continue;
@@ -226,6 +233,7 @@ export function hoistInlineBodies(
     if (list === variables) list = [...variables];
     list[index] = { [key]: next };
   }
+  if (settled && list === variables && found.size === fromContent.found.size) NONE_IN_LIST.add(settled);
   const given = new Set(list.map((entry) => Object.keys(entry)[0]));
   const added: VariablesConfig[] = [];
   for (const [name, body] of found) {

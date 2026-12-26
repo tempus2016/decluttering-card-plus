@@ -31,13 +31,45 @@ check('a template with a symbol key is not bare (#471)', isBareTemplate({ [Symbo
     { ...first.values() },
     { ...variableValues(resolveVariables(list, {})) },
   );
+  const inner = bareRead(first.canonical);
+  check(
+    'a build further in handed the canonical list gets the same list (#646)',
+    inner.canonical === first.canonical,
+    true,
+  );
+  check('and the same values, not worked out again (#646)', inner.values() === first.values(), true);
+  check(
+    'which holds what resolving it again would (#646)',
+    plain(first.canonical),
+    plain(resolveVariables(first.list)),
+  );
   first.list.push({ added: 1 });
+  check('adding to the copy leaves the canonical list as it was (#646)', first.canonical.length, first.list.length - 1);
   check('the list handed back is a copy (#471)', bareRead(list).list.length, first.list.length - 1);
   check('the same list gives the same shared values (#471)', bareRead(list).values() === first.values(), true);
   list.push({ grown: 'yes' });
   const grown = bareRead(list);
   check('a list that has grown is read again (#471)', grown.values().grown, 'yes');
   check('and its values are new, not the old ones changed (#471)', first.values().grown, undefined);
+}
+
+{
+  // Values that read themselves, dotted names set apart and a mapping set twice still resolve to themselves.
+  const list = [
+    { 'm.k': 'first' },
+    { a: '[[a|default:x]]' },
+    { m: { k: 'v', o: '[[m.k]]' } },
+    { a: { deep: '[[a.deep]]' } },
+    { m: { extra: 1 } },
+    { a: 'last' },
+  ];
+  const { canonical, values } = bareRead(list);
+  check('a resolved list resolves to itself (#646)', plain(resolveVariables(canonical)), plain(canonical));
+  const grown = [...canonical];
+  bareRead(grown);
+  grown.push({ late: 'yes' });
+  check('a list that has grown is still read afresh (#646)', bareRead(grown).values().late, 'yes');
+  check('and leaves the one it came from alone (#646)', values().late, undefined);
 }
 
 {

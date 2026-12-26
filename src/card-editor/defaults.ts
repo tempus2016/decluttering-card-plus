@@ -1,6 +1,6 @@
 import { DeclutteringCardConfig, TemplateConfig, VariablesConfig } from '../types';
 import deepReplace, { BuildExtras, budgetFor, budgetSpent } from '../deep-replace';
-import { variableRows } from '../trace';
+import { VariableRow, variableRows } from '../trace';
 import { normaliseVariables, PLACEHOLDER, resolveVariables, VariableDeclaration, variableValues } from '../variables';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -354,6 +354,19 @@ export function resetTarget(
   return own(variables, name) ? defaultTarget(name, variables, template, places) : undefined;
 }
 
+/** The row a template gives a name with no card setting anything, for each name asked about. */
+export type TemplateRows = (name: string) => VariableRow | undefined;
+
+/**
+ * Those rows, worked out once and only when first asked for (#646). With a name's own entries
+ * taken out of the card, what the name falls back to depends on the template alone, so the one
+ * list answers for every field - where each used to list every variable there is for itself.
+ */
+export function templateRows(template: TemplateConfig | undefined): TemplateRows {
+  let rows: Map<string, VariableRow> | undefined;
+  return (name) => (rows ??= new Map(variableRows(undefined, template).map((row) => [row.variable, row]))).get(name);
+}
+
 /**
  * What the name is built with when the card does not set it, and where that is written,
  * whether the card sets it or not - or undefined when nothing else gives it a value. The
@@ -365,9 +378,15 @@ export function defaultTarget(
   variables: VariablesConfig[] | VariablesConfig | undefined,
   template: TemplateConfig | undefined,
   places: DefaultPlaces = {},
+  // The template's rows when several names are asked about (see templateRows).
+  rows?: TemplateRows,
 ): ResetTarget | undefined {
   if (!template) return undefined;
-  const row = variableRows(withoutVariable(variables, name), template).find((each) => each.variable === name);
+  // A dotted name can be given by the card's own mapping, so it is read with the card's variables.
+  const row =
+    rows && !name.includes('.')
+      ? rows(name)
+      : variableRows(withoutVariable(variables, name), template).find((each) => each.variable === name);
   if (!row) return undefined;
   let source: DefaultSource;
   switch (row.from) {
