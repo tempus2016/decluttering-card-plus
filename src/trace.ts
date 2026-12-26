@@ -3,11 +3,14 @@ import { localize } from './localize';
 import {
   asBuildReads,
   BASE_PREFIX,
+  CLEAN_PREFIX,
+  cleanedVariablesIn,
   filledObject,
   getDeclarations,
   objectDefaults,
   INHERIT_FLAG,
   INHERITED_KEY,
+  jsonWithoutCleanNames,
   OWN_DEFAULTS,
   outerLet,
   ownVariables,
@@ -16,6 +19,7 @@ import {
   TEMPLATE_VALUES,
   VIEW_VALUES,
   withoutBaseNames,
+  withoutCleanNames,
 } from './variables';
 import { CONSUMER_TYPES } from './templates';
 import type { PassedCheck } from './checks';
@@ -539,7 +543,10 @@ export function workedOut(value: unknown, trace: BuildTrace, hass?: any): Worked
   const note = (placeholder: string, text: string): void => {
     if (noted.has(placeholder)) return;
     noted.add(placeholder);
-    // A self-read's hidden fallback (#594) is said as the name its author wrote.
+    /*
+     * A self-read's hidden fallback (#594) is said as the name its author wrote. A `clean:`
+     * text's hidden name stays until the step is written out: redaction goes by it (#662).
+     */
     steps.push([withoutBaseNames(placeholder), withoutBaseNames(text)]);
   };
   const text = (written: string): unknown => {
@@ -582,11 +589,20 @@ export function workedOut(value: unknown, trace: BuildTrace, hass?: any): Worked
 }
 
 /** What a build made, with a self-read's hidden fallback (#594) left standing said as the name its author wrote. */
-export function shownBecame<T>(value: T): T {
+export function withoutBaseValues<T>(value: T): T {
   if (typeof value === 'string') return withoutBaseNames(value) as T;
   if (!value || typeof value !== 'object') return value;
   const json = JSON.stringify(value);
   return json.includes(BASE_PREFIX) ? JSON.parse(withoutBaseNames(json)) : value;
+}
+
+/** The same as a table shows it: a `clean:` text's hidden name (#524) is its `__this__` as well (#662). */
+export function shownBecame<T>(value: T): T {
+  const became = withoutBaseValues(value);
+  if (typeof became === 'string') return withoutCleanNames(became) as T;
+  if (!became || typeof became !== 'object') return became;
+  const json = JSON.stringify(became);
+  return json.includes(CLEAN_PREFIX) ? JSON.parse(jsonWithoutCleanNames(json)) : became;
 }
 
 /** A row's value as the build reads it: a self-read points at what it falls back to (#594). */
@@ -629,7 +645,19 @@ export function workOutRows(
 
 // The steps as one cell: `[[a]] → b; [[b]] → c`.
 const steps = (worked: Worked): string =>
-  worked.steps.map(([placeholder, became]) => `${placeholder} → ${became}`).join('; ');
+  worked.steps
+    .map(([placeholder, became]) => `${withoutCleanNames(placeholder)} → ${withoutCleanNames(became)}`)
+    .join('; ');
+
+/*
+ * A placeholder as the table names it. Two variables of one type have the same `clean:` text,
+ * so one that reads the value as set says whose it is: `[[__this__|to_hex]] (bg)` (#662).
+ */
+function placeholderCell(placeholder: string): string {
+  const shown = withoutBaseNames(placeholder);
+  const variables = cleanedVariablesIn(shown);
+  return variables.length ? `${withoutCleanNames(shown)} (${variables.join(', ')})` : shown;
+}
 
 /** What the console is given, worked out apart from the logging so it can be tested. */
 export function describeSection(
@@ -646,7 +674,8 @@ export function describeSection(
       const worked = row.worked ?? workedOut(readValue(row), section.trace, hass);
       return {
         [col('variable')]: row.variable,
-        [col('value')]: cell(row.value),
+        // A card around this one can hand down a `clean:` text it could not fill, hidden name and all (#662).
+        [col('value')]: cell(row.from === 'handed_down' ? shownBecame(row.value) : row.value),
         [col('from')]:
           localize(`trace.from_${row.from}`, undefined, hass) +
           (row.fieldDefaults ? ` + ${localize('trace.from_field_defaults', undefined, hass)}` : '') +
@@ -656,16 +685,16 @@ export function describeSection(
       };
     }),
     placeholders: [...section.trace.placeholders].map(([placeholder, became]) => ({
-      [col('placeholder')]: withoutBaseNames(placeholder),
-      [col('became')]: shownBecame(cell(became)),
+      [col('placeholder')]: placeholderCell(placeholder),
+      [col('became')]: cell(shownBecame(became)),
     })),
-    dropped: section.trace.dropped,
+    dropped: section.trace.dropped.map(withoutCleanNames),
   };
 }
 
 /** What an item template's fill is called in the console and the report. */
 export function itemTitle(item: ItemTrace, hass?: any): string {
-  const title = localize('trace.item', { placeholder: item.placeholder }, hass);
+  const title = localize('trace.item', { placeholder: withoutCleanNames(item.placeholder) }, hass);
   return item.copy ? `${title} - ${localize('trace.copy', item.copy, hass)}` : title;
 }
 
@@ -676,7 +705,7 @@ export function itemValueRows(trace: BuildTrace, hass?: any): Record<string, unk
     const worked = workedOut(value, trace, hass);
     return {
       [col('variable')]: variable,
-      [col('value')]: cell(value),
+      [col('value')]: cell(shownBecame(value)),
       [col('final')]: cell(worked.value),
       [col('how')]: steps(worked),
     };

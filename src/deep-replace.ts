@@ -3,7 +3,7 @@ import { plainReads, readsTheSame } from './plain-reads';
 import { applyListEdits, LIST_EDIT_KEY } from './list-edits';
 import { VariablesConfig, TemplateConfig } from './types';
 import { localize } from './localize';
-import { BuildTrace, ItemTrace, SkipTrace, newTrace, shownBecame } from './trace';
+import { BuildTrace, ItemTrace, SkipTrace, newTrace, withoutBaseValues } from './trace';
 import { compile, inText, Piece, SITE_SOURCE } from './compiled';
 import { hoistInlineBodies, INLINE_PREFIX, restoreInlineBodies } from './inline-body';
 import { warn, WarningKind } from './warnings';
@@ -49,10 +49,12 @@ import {
   resolveVariables,
   withCleanedValues,
   withoutBaseNames,
+  withoutCleanNames,
   isHiddenName,
   BASE_PREFIX,
   selfReadSteps,
-  CLEAN_PREFIX,
+  jsonWithoutCleanNames,
+  sayingThis,
   getDeclarations,
   bareRead,
   isBareTemplate,
@@ -136,9 +138,6 @@ const MAX_PASSES = 10;
 
 // How many times the passes go over what a `default:` or `or:` stand-in brought in (#235).
 const MAX_FALLBACK_ROUNDS = 3;
-
-// A hidden `clean:` name (#524), up to where its placeholder or argument ends.
-const CLEAN_NAME = new RegExp(`${CLEAN_PREFIX}[\\w-]+`, 'g');
 
 /*
  * What the card hands substitution beyond the variables (#227): the dashboard's item
@@ -1529,7 +1528,8 @@ function noteLeftStanding(
         const step = stepName(withoutOptional(inside).split('|')[1]) as 'with' | 'repeat';
         noteSkipped(trace, { placeholder, name: missing, step, reason: 'missing' });
       }
-      trace.placeholders.set(placeholder, why);
+      // Why it stayed is our own message, which names a refused argument bare (#662).
+      trace.placeholders.set(placeholder, sayingThis(why));
       (trace.left ??= new Set()).add(placeholder);
     }
     match = everyPlaceholder.exec(json);
@@ -2067,7 +2067,7 @@ function deepReplaceBody(
   const say = (said: string, kind: WarningKind = 'other', standing = false): void => {
     if (quiet === true) return;
     // A `clean:` text's hidden name (#524) is said as the `__this__` its author wrote.
-    const message = withoutBaseNames(restoreInlineBodies(said).replace(CLEAN_NAME, '__this__'));
+    const message = withoutBaseNames(sayingThis(restoreInlineBodies(said)));
     trace?.warnings.push(message);
     if (!standing) extras?.onWarning?.(message);
     if (quiet instanceof Set) {
@@ -2566,7 +2566,9 @@ function deepReplaceBody(
         const orFallback = (copies: unknown[]): Expansion => {
           if (copies.length || !fallback || emptyName === undefined) return { value: copies, splice: true };
           if (budget.fills >= MAX_FILLS) return { refused: localize('warn.too_many_fills', { max: MAX_FILLS }) };
-          trace?.dropped.push(localize('trace.repeat_empty_used', { placeholder: `[[${key}]]`, name: emptyName }));
+          trace?.dropped.push(
+            localize('trace.repeat_empty_used', { placeholder: `[[${key}]]`, name: sayingThis(emptyName) }),
+          );
           const filled = fill(fallback, [], undefined, { placeholder: `[[${key}]]`, name: emptyName, step: 'with' });
           // A stand-in that fills itself in again is stopped here, as a `with:` that does is.
           if (placeholderJson(filled)?.includes(`[[${emptyName}|`)) {
@@ -2591,7 +2593,7 @@ function deepReplaceBody(
          * own level a missing name is still a mistake worth showing.
          */
         if (arg && depth > 0 && values[arg] === undefined) {
-          trace?.dropped.push(localize('trace.repeat_missing', { placeholder: `[[${key}]]`, arg }));
+          trace?.dropped.push(localize('trace.repeat_missing', { placeholder: `[[${key}]]`, arg: sayingThis(arg) }));
           return orFallback([]);
         }
         const listed = arg ? itemsOf(arg, reading) : ownItemsOf(name, found.template, reading);
@@ -2624,7 +2626,7 @@ function deepReplaceBody(
                 placeholder: `[[${key}]]`,
                 left: left.length,
                 count: listed.items.length,
-                condition,
+                condition: sayingThis(condition),
               }),
             );
             for (const index of left) {
@@ -3022,7 +3024,7 @@ function deepReplaceBody(
     trace.values = new Map();
     for (const name of noteValues) {
       // As its author wrote them: a fill inside a build keeps a self-read's hidden name (#594).
-      if (Object.prototype.hasOwnProperty.call(values, name)) trace.values.set(name, shownBecame(read(name)));
+      if (Object.prototype.hasOwnProperty.call(values, name)) trace.values.set(name, withoutBaseValues(read(name)));
     }
   }
 
@@ -3038,7 +3040,7 @@ function deepReplaceBody(
    * exists an escaped `[[!name]]` has become the text `[[name]]` and is indistinguishable
    * from a variable nobody set. This is the only place that still knows the difference.
    */
-  if (onUnresolved && unresolved.length) onUnresolved(unresolved.map(withoutBaseNames));
+  if (onUnresolved && unresolved.length) onUnresolved(unresolved.map((name) => sayingThis(withoutBaseNames(name))));
   /*
    * `[[sensor.x|state]]` with nothing called sensor.x is an entity the card does not
    * rebuild on, rather than a variable somebody forgot - so it says that instead.
@@ -3196,9 +3198,9 @@ function deepReplaceBody(
     if (trace && quiet !== true) {
       (trace.unset ??= []).push({
         whose,
-        message: restoreInlineBodies(said).replace(CLEAN_NAME, '__this__'),
+        message: sayingThis(restoreInlineBodies(said)),
         placeholders: unset.map((inside) => ({
-          text: restoreInlineBodies(`[[${shown(inside)}]]`).replace(CLEAN_NAME, '__this__'),
+          text: sayingThis(restoreInlineBodies(`[[${shown(inside)}]]`)),
           reason: unsetReason(withoutOptional(inside).split('|')[0], values),
         })),
       });
@@ -3226,6 +3228,12 @@ function deepReplaceBody(
    * `nm: '[[nm]]!'` with nothing below came out `[[nm]]!!`.
    */
   if (building === 1 && jsonConfig.includes(BASE_PREFIX)) jsonConfig = withoutBaseNames(jsonConfig);
+  /*
+   * And a `clean:` text left standing as the `__this__` its author wrote (#662), by the
+   * outermost build alone for the same reason, and not in values handed to a nested card.
+   */
+  const outermost = building === 1 && !keepEscapes;
+  if (outermost) jsonConfig = jsonWithoutCleanNames(jsonConfig);
   const hasOptional = new RegExp(`\\[\\[[^[\\]]*\\${'?'}\\]\\]`).test(jsonConfig);
   const marked = jsonConfig.includes(HA_MARK);
   const listEdits = jsonConfig.includes(`"${LIST_EDIT_KEY}"`);
@@ -3237,8 +3245,9 @@ function deepReplaceBody(
   const spliced = jsonConfig.includes(`"${SPLICE_KEY}"`) ? unsplice(parsed) : parsed;
   // The list edits `extends:` had to leave until the lists were filled in (#453).
   const pruned = listEdits ? applyListEdits(spliced) : spliced;
-  if (keepEscapes || (!hasEscape(jsonConfig) && !marked)) return keepEscapes ? pruned : shownAsWritten(pruned);
-  return shownAsWritten(unescapeOutsideConsumers(pruned));
+  if (keepEscapes || (!hasEscape(jsonConfig) && !marked))
+    return keepEscapes ? pruned : shownAsWritten(pruned, outermost);
+  return shownAsWritten(unescapeOutsideConsumers(pruned), outermost);
 }
 
 /*
@@ -3247,7 +3256,7 @@ function deepReplaceBody(
  * anything else is said as not set.
  */
 function unsetReason(head: string, values: Record<string, unknown>): string {
-  const name = restoreInlineBodies(shown(head)).replace(CLEAN_NAME, '__this__');
+  const name = sayingThis(restoreInlineBodies(shown(head)));
   const parts = name.split('.');
   for (let at = parts.length - 1; at > 0; at--) {
     const root = parts.slice(0, at).join('.');
@@ -3258,13 +3267,18 @@ function unsetReason(head: string, values: Record<string, unknown>): string {
   return localize('report.unset_not_set', { name });
 }
 
-// A quoted body that could not be filled (#498) is left in the card as its author wrote it.
-function shownAsWritten(value: any): any {
-  if (typeof value === 'string') return restoreInlineBodies(value);
+// A quoted body that could not be filled (#498) is left in the card as its author wrote it, which in a
+// `clean:` text can read `__this__` too (#662).
+function shownAsWritten(value: any, outermost: boolean): any {
+  if (typeof value === 'string') {
+    const text = restoreInlineBodies(value);
+    return outermost && text !== value ? withoutCleanNames(text) : text;
+  }
   if (!value || typeof value !== 'object') return value;
   const json = JSON.stringify(value);
   if (!json.includes(INLINE_PREFIX)) return value;
-  return JSON.parse(restoreInlineBodies(json, true));
+  const restored = restoreInlineBodies(json, true);
+  return JSON.parse(outermost ? jsonWithoutCleanNames(restored) : restored);
 }
 
 // Set just before a function template's body is built (#557), and read and cleared by that build alone.

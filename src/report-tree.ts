@@ -164,13 +164,13 @@ function cardNode(
     const tables = allTables[sectionIndex];
     own.push(tableGroup(`${base}-variables`, t('editor.variables_label'), tables.variables, hide));
     own.push(tableGroup(`${base}-placeholders`, t('trace.placeholders_title'), tables.placeholders, hide));
-    if (section.trace.dropped.length) {
+    if (tables.dropped.length) {
       own.push({
         id: `${base}-dropped`,
         kind: 'group',
         title: headingTitle(t('trace.removed')),
-        meta: String(section.trace.dropped.length),
-        children: section.trace.dropped.map((path, i) => ({
+        meta: String(tables.dropped.length),
+        children: tables.dropped.map((path, i) => ({
           id: `${base}-d${i}`,
           kind: 'leaf' as const,
           title: hide(path),

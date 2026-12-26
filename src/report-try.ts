@@ -1,7 +1,7 @@
 import { PlaygroundResult, tryPlaceholderWith } from './playground';
 import { redact, SECRET_NAME, secretValues } from './report';
 import { BuildTrace, ItemTrace, itemTitle, SectionEvaluate, TraceReport } from './trace';
-import { withoutBaseNames } from './variables';
+import { cleanedVariablesIn, withoutBaseNames } from './variables';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -24,7 +24,11 @@ export interface TryScope {
 export function tryScopes(reports: TraceReport[], hass?: any): TryScope[] {
   const scopes: TryScope[] = [];
   const offer = (names: string[], trace: BuildTrace): string[] => [
-    ...new Set([...names.map((name) => `[[${name}]]`), ...[...trace.placeholders.keys()].map(withoutBaseNames)]),
+    ...new Set([
+      ...names.map((name) => `[[${name}]]`),
+      // Not one that reads the value under a `clean:` (#662): `__this__` means nothing typed here.
+      ...[...trace.placeholders.keys()].filter((each) => !cleanedVariablesIn(each).length).map(withoutBaseNames),
+    ]),
   ];
   const items = (list: ItemTrace[] | undefined, base: string, evaluate: SectionEvaluate): void => {
     for (const item of list ?? []) {

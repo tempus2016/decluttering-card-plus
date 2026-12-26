@@ -9,6 +9,7 @@
  */
 import { ItemTrace, SkipTrace, TracePath, TraceReport, TraceSection, nestedCardTemplates } from './trace';
 import { localize } from './localize';
+import { sayingThis } from './variables';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -154,13 +155,13 @@ export function reportOutline(
   const t = (key: string, params?: Record<string, unknown>): string => localize(key, params, hass);
   const skipNode = (skip: SkipTrace, key: string): OutlineNode => ({
     key,
-    name: hide(skip.name),
+    name: hide(sayingThis(skip.name)),
     step: skip.step,
     skipped:
       skip.reason === 'closed'
-        ? hide(t('report.outline_closed', { condition: skip.condition ?? 'if:' }))
+        ? hide(t('report.outline_closed', { condition: sayingThis(skip.condition ?? 'if:') }))
         : skip.reason === 'filtered'
-          ? hide(t('report.outline_filtered', { condition: skip.condition ?? 'if:' }))
+          ? hide(t('report.outline_filtered', { condition: sayingThis(skip.condition ?? 'if:') }))
           : t('report.outline_missing'),
     // An entry a repeat's own condition left out says which it was (#429).
     ...(skip.copy ? { copy: `${skip.copy.number}/${skip.copy.count}` } : {}),
@@ -187,7 +188,7 @@ export function reportOutline(
     };
     for (let i = 0; i < list.length; i++) {
       const item = list[i];
-      const name = item.name ?? placeholderHead(item.placeholder);
+      const name = sayingThis(item.name ?? placeholderHead(item.placeholder));
       const kind: OutlineKind = item.source === 'variable' ? 'variable' : 'item';
       const line = (one: ItemTrace, index: number): OutlineNode => {
         const id = `${base}-i${index}`;
