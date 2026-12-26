@@ -183,6 +183,11 @@ export function functionArguments(
 // function that calls itself - straight away or by way of another - is caught wherever it is.
 const calling: string[] = [];
 
+/** Whether a function's body is being worked out right now. */
+export function insideFunction(): boolean {
+  return calling.length > 0;
+}
+
 /*
  * How many functions one step may have worked out for it, counted from the outermost call
  * down through every function that one calls. A function that calls two others, each of

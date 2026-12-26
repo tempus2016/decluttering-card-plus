@@ -75,12 +75,29 @@ function foundIn(value: unknown, pattern: RegExp): string[] {
   return found;
 }
 
+// What a list handed in as settled holds, by pattern (#646).
+const FOUND_LIST = new WeakMap<RegExp, WeakMap<readonly unknown[], string[]>>();
+
 /**
  * Every match of `pattern` in `content` and the variables' names and values, as the JSON of
  * `[content, variables]` would have shown them: a match's groups joined with `.`, or the
- * whole match when the pattern has none.
+ * whole match when the pattern has none. A list that is never changed again can be handed in
+ * as `settled`, and is searched once: a card's nested builds share theirs, hundreds of values long.
  */
-export function findAcross(content: unknown, variables: readonly unknown[], pattern: RegExp): string[] {
+export function findAcross(
+  content: unknown,
+  variables: readonly unknown[],
+  pattern: RegExp,
+  settled?: readonly unknown[],
+): string[] {
+  if (settled) {
+    let byList = FOUND_LIST.get(pattern);
+    if (!byList) FOUND_LIST.set(pattern, (byList = new WeakMap()));
+    let inList = byList.get(settled);
+    if (!inList) byList.set(settled, (inList = findAcross(undefined, settled, pattern)));
+    const inContent = foundIn(content, pattern);
+    return inContent.length ? [...inContent, ...inList] : inList;
+  }
   const out: string[] = [];
   const add = (found: string[]): void => {
     for (const each of found) out.push(each);
@@ -135,4 +152,20 @@ export function setKey(target: Record<string, unknown>, key: string, value: unkn
   } else {
     target[key] = value;
   }
+}
+
+/** Where the `]]` closing the `[[` at `open` is, nested pairs skipped; -1 when it never closes. */
+export function closingBracket(text: string, open: number): number {
+  let depth = 0;
+  for (let at = open; at < text.length; at += 1) {
+    if (text.startsWith('[[', at)) {
+      depth += 1;
+      at += 1;
+    } else if (text.startsWith(']]', at)) {
+      depth -= 1;
+      if (!depth) return at;
+      at += 1;
+    }
+  }
+  return -1;
 }

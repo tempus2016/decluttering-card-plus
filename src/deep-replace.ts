@@ -1,4 +1,5 @@
-import { findAcross, placeholderJson, setKey } from './placeholder-text';
+import { closingBracket, findAcross, placeholderJson, setKey } from './placeholder-text';
+import { plainReads, readsTheSame } from './plain-reads';
 import { applyListEdits, LIST_EDIT_KEY } from './list-edits';
 import { VariablesConfig, TemplateConfig } from './types';
 import { localize } from './localize';
@@ -96,7 +97,7 @@ import {
   withStepWarnings,
 } from './variables';
 import { closestStep, knownStep } from './closest';
-import { FUNCTION_KEY, functionTemplatesOf, makeFunctionHost } from './functions';
+import { FUNCTION_KEY, functionTemplatesOf, insideFunction, makeFunctionHost } from './functions';
 import { hassLanguage, isTranslationName, translationEntries } from './translations';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -607,6 +608,7 @@ function substitutePass(
        * megabyte of text - seconds of it - shrinking one site to grow another.
        */
       if (growth > budget.left || growth > growthLeft) {
+        guardsMet += 1;
         budget.left = 0;
         return match;
       }
@@ -1579,11 +1581,13 @@ function exposeFillValues(
   settleText: (text: string) => unknown,
   // The list's values when they are already worked out and shared (#471): copied before anything is added.
   shared?: () => Record<string, any>,
+  // The list itself while nothing has been added to it (#646), so it is searched once.
+  untouched?: VariablesConfig[],
 ): Record<string, any> | undefined {
   // Hands back what variableValues gives for the list as it ends up, when it had to work
   // that out, so the build does not read the whole list over again (#456).
   if (!Object.keys(itemTemplates).length) return undefined;
-  const asked = new Set(findAcross(content, variableArray, DOTTED_ASK));
+  const asked = new Set(findAcross(content, variableArray, DOTTED_ASK, untouched));
   if (!asked.size) return undefined;
   let values = shared ? shared() : variableValues(variableArray);
   let own = !shared;
@@ -1644,6 +1648,137 @@ const FILLED = new Map<string, Filled[]>();
 // The fills kept for one variable: builds that each set what it reads would each add one.
 const MAX_FILLS_KEPT = 16;
 let building = 0;
+/*
+ * How much of the build's shared room went on fills that are kept (#646). Only the first to ask
+ * pays for one, so it is no part of what an answer that needed it costs the next time.
+ */
+let spentOnKept = 0;
+
+/*
+ * What a value worked out on the way gave, for as long as the outermost build runs (#646).
+ * Each build remembers what its own `if:` reads and step inputs came to, but a build further
+ * in started with nothing: two values reading the same third value worked it out twice, and
+ * every layer of such values doubled the work again. Kept per list of variables, so a `with:`
+ * or `repeat:` copy, which has a list of its own, never gets another's answer.
+ *
+ * An answer is handed on only where working it out again could give nothing else: `where`
+ * holds everything it is worked out from, `asked` the values that were being looked at on
+ * the way - none of them may be in progress around the build that asks - and `growth` what
+ * it spent of the room the whole build shares, which is spent again. Read-only, like the
+ * lists of variables themselves.
+ */
+interface WorkedOut {
+  raw: unknown;
+  where: unknown[];
+  value: unknown;
+  asked: Set<string>;
+  growth: number;
+}
+let workedOut = new WeakMap<VariablesConfig[], Map<string, WorkedOut[]>>();
+/*
+ * The same answers by name alone, each with every name it was worked out from: the lists of
+ * two copies differ, but most of what they work out reads nothing the copies set. Only for a
+ * value whose reads can be told from how it is written (see plainReads).
+ */
+const workedOutAnywhere = new Map<string, (WorkedOut & { reads: Map<string, unknown> })[]>();
+// The answers kept for one name: a name each copy sets for itself would add one a copy.
+const MAX_ANSWERS_KEPT = 32;
+/*
+ * How many times a guard has stopped something - a depth limit, a value already in progress,
+ * no room left. What was worked out around one depends on where it was asked, so it is not kept.
+ */
+let guardsMet = 0;
+/*
+ * The names met while they were still being worked out further out, since the value now being
+ * worked out was started. Such a name reads as not there yet, which only matters to an answer
+ * that reads it.
+ */
+let waitedOn: Set<string> | undefined;
+const nameOf = (key: string): string => key.slice(0, key.indexOf('\u0000'));
+// The values looked at since the one now being worked out was started, by name and value.
+let askedFor: Set<string> | undefined;
+// Told apart from a value a build reads, which is noted by name and value as well.
+const SETTLING_MARK = '\u0001';
+
+/** `run`'s answer, or the one it gave before in this build under the same key and with nothing different around it. */
+function workedOutOnce(
+  list: VariablesConfig[],
+  key: string,
+  raw: unknown,
+  where: unknown[],
+  reading: Set<string>,
+  values: Record<string, any>,
+  itemTemplates: Record<string, TemplateConfig>,
+  run: () => unknown,
+): unknown {
+  // Inside a function's body the calls made so far count towards a limit (#307), so nothing is skipped.
+  if (insideFunction()) return run();
+  let kept = workedOut.get(list);
+  if (!kept) workedOut.set(list, (kept = new Map()));
+  // A list may have grown since, by what was found for a dotted name, so its length counts.
+  const inList = `${list.length}\u0000${key}`;
+  const same = kept.get(inList) ?? [];
+  const alike = (each: WorkedOut): boolean =>
+    each.raw === raw && each.where.every((item, index) => item === where[index]);
+  const anywhere = workedOutAnywhere.get(key) ?? [];
+  const give = (found: WorkedOut): unknown => {
+    growthLeft -= found.growth;
+    if (askedFor) for (const name of found.asked) askedFor.add(name);
+    return found.value;
+  };
+  const known = same.find(alike);
+  if (
+    known &&
+    known.growth <= growthLeft &&
+    ![...reading].some((name) => known.asked.has(name)) &&
+    ![...SETTLING].some((name) => known.asked.has(SETTLING_MARK + name))
+  ) {
+    return give(known);
+  }
+  // Nothing it reads may be in progress: it would read as not there yet.
+  const elsewhere = anywhere.find(
+    (each) =>
+      alike(each) &&
+      each.growth <= growthLeft &&
+      readsTheSame(each.reads, values) &&
+      ![...reading, ...SETTLING].some((inProgress) => each.reads.has(nameOf(inProgress))),
+  );
+  if (elsewhere) return give(elsewhere);
+  const around = askedFor;
+  const waitedAround = waitedOn;
+  const asked = new Set<string>();
+  const waited = new Set<string>();
+  const guards = guardsMet;
+  const room = growthLeft;
+  const keptBefore = spentOnKept;
+  askedFor = asked;
+  waitedOn = waited;
+  let value: unknown;
+  try {
+    value = run();
+  } finally {
+    askedFor = around;
+    waitedOn = waitedAround;
+    if (around) for (const name of asked) around.add(name);
+    if (waitedAround) for (const name of waited) waitedAround.add(name);
+  }
+  if (guards === guardsMet) {
+    const answer = { raw, where, value, asked, growth: room - growthLeft - (spentOnKept - keptBefore) };
+    if (!known && !waited.size) {
+      same.push(answer);
+      kept.set(inList, same);
+    }
+    const reads =
+      anywhere.length < MAX_ANSWERS_KEPT
+        ? plainReads(raw, values, (name) => Object.prototype.hasOwnProperty.call(itemTemplates, name))
+        : undefined;
+    if (reads && ![...waited, ...[...reading].map(nameOf)].some((name) => reads.has(name))) {
+      anywhere.push({ ...answer, reads });
+      workedOutAnywhere.set(key, anywhere);
+    }
+  }
+  return value;
+}
 
 const NAME_IN_PLACEHOLDER = /[A-Za-z_][\w.-]*/g;
 
@@ -1656,27 +1791,11 @@ const NAME_IN_PLACEHOLDER = /[A-Za-z_][\w.-]*/g;
 const NAME_ARG_STEPS = new Set(['or', 'if', 'unless', 'merge', 'with', 'repeat']);
 const TEXT_ARG_STEPS = new Set(KNOWN_PARAM_STEPS.filter((step) => !NAME_ARG_STEPS.has(step)));
 
-// Where the `]]` closing the `[[` at `open` is, nested pairs skipped; -1 when it never closes.
-function closingAt(text: string, open: number): number {
-  let depth = 0;
-  for (let at = open; at < text.length; at += 1) {
-    if (text.startsWith('[[', at)) {
-      depth += 1;
-      at += 1;
-    } else if (text.startsWith(']]', at)) {
-      depth -= 1;
-      if (!depth) return at;
-      at += 1;
-    }
-  }
-  return -1;
-}
-
 // The text of a value's placeholders that can name a variable: the only place a name is read.
 function placeholderText(text: string): string {
   let out = '';
   for (let at = text.indexOf('[['); at !== -1; at = text.indexOf('[[', at)) {
-    const close = closingAt(text, at);
+    const close = closingBracket(text, at);
     // One that never closes is read whole, rather than risk missing a name in it.
     if (close === -1) return `${out} ${text.slice(at + 2).replace(/\[\[|\]\]/g, ' ')}`;
     out += ` ${readableInside(text.slice(at + 2, close))} `;
@@ -1786,12 +1905,13 @@ function exposeSettledMappings(
   settleText: (text: string) => unknown,
   // Whether values are shared with other builds (#471), to be copied before anything is added.
   shared = false,
+  untouched?: VariablesConfig[],
 ): Record<string, any> {
   // Most builds have no variable that is a placeholder and something reaching into it: said without reading the config.
   const candidates = placeholderNames(values, shared);
   if (!candidates.size) return values;
   let own = !shared;
-  const asked = new Set(findAcross(content, variableArray, DOTTED_OR_PLACEHOLDER_ASK));
+  const asked = new Set(findAcross(content, variableArray, DOTTED_OR_PLACEHOLDER_ASK, untouched));
   const settled = new Set<string>();
   for (const dotted of asked) {
     if (Object.prototype.hasOwnProperty.call(values, dotted)) continue;
@@ -1804,12 +1924,18 @@ function exposeSettledMappings(
     if (fill && Object.prototype.hasOwnProperty.call(itemTemplates, fill[1])) continue;
     // Already being filled in further out: what that fill finds is what this one would.
     const settling = `${name}\u0000${raw}`;
-    if (SETTLING.has(settling)) continue;
+    askedFor?.add(SETTLING_MARK + settling);
+    if (SETTLING.has(settling)) {
+      waitedOn?.add(name);
+      continue;
+    }
     // Filled in already from the same values: what it gave, without filling it in again.
     const kept = FILLED.get(settling);
     let entries = kept?.find((each) => sameReads(each, values))?.entries;
     if (!entries) {
       SETTLING.add(settling);
+      const room = growthLeft;
+      const spentBefore = spentOnKept;
       let filled: unknown;
       try {
         filled = settleText(raw);
@@ -1818,8 +1944,12 @@ function exposeSettledMappings(
       }
       entries = dottedEntries(name, filled);
       const fill = { entries, reads: readsOf(name, raw, values, itemTemplates) };
-      if (!kept) FILLED.set(settling, [fill]);
-      else if (kept.length < MAX_FILLS_KEPT) kept.push(fill);
+      if (!kept || kept.length < MAX_FILLS_KEPT) {
+        if (kept) kept.push(fill);
+        else FILLED.set(settling, [fill]);
+        // What was kept on the way to it is part of this one's cost.
+        spentOnKept = spentBefore + room - growthLeft;
+      }
     }
     for (const entry of entries) {
       const key = Object.keys(entry)[0];
@@ -1956,7 +2086,7 @@ function deepReplaceBody(
    * A `with:` or `repeat:` body written in place, in quotes (#498), is taken out into a hidden
    * variable before anything is filled, so the rest of the build sees the two-line form.
    */
-  const inline = hoistInlineBodies(content, variableArray);
+  const inline = hoistInlineBodies(content, variableArray, bare?.canonical);
   if (inline.added.length || inline.variables !== variableArray) {
     content = inline.content;
     variableArray = [...inline.variables, ...inline.added];
@@ -2011,8 +2141,16 @@ function deepReplaceBody(
       variableArray.push({ [name]: (template as any)?.item });
     }
   }
+  /*
+   * The variables a build further in is handed under a bare template (#646): the canonical
+   * list while nothing has been added to this build's copy of it, so that build, and every
+   * one inside it, finds the list worked out already. Asked at each call, as entries are added.
+   */
+  const untouched = (): VariablesConfig[] | undefined =>
+    bare && variableArray.length === resolvedLength ? bare.canonical : undefined;
+  const handed = (): VariablesConfig[] => untouched() ?? variableArray;
   // The template's own names, under everything else (#391), when anything here asks for them.
-  if (findAcross(content, variableArray, TEMPLATE_NAME_USE).length) {
+  if (findAcross(content, variableArray, TEMPLATE_NAME_USE, untouched()).length) {
     for (const entry of templatePlaceholders(templateName, extras?.templateChain)) {
       const name = Object.keys(entry)[0];
       if (!variableArray.some((each) => Object.keys(each)[0] === name)) variableArray.push(entry);
@@ -2029,6 +2167,7 @@ function deepReplaceBody(
     itemTemplates,
     (vars, template, key, name) => {
       if (depth >= MAX_EXPAND_DEPTH) {
+        guardsMet += 1;
         /*
          * Said (#569) unless this build is itself one filling the same template in for its
          * dotted names: that one asks them again inside itself until the limit, and the one
@@ -2063,9 +2202,10 @@ function deepReplaceBody(
     },
     (text) =>
       forThisBuild(() =>
-        deepReplace(variableArray, {}, text, templateName, hass, true, undefined, depth + 1, undefined, shield, true),
+        deepReplace(handed(), {}, text, templateName, hass, true, undefined, depth + 1, undefined, shield, true),
       ),
     shared,
+    untouched(),
   );
   let values = exposed ?? (shared ? shared() : variableValues(variableArray));
   if (depth < MAX_EXPAND_DEPTH) {
@@ -2076,26 +2216,14 @@ function deepReplaceBody(
       itemTemplates,
       (text) =>
         forThisBuild(() =>
-          deepReplace(
-            variableArray,
-            {},
-            text,
-            templateName,
-            hass,
-            true,
-            undefined,
-            depth + 1,
-            undefined,
-            shield,
-            true,
-            {
-              ...extras,
-              tooDeep: extras?.tooDeep,
-              skippedDefaults,
-            },
-          ),
+          deepReplace(handed(), {}, text, templateName, hass, true, undefined, depth + 1, undefined, shield, true, {
+            ...extras,
+            tooDeep: extras?.tooDeep,
+            skippedDefaults,
+          }),
         ),
       !!shared && values === shared(),
+      untouched(),
     );
   }
 
@@ -2257,20 +2385,7 @@ function deepReplaceBody(
     const below = deeper(name, placeholderJson(source));
     if (!below) return source;
     return forThisBuild(() =>
-      deepReplace(
-        variableArray,
-        {},
-        source,
-        templateName,
-        hass,
-        true,
-        undefined,
-        depth,
-        undefined,
-        undefined,
-        false,
-        below,
-      ),
+      deepReplace(handed(), {}, source, templateName, hass, true, undefined, depth, undefined, undefined, false, below),
     );
   };
   // What a `with:` lays over the variables: `a=1,b=2` pairs read as text, or a mapping variable.
@@ -2282,20 +2397,7 @@ function deepReplaceBody(
         const below = deeper(name, value);
         if (!below) return value;
         return forThisBuild(() =>
-          deepReplace(
-            variableArray,
-            {},
-            value,
-            templateName,
-            hass,
-            true,
-            undefined,
-            depth,
-            undefined,
-            shield,
-            true,
-            below,
-          ),
+          deepReplace(handed(), {}, value, templateName, hass, true, undefined, depth, undefined, shield, true, below),
         );
       },
       settle,
@@ -2414,6 +2516,7 @@ function deepReplaceBody(
         return { refused: localize('warn.step_not_alone', { step: `${stepName(step)}:` }) };
       }
       if (depth >= MAX_EXPAND_DEPTH) {
+        guardsMet += 1;
         /*
          * Only a name already being filled in further out fills itself in (#569): the loop is
          * shown from its last start. Anything else is nested deep, and said so with its path.
@@ -2674,6 +2777,7 @@ function deepReplaceBody(
   const deeper = (name: string, raw: unknown): BuildExtras | undefined => {
     if (typeof raw !== 'string' || !PLACEHOLDER.test(raw)) return undefined;
     if (readDepth >= MAX_CONDITION_DEPTH) {
+      guardsMet += 1;
       if (!tooDeep.has(name)) tooDeep.set(name, [...readChain, name]);
       return undefined;
     }
@@ -2695,7 +2799,11 @@ function deepReplaceBody(
   // A value worked out below this build, unless it is already being worked out further out.
   const once = (name: string, raw: unknown, run: () => unknown): unknown => {
     const key = `${name}\u0000${typeof raw === 'string' ? raw : ''}`;
-    if (reading.has(key)) return raw;
+    askedFor?.add(key);
+    if (reading.has(key)) {
+      waitedOn?.add(name);
+      return raw;
+    }
     reading.add(key);
     try {
       return run();
@@ -2703,16 +2811,44 @@ function deepReplaceBody(
       reading.delete(key);
     }
   };
+  // The same, but kept for the builds further in and beside this one as well (#646).
+  const onceABuild = (kind: 'read' | 'settle', name: string, raw: unknown, run: () => unknown): unknown => {
+    const list = handed();
+    return once(name, raw, () =>
+      workedOutOnce(
+        list,
+        `${kind}\u0000${depth}\u0000${readDepth}\u0000${name}`,
+        raw,
+        [
+          shield,
+          templateName,
+          extras?.itemTemplates,
+          extras?.context,
+          extras?.templateChain,
+          hass,
+          // A build handed no item templates of its own calls the functions of the one around it.
+          extras?.itemTemplates ? undefined : activeFunctionHost(),
+          // A step's warning is noted, and a `log` line written, once for each of these.
+          activeStepWarnings(),
+          activeLogContext()?.card,
+        ],
+        reading,
+        values,
+        itemTemplates,
+        run,
+      ),
+    );
+  };
   const settled = new Map<string, unknown>();
   const read = (name: string): unknown => {
     if (settled.has(name)) return settled.get(name);
     const raw = values[name];
     const below = deeper(name, raw);
     const value = below
-      ? once(name, raw, () =>
+      ? onceABuild('read', name, raw, () =>
           forThisBuild(() =>
             deepReplace(
-              variableArray,
+              handed(),
               {},
               raw,
               templateName,
@@ -2745,22 +2881,9 @@ function deepReplaceBody(
     // values as they end up, rather than filled in afterwards around the YAML's own quotes.
     const below = deeper(name, holdsPlaceholder(raw) && typeof raw === 'object' ? placeholderJson(raw) : raw);
     const value = below
-      ? once(name, raw, () =>
+      ? onceABuild('settle', name, raw, () =>
           forThisBuild(() =>
-            deepReplace(
-              variableArray,
-              {},
-              raw,
-              templateName,
-              hass,
-              true,
-              undefined,
-              depth,
-              undefined,
-              shield,
-              true,
-              below,
-            ),
+            deepReplace(handed(), {}, raw, templateName, hass, true, undefined, depth, undefined, shield, true, below),
           ),
         )
       : raw;
@@ -3255,6 +3378,8 @@ function deepReplace(
     building -= 1;
     if (!building) {
       FILLED.clear();
+      workedOut = new WeakMap();
+      workedOutAnywhere.clear();
       clearBuildLogs();
     }
   }

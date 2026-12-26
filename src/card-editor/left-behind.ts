@@ -1,7 +1,7 @@
 import { TemplateConfig, VariablesConfig } from '../types';
 import { BuildExtras } from '../deep-replace';
 import { PLACEHOLDER, variableValues } from '../variables';
-import { defaultTarget, DefaultPlaces, filledDefault, withoutVariable } from './defaults';
+import { defaultTarget, DefaultPlaces, filledDefault, TemplateRows, templateRows, withoutVariable } from './defaults';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -31,8 +31,14 @@ export function changedNames(before: Variables, after: Variables): string[] {
 }
 
 /** The name's default as written, when it is worked out from something, or undefined. */
-function computedDefault(name: string, variables: Variables, template: TemplateConfig, places: DefaultPlaces): unknown {
-  const target = defaultTarget(name, variables, template, places);
+function computedDefault(
+  name: string,
+  variables: Variables,
+  template: TemplateConfig,
+  places: DefaultPlaces,
+  rows: TemplateRows,
+): unknown {
+  const target = defaultTarget(name, variables, template, places, rows);
   if (!target) return undefined;
   const json = JSON.stringify(target.value);
   return typeof json === 'string' && PLACEHOLDER.test(json) ? target.value : undefined;
@@ -68,11 +74,12 @@ export function leftBehind(
   if (!changed.size) return [];
   const was = variableValues(before);
   const now = variableValues(after);
+  const rows = templateRows(template);
   const found: string[] = [];
   for (const name of names) {
     // A field changed in this edit was dealt with by whoever changed it.
     if (changed.has(name) || !(name in was) || !(name in now)) continue;
-    const written = computedDefault(name, after, template, places);
+    const written = computedDefault(name, after, template, places, rows);
     if (written === undefined) continue;
     const fresh = workedOut(name, written, after, template, hass, extras);
     if (fresh === undefined || same(fresh, now[name])) continue;
@@ -94,9 +101,10 @@ export function stillBehind(
 ): string[] {
   if (!template) return [];
   const now = variableValues(variables);
+  const rows = templateRows(template);
   return names.filter((name) => {
     if (!(name in now)) return false;
-    const written = computedDefault(name, variables, template, places);
+    const written = computedDefault(name, variables, template, places, rows);
     if (written === undefined) return false;
     const fresh = workedOut(name, written, variables, template, hass, extras);
     return fresh !== undefined && !same(fresh, now[name]);
