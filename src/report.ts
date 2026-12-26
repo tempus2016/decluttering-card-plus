@@ -7,10 +7,10 @@ import {
   ItemTrace,
   itemTitle,
   itemValueRows,
-  shownBecame,
+  withoutBaseValues,
   TraceReport,
 } from './trace';
-import { withoutBaseNames } from './variables';
+import { cleanedVariable, withoutBaseNames } from './variables';
 import { toYaml } from './yaml';
 import { OutlineNode, outlineTags, reportOutline } from './report-outline';
 import { changesText, clockTime } from './rebuild';
@@ -308,13 +308,15 @@ function findSecretValues(reports: TraceReport[]): string[] {
   return [...found].sort((a, b) => b.length - a.length);
 }
 
-// `[[password?|upper]]` is a placeholder for the variable `password`.
+// `[[password?|upper]]` is a placeholder for the variable `password`, and so is one that reads
+// the value set for it under a `clean:` (#662).
 function placeholderName(placeholder: string): string {
-  return placeholder
+  const name = placeholder
     .replace(/^\[\[|\]\]$/g, '')
     .split('|')[0]
     .trim()
     .replace(/\?$/, '');
+  return cleanedVariable(name);
 }
 
 // What redact() puts in. escapeInline() puts these in a code span: as bare text GitHub would
@@ -432,9 +434,13 @@ export function sectionTables(report: TraceReport, redacting: boolean, hass?: an
   const placeholdersOf = (trace: BuildTrace): Map<string, unknown> => {
     const out = new Map<string, unknown>();
     for (const [placeholder, became] of trace.placeholders) {
-      // A self-read's hidden fallback (#594) is said as the name its author wrote; the first of two alike stays.
+      /*
+       * A self-read's hidden fallback (#594) is said as the name its author wrote; the first of
+       * two alike stays. A `clean:` text's hidden name is kept here: redaction goes by it, and
+       * the table that is drawn says it as `__this__` (#662).
+       */
       const shown = withoutBaseNames(placeholder);
-      if (!out.has(shown)) out.set(shown, hidden(placeholderName(shown), shownBecame(became)));
+      if (!out.has(shown)) out.set(shown, hidden(placeholderName(shown), withoutBaseValues(became)));
     }
     return out;
   };

@@ -4115,6 +4115,84 @@ export function isCleanName(name: string): boolean {
   return name.startsWith(CLEAN_PREFIX);
 }
 
+/** The variable a hidden `clean:` name holds the value of: `pin` for `__clean_pin`. Any other name is itself. */
+export function cleanedVariable(name: string): string {
+  return isCleanName(name) ? name.slice(CLEAN_PREFIX.length) : name;
+}
+
+const CLEAN_NAME = new RegExp(`${CLEAN_PREFIX}[\\p{L}\\p{N}_-]+`, 'gu');
+
+/** A message of ours, a condition or a name, with each hidden `clean:` name said as `__this__`, in brackets or not. */
+export function sayingThis(text: string): string {
+  return text.includes(CLEAN_PREFIX) ? text.replace(CLEAN_NAME, '__this__') : text;
+}
+
+// button-card's `[[[ ... ]]]` is JavaScript, not a placeholder, so it opens apart.
+const CLEAN_TOKENS = new RegExp(`\\[\\[\\[(?=\\s)|\\[\\[|\\]\\]|${CLEAN_PREFIX}`, 'g');
+// A placeholder's own name can hold a space; one a step reads ends at anything that is not part of a word.
+const HEAD_NAME = /[^.|?[\]]+/y;
+const STEP_NAME = /[\p{L}\p{N}_-]+/uy;
+
+/*
+ * Each hidden `clean:` name inside a placeholder of the text (#662), in order: where it sits
+ * and the variable it is for. The brackets are counted, so a name counts once a placeholder
+ * around it has closed; the same letters in ordinary text are the author's own.
+ */
+function cleanNamesAt(text: string): { from: number; to: number; variable: string }[] {
+  if (!text.includes(CLEAN_PREFIX)) return [];
+  const found: { from: number; to: number; variable: string }[] = [];
+  const open: { js: boolean; at: number; names: typeof found }[] = [];
+  CLEAN_TOKENS.lastIndex = 0;
+  for (let token = CLEAN_TOKENS.exec(text); token; token = CLEAN_TOKENS.exec(text)) {
+    const from = token.index;
+    const end = CLEAN_TOKENS.lastIndex;
+    if (token[0] === ']]') {
+      const closed = open.pop();
+      if (closed && !closed.js) found.push(...closed.names);
+    } else if (token[0] !== CLEAN_PREFIX) {
+      open.push({ js: token[0].length === 3, at: end, names: [] });
+    } else {
+      const around = open[open.length - 1];
+      if (!around || /[\w.]/.test(text.charAt(from - 1))) continue;
+      const pattern = /^!?$/.test(text.slice(around.at, from)) ? HEAD_NAME : STEP_NAME;
+      pattern.lastIndex = end;
+      const name = pattern.exec(text);
+      if (!name) continue;
+      around.names.push({ from, to: end + name[0].length, variable: name[0] });
+      CLEAN_TOKENS.lastIndex = end + name[0].length;
+    }
+  }
+  return found.sort((a, b) => a.from - b.from);
+}
+
+/** The variables whose hidden `clean:` names the text's placeholders read, each once. */
+export function cleanedVariablesIn(text: string): string[] {
+  return [...new Set(cleanNamesAt(text).map(({ variable }) => variable))];
+}
+
+/** Text with every hidden `clean:` name inside a placeholder said as the `__this__` its author wrote (#662). */
+export function withoutCleanNames(text: string): string {
+  if (!text?.includes(CLEAN_PREFIX)) return text;
+  let out = '';
+  let kept = 0;
+  for (const { from, to } of cleanNamesAt(text)) {
+    out += `${text.slice(kept, from)}__this__`;
+    kept = to;
+  }
+  return out + text.slice(kept);
+}
+
+// One string of a JSON text; unrolled, so a very long one does not run the engine out of stack.
+const JSON_STRING = /"[^"\\]*(?:\\.[^"\\]*)*"/g;
+
+/** The same for a config's JSON, string by string: the brackets of a list in a list open no placeholder. */
+export function jsonWithoutCleanNames(json: string): string {
+  if (!json.includes(CLEAN_PREFIX)) return json;
+  return json.replace(JSON_STRING, (text) =>
+    text.includes(CLEAN_PREFIX) ? JSON.stringify(withoutCleanNames(JSON.parse(text))) : text,
+  );
+}
+
 const THIS_WORD = /(^|[^\w.])__this__(?!\w)/g;
 
 /** The variables with each declaration's `clean:` put over the value it is set to (#524). */
