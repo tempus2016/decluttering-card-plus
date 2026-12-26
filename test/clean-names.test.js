@@ -187,6 +187,42 @@ check(
   '[[pin]] → <redacted>; [[__this__|upper]] → <redacted>',
 );
 
+// A placeholder can reach a secret by a key of it, or through a step, and not only as its first name.
+const reached = (variables, declared, what) =>
+  sectionTables(build(variables, { variables: declared }, what).reports[0], true)[0];
+check(
+  'a short secret read by a key, by a step or under a clean: is redacted in its row',
+  [
+    [[{ pin: { a: '7k9' } }], [{ name: 'pin' }], { c: '[[pin.a]]' }],
+    [[{ door: { pin: '7k9' } }], [{ name: 'door' }], { c: '[[door.pin]]' }],
+    [[{ pin: '7k9' }], [{ name: 'pin' }], { c: '[[zz|or:pin]]' }],
+    [[{ pin: { a: '7k9' } }], [{ name: 'pin', clean: '[[__this__.a]]' }], { c: '[[pin]]' }],
+    [[{ pin: '7k9' }], [{ name: 'pin', clean: '[[zz|or:__this__]]' }], { c: '[[pin]]' }],
+    [[{ 'pin.a': '7k9' }], [], { c: '[[pin.a]]' }],
+  ].map((args) => {
+    const table = reached(...args);
+    return [/7k9/.test(JSON.stringify(table.placeholders)), JSON.stringify(table.placeholders).includes('<redacted>')];
+  }),
+  Array(6).fill([false, true]),
+);
+check(
+  'nor in the steps, or the row of a variable set by its key',
+  [
+    reached([{ pin: { a: '7k9' } }, { got: '[[pin.a]]' }], [], { c: '[[got]]' }).variables.map((row) =>
+      Object.values(row).pop(),
+    ),
+    /7k9/.test(JSON.stringify(reached([{ 'pin.a': '7k9' }], [], { c: 'x' }).variables)),
+  ],
+  [['', '[[pin.a]] → <redacted>'], false],
+);
+check(
+  'one that reads no secret is still shown',
+  reached([{ a: { b: 'x' } }, { spin: 'y' }], [], { c: '[[a.b]]', d: '[[zz|or:spin]]' }).placeholders.map((row) =>
+    Object.values(row).pop(),
+  ),
+  ['x', 'y'],
+);
+
 /* ------------------------------------------------------- try a placeholder */
 
 const scopes = tryScopes(refused.reports);

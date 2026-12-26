@@ -290,14 +290,14 @@ function findSecretValues(reports: TraceReport[]): string[] {
   // An item template's fill has values and placeholders of its own, and fills of its own (#235).
   const addTrace = (trace: BuildTrace): void => {
     for (const [placeholder, became] of trace.placeholders) add(became, SECRET_NAME.test(placeholderName(placeholder)));
-    for (const [name, value] of trace.values ?? []) add(value, SECRET_NAME.test(name));
+    for (const [name, value] of trace.values ?? []) add(value, isSecretName(name));
     for (const item of trace.items ?? []) addTrace(item.trace);
   };
   for (const report of reports) {
     for (const section of report.sections) {
       for (const row of section.variables) {
-        add(row.value, SECRET_NAME.test(row.variable));
-        add(row.worked?.value, SECRET_NAME.test(row.variable));
+        add(row.value, isSecretName(row.variable));
+        add(row.worked?.value, isSecretName(row.variable));
         for (const [placeholder, became] of row.worked?.steps ?? []) {
           add(became, SECRET_NAME.test(placeholderName(placeholder)));
         }
@@ -306,6 +306,28 @@ function findSecretValues(reports: TraceReport[]): string[] {
     }
   }
   return [...found].sort((a, b) => b.length - a.length);
+}
+
+/** Whether a variable, or a key of one, is named like a secret: `pin`, `pin.a`, `door.pin`. */
+function isSecretName(name: string): boolean {
+  return cleanedVariable(name.trim())
+    .split('.')
+    .some((part) => SECRET_NAME.test(part.trim()));
+}
+
+// Every variable a piece of text asks for by name, in a nested placeholder too.
+const ASKED_FOR = /\[\[\s*([^[\]|?]+)/g;
+// And every one a step reads: `or:password`, `if:token=x`, `unless:!pin`, `merge:credentials`.
+const STEP_READS = /\|\s*(?:or|if|unless|merge):\s*!?([^[\]|?=!<>]+)/g;
+
+/** Whether the expression reads a variable named like a secret, as a name, a key of one, or a step's target. */
+export function asksForSecret(expression: string): boolean {
+  const names: string[] = [];
+  for (const pattern of [ASKED_FOR, STEP_READS]) {
+    pattern.lastIndex = 0;
+    for (let found = pattern.exec(expression); found; found = pattern.exec(expression)) names.push(found[1]);
+  }
+  return names.some((name) => isSecretName(name));
 }
 
 // `[[password?|upper]]` is a placeholder for the variable `password`, and so is one that reads
@@ -429,8 +451,7 @@ export interface SectionTables {
  * of them has the other has too (#412).
  */
 export function sectionTables(report: TraceReport, redacting: boolean, hass?: any): SectionTables[] {
-  const hidden = (name: string, value: unknown): unknown =>
-    redacting && SECRET_NAME.test(name) ? '<redacted>' : value;
+  const hidden = (name: string, value: unknown): unknown => (redacting && isSecretName(name) ? '<redacted>' : value);
   const placeholdersOf = (trace: BuildTrace): Map<string, unknown> => {
     const out = new Map<string, unknown>();
     for (const [placeholder, became] of trace.placeholders) {
@@ -440,7 +461,9 @@ export function sectionTables(report: TraceReport, redacting: boolean, hass?: an
        * the table that is drawn says it as `__this__` (#662).
        */
       const shown = withoutBaseNames(placeholder);
-      if (!out.has(shown)) out.set(shown, hidden(placeholderName(shown), withoutBaseValues(became)));
+      if (!out.has(shown)) {
+        out.set(shown, redacting && asksForSecret(shown) ? '<redacted>' : withoutBaseValues(became));
+      }
     }
     return out;
   };
@@ -469,13 +492,13 @@ export function sectionTables(report: TraceReport, redacting: boolean, hass?: an
     // What one worked out to says the secret again, and so does a step through one (#376).
     const variables = section.variables.map((row) => {
       if (!redacting) return row;
-      if (SECRET_NAME.test(row.variable)) {
+      if (isSecretName(row.variable)) {
         return { ...row, value: '<redacted>', ...(row.worked ? { worked: { value: '<redacted>', steps: [] } } : {}) };
       }
       if (!row.worked) return row;
       const steps = row.worked.steps.map(([placeholder, became]): [string, string] => [
         placeholder,
-        SECRET_NAME.test(placeholderName(placeholder)) ? '<redacted>' : became,
+        asksForSecret(placeholder) ? '<redacted>' : became,
       ]);
       return { ...row, worked: { ...row.worked, steps } };
     });
@@ -695,7 +718,7 @@ export function passedChecks(reports: TraceReport[]): (PassedCheck & { label: st
 export function passedText(check: PassedCheck, redacting: boolean): string {
   const shown = check.values.map(([placeholder, value]): [string, string] => [
     placeholder,
-    redacting && SECRET_NAME.test(placeholderName(placeholder)) ? '<redacted>' : asText(value),
+    redacting && asksForSecret(placeholder) ? '<redacted>' : asText(value),
   ]);
   const read =
     shown.length === 1 && shown[0][0] === check.condition

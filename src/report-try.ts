@@ -1,5 +1,5 @@
 import { PlaygroundResult, tryPlaceholderWith } from './playground';
-import { redact, SECRET_NAME, secretValues } from './report';
+import { asksForSecret, redact, secretValues } from './report';
 import { BuildTrace, ItemTrace, itemTitle, SectionEvaluate, TraceReport } from './trace';
 import { cleanedVariablesIn, withoutBaseNames } from './variables';
 
@@ -54,21 +54,6 @@ export function tryScopes(reports: TraceReport[], hass?: any): TryScope[] {
     }
   }
   return scopes;
-}
-
-// Every variable a piece of text asks for by name, in a nested placeholder too.
-const ASKED_FOR = /\[\[\s*([^[\]|?]+)/g;
-// And every one a step reads: `or:password`, `if:token=x`, `unless:!pin`, `merge:credentials`.
-const STEP_READS = /\|\s*(?:or|if|unless|merge):\s*!?([^[\]|?=!<>]+)/g;
-
-/** Whether the expression reads a variable named like a secret, as a name, a key of one, or a step's target. */
-function asksForSecret(expression: string): boolean {
-  const names: string[] = [];
-  for (const pattern of [ASKED_FOR, STEP_READS]) {
-    pattern.lastIndex = 0;
-    for (let found = pattern.exec(expression); found; found = pattern.exec(expression)) names.push(found[1]);
-  }
-  return names.some((name) => name.split('.').some((part) => SECRET_NAME.test(part.trim())));
 }
 
 // The known secrets of a report, worked out once: they only change with a rebuild, which hands over new reports (#555).
