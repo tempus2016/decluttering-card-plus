@@ -408,8 +408,9 @@
   "report.unredacted": "카드에 redact: false가 설정되어 이 보고서에서 아무것도 제거하지 않았습니다. 모든 비밀번호, 토큰, IP 주소, 이메일 주소, 호스트가 그대로 들어 있으니 공개된 곳에 게시하지 마세요.",
   "report.show_markdown": "Markdown 보기",
   "report.show_formatted": "서식 적용해서 보기",
+  "report_try.header": "자리표시자 조회",
   "report_try.scope": "읽을 위치",
-  "report_try.hint": "자리표시자를 입력하거나 선택하면 선택한 빌드(카드, 반복의 사본, 그 안의 카드, 항목 템플릿 채우기)에서 어떤 값이 되는지 볼 수 있습니다. 해당 빌드와 같은 방식으로 현재 Home Assistant 기준으로 읽으며, 보고서에서 제거될 내용은 여기서도 제거됩니다.",
+  "report_try.hint": "자리표시자를 입력하거나 선택하면 선택한 빌드(카드, 반복의 사본, 그 안의 카드, 항목 템플릿 채우기)에서 어떤 값이 되는지 볼 수 있습니다. 앞뒤의 [[ ]]는 생략할 수 있습니다. 해당 빌드와 같은 방식으로 현재 Home Assistant 기준으로 읽으며, 보고서에서 제거될 내용은 여기서도 제거됩니다.",
 
   "picker.card_description": "같은 카드 구성을 변수와 함께 여러 번 재사용해 구성을 정리합니다.",
   "picker.published_description": "decluttering 템플릿 \"{template}\"(으)로 빌드한 카드.",

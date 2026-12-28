@@ -3,12 +3,32 @@ import { property, state } from 'lit/decorators.js';
 import { FormSchemaEntry } from './types';
 import { PlaygroundResult } from './playground';
 import { DeclutteringPlaceholderTool } from './template-editor/placeholder-tool';
-import { TryScope, tryMemo, tryScopes } from './report-try';
+import { asPlaceholder, plainNames } from './placeholders';
+import { TryScope, scopeOptions, tryMemo, tryScopes } from './report-try';
+import { treeRedactor } from './report-tree';
 import { TraceReport } from './trace';
 import { localize } from './localize';
 
 /*
- * The report view's Try a placeholder box (#376): the template editor's tool, with a scope
+ * The placeholders typed into each card's box, newest first (#667), by the outermost card's
+ * label. Kept here because the box is made again when the card is; never stored, as what was
+ * typed may be private.
+ */
+const TYPED = new Map<string, string[]>();
+const MOST_TYPED = 10;
+
+interface Picker {
+  reports: TraceReport[];
+  language?: string;
+  unredacted: boolean;
+  scopes: TryScope[];
+  options: { value: string; label: string }[];
+  /** The report's redaction, for the full path. */
+  hide: (text: string) => string;
+}
+
+/*
+ * The report view's Look up a placeholder box (#376): the template editor's tool, with a scope
  * picker in place of the example strip. The scopes are the builds in the report - the card,
  * each copy of a repeat, each card nested inside and each item template's fill - and what is
  * typed in is built the way that build was, against Home Assistant as it is now. Loaded only
@@ -19,7 +39,8 @@ export class DeclutteringReportTry extends DeclutteringPlaceholderTool {
   /** `redact: false` on the card: values are shown as they are. */
   @property({ attribute: false }) public unredacted = false;
 
-  @state() private _scope = 0;
+  /** The chosen build's id; the card's own until one is chosen, or when the one chosen is gone. */
+  @state() private _scope = '';
   /*
    * Whether the panel is open, and how many times it has been (#555). Closed, nothing is built:
    * the card draws on every state change in the house. Each opening builds afresh, so what
@@ -29,26 +50,44 @@ export class DeclutteringReportTry extends DeclutteringPlaceholderTool {
   private _opened = 0;
   private readonly _memo = tryMemo();
 
-  private _scopesFor?: { reports: TraceReport[]; scopes: TryScope[] };
+  private _pickerFor?: Picker;
 
-  private get _scopes(): TryScope[] {
-    if (this._scopesFor?.reports !== this.reports) {
-      this._scopesFor = { reports: this.reports, scopes: tryScopes(this.reports, this.hass) };
-    }
-    return this._scopesFor.scopes;
+  /* Worked out once for each report and language, not again on every state change (#555). */
+  private get _picker(): Picker {
+    const { reports, unredacted } = this;
+    const language = this.hass?.locale?.language ?? this.hass?.language;
+    const last = this._pickerFor;
+    if (last && last.reports === reports && last.language === language && last.unredacted === unredacted) return last;
+    const scopes = tryScopes(reports, this.hass);
+    const hide = unredacted ? (text: string): string => text : treeRedactor(reports);
+    const options = scopeOptions(reports, scopes, this.hass, hide);
+    this._pickerFor = { reports, language, unredacted, scopes, options, hide };
+    return this._pickerFor;
   }
 
   private get _current(): TryScope | undefined {
-    const scopes = this._scopes;
-    return scopes[Math.min(this._scope, scopes.length - 1)];
+    const { scopes } = this._picker;
+    return scopes.find((each) => each.id === this._scope) ?? scopes[0];
+  }
+
+  private get _typed(): string[] {
+    return TYPED.get(this.reports[0]?.label) ?? [];
+  }
+
+  // Only what the build on show does not offer itself: the rest is in the list already.
+  private _remember(expression: string): void {
+    if (!expression || this._current?.offered.includes(expression)) return;
+    const others = this._typed.filter((each) => each !== expression);
+    TYPED.set(this.reports[0]?.label, [expression, ...others].slice(0, MOST_TYPED));
   }
 
   protected render(): TemplateResult {
-    const scopes = this._scopes;
+    const { options, hide } = this._picker;
     const scope = this._current;
     if (!scope || !this.hass) return html``;
     const t = (key: string, params?: Record<string, unknown>): string => localize(key, params, this.hass);
     const value = this._expression || scope.offered[0] || '';
+    const offered = [...this._typed.filter((each) => !scope.offered.includes(each)), ...scope.offered];
     const schema: FormSchemaEntry[] = [
       {
         name: 'scope',
@@ -56,7 +95,7 @@ export class DeclutteringReportTry extends DeclutteringPlaceholderTool {
         selector: {
           select: {
             mode: 'dropdown',
-            options: scopes.map((each, index) => ({ value: String(index), label: each.label })),
+            options,
           },
         },
       },
@@ -67,23 +106,24 @@ export class DeclutteringReportTry extends DeclutteringPlaceholderTool {
           select: {
             mode: 'dropdown',
             custom_value: true,
-            options: scope.offered.map((each) => ({ value: each, label: each })),
+            options: offered.map((each) => ({ value: each, label: each })),
           },
         },
       },
     ];
     return html`
       <ha-expansion-panel outlined .expanded=${this._open} @expanded-changed=${this._expandedChanged}>
-        <span slot="header">${t('placeholder_tool.header')}</span>
+        <span slot="header">${t('report_try.header')}</span>
         <div style="padding: 12px 4px 4px">
           <p class="hint">${t('report_try.hint')}</p>
           <ha-form
             .hass=${this.hass}
-            .data=${{ scope: String(scopes.indexOf(scope)), placeholder: value }}
+            .data=${{ scope: scope.id, placeholder: value }}
             .schema=${schema}
             .computeLabel=${(s: FormSchemaEntry): string => s.label ?? s.name}
             @value-changed=${this._picked}
           ></ha-form>
+          <p class="hint path">${hide(scope.label)}</p>
           ${this._renderChips(value)} ${value && this._open ? this._renderResult(value) : nothing}
         </div>
       </ha-expansion-panel>
@@ -108,8 +148,12 @@ export class DeclutteringReportTry extends DeclutteringPlaceholderTool {
     ev.stopPropagation();
     const data = ev.detail.value as { scope?: string; placeholder?: string };
     // The placeholder stays when the scope changes: the same one in another build is often the question.
-    this._scope = Number(data.scope ?? this._scope);
-    this._expression = typeof data.placeholder === 'string' ? data.placeholder : '';
+    this._scope = data.scope ?? this._scope;
+    const before = this._expression;
+    this._expression = asPlaceholder(data.placeholder ?? '', plainNames(this._current?.offered ?? []));
+    // The one it takes the place of too: built up from chips, it is in no list yet (#667).
+    this._remember(before);
+    this._remember(this._expression);
   }
 }
 

@@ -146,7 +146,7 @@ here.
 - A health panel for missing templates, unset variables and unused templates, also as a card
   or badge on the dashboard, and `debug: report` to write up what a card built, with an
   outline of what built what, what each variable worked out to and how, the card as written,
-  its recent rebuilds and the checks that passed, a box to try a placeholder in, and any card
+  its recent rebuilds and the checks that passed, a box to look a placeholder up in, and any card
   inside that refused its config, ready to paste into an issue.
   It folds to a one-line bar, and one entity can switch every report on a page off.
 - In the editors: presets from a template's examples, a gallery to install templates from,

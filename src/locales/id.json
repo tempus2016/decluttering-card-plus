@@ -408,8 +408,9 @@
   "report.unredacted": "Tidak ada yang dihapus dari laporan ini, karena kartu memakai redact: false. Semua kata sandi, token, alamat IP, alamat email, dan host tertulis apa adanya, jadi jangan posting di tempat publik.",
   "report.show_markdown": "Tampilkan Markdown",
   "report.show_formatted": "Tampilkan berformat",
+  "report_try.header": "Cari placeholder",
   "report_try.scope": "Baca di",
-  "report_try.hint": "Ketik atau pilih placeholder, dan lihat hasilnya di pembuatan yang dipilih: kartu, salinan pengulangan, kartu di dalamnya, atau isian templat item. Dibaca dengan cara yang sama seperti pembuatan itu, terhadap kondisi Home Assistant saat ini, dan apa pun yang akan dihapus laporan juga dihapus di sini.",
+  "report_try.hint": "Ketik atau pilih placeholder, dan lihat hasilnya di pembuatan yang dipilih: kartu, salinan pengulangan, kartu di dalamnya, atau isian templat item. Tanda [[ ]] di sekitarnya boleh dihilangkan. Dibaca dengan cara yang sama seperti pembuatan itu, terhadap kondisi Home Assistant saat ini, dan apa pun yang akan dihapus laporan juga dihapus di sini.",
 
   "picker.card_description": "Pakai ulang konfigurasi kartu yang sama berkali-kali dengan variabel untuk merapikan konfigurasi Anda.",
   "picker.published_description": "Kartu yang dibuat dari templat decluttering \"{template}\".",

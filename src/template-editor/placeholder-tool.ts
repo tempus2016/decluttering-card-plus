@@ -3,7 +3,7 @@ import { property, state } from 'lit/decorators.js';
 import { HomeAssistant, LovelaceConfig } from 'custom-card-helpers';
 import { DeclutteringTemplateConfig, FormSchemaEntry, TemplateConfig } from '../types';
 import { PlaygroundResult, StepResult, firstRowUnset, kindOf, tryPlaceholderIn } from '../playground';
-import { listPlaceholders } from '../placeholders';
+import { asPlaceholder, listPlaceholders, plainNames } from '../placeholders';
 import { exampleVariables } from '../examples';
 import { collectTemplates, itemTemplatesOf } from '../templates';
 import { KNOWN_PARAM_STEPS, KNOWN_STEPS, normaliseVariables, templateDefaults } from '../variables';
@@ -43,6 +43,10 @@ export class DeclutteringPlaceholderTool extends LitElement {
         margin: 0 0 8px;
         color: var(--secondary-text-color);
         font-size: 0.9em;
+      }
+      .path {
+        margin-top: 6px;
+        overflow-wrap: anywhere;
       }
       .chips {
         display: flex;
@@ -315,7 +319,7 @@ export class DeclutteringPlaceholderTool extends LitElement {
   protected _picked(ev: CustomEvent): void {
     ev.stopPropagation();
     const value = (ev.detail.value as { placeholder?: string }).placeholder;
-    this._expression = typeof value === 'string' ? value : '';
+    this._expression = asPlaceholder(value ?? '', plainNames(listPlaceholders(this.config)));
   }
 
   /* A step appended before the closing brackets, keeping an optional marker at the end. */

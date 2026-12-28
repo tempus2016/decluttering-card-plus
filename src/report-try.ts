@@ -1,17 +1,20 @@
 import { PlaygroundResult, tryPlaceholderWith } from './playground';
 import { asksForSecret, redact, secretValues } from './report';
+import { OutlineNode, reportOutline } from './report-outline';
 import { BuildTrace, ItemTrace, itemTitle, SectionEvaluate, TraceReport } from './trace';
 import { cleanedVariablesIn, withoutBaseNames } from './variables';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 /*
- * Try a placeholder in the report (#376): type one in and see what it gives, read against
+ * Look up a placeholder in the report (#376): type one in and see what it gives, read against
  * one build of the report - the card, a copy of a repeat, a card nested inside, or one item
  * template's fill. Which one is the scope: the same name can mean something different in
  * each, and that is often the very thing being chased.
  */
 export interface TryScope {
+  /** The key its line has in the report's outline: `r0`, `r0-s1`, `r0-s0-i2`. */
+  id: string;
   label: string;
   evaluate: SectionEvaluate;
   /** An item template's fill: its values are its variables. */
@@ -30,30 +33,70 @@ export function tryScopes(reports: TraceReport[], hass?: any): TryScope[] {
       ...[...trace.placeholders.keys()].filter((each) => !cleanedVariablesIn(each).length).map(withoutBaseNames),
     ]),
   ];
-  const items = (list: ItemTrace[] | undefined, base: string, evaluate: SectionEvaluate): void => {
-    for (const item of list ?? []) {
-      const label = `${base} › ${itemTitle(item, hass)}`;
+  const items = (list: ItemTrace[] | undefined, base: string, within: string, evaluate: SectionEvaluate): void => {
+    (list ?? []).forEach((item, index) => {
+      const id = `${base}-i${index}`;
+      const label = `${within} › ${itemTitle(item, hass)}`;
       const values = [...(item.trace.values ?? [])].map(([name, value]) => ({ [name]: value }));
       scopes.push({
+        id,
         label,
         evaluate,
         values,
         offered: offer([...(item.trace.values ?? []).keys()].map(String), item.trace),
       });
-      items(item.trace.items, label, evaluate);
-    }
+      items(item.trace.items, id, label, evaluate);
+    });
   };
-  for (const report of reports) {
+  reports.forEach((report, r) => {
     const card = [...report.chain, report.label].join(' › ');
-    for (const section of report.sections) {
-      if (!section.evaluate) continue;
+    report.sections.forEach((section, s) => {
+      if (!section.evaluate) return;
       const label = section.label ? `${card} › ${section.label}` : card;
       const names = section.variables.map((row) => row.variable);
-      scopes.push({ label, evaluate: section.evaluate, offered: offer(names, section.trace) });
-      items(section.trace.items, label, section.evaluate);
-    }
-  }
+      scopes.push({
+        id: section.label === undefined ? `r${r}` : `r${r}-s${s}`,
+        label,
+        evaluate: section.evaluate,
+        offered: offer(names, section.trace),
+      });
+      items(section.trace.items, `r${r}-s${s}`, label, section.evaluate);
+    });
+  });
   return scopes;
+}
+
+// Ordinary spaces at the start of an option collapse.
+const INDENT = '\u00a0'.repeat(3);
+
+/*
+ * The scopes as the picker's options (#667): the outline's own short names, indented under the
+ * build each sits in. A line that is no build - a repeat's fold, a card that is only its
+ * copies - gives its name to the ones below it instead, unless they have the same one. `hide`
+ * is the report's redaction, as the outline takes it: a name can come from a variable.
+ */
+export function scopeOptions(
+  reports: TraceReport[],
+  scopes: TryScope[],
+  hass?: any,
+  hide: (text: string) => string = (text) => text,
+): { value: string; label: string }[] {
+  const left = new Map(scopes.map((scope) => [scope.id, scope]));
+  const options: { value: string; label: string }[] = [];
+  const walk = (nodes: OutlineNode[], depth: number, between: string[]): void => {
+    for (const node of nodes) {
+      if (!left.delete(node.key)) {
+        walk(node.children, depth, [...between, node.name]);
+        continue;
+      }
+      const name = [...between.filter((each) => each !== node.name), node.name].join(' › ');
+      options.push({ value: node.key, label: `${INDENT.repeat(depth)}${name}${node.copy ? ` ${node.copy}` : ''}` });
+      walk(node.children, depth + 1, []);
+    }
+  };
+  walk(reportOutline(reports, hass, hide), 0, []);
+  for (const scope of left.values()) options.push({ value: scope.id, label: hide(scope.label) });
+  return options;
 }
 
 // The known secrets of a report, worked out once: they only change with a rebuild, which hands over new reports (#555).
