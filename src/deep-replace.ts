@@ -1639,10 +1639,15 @@ const SETTLING = new Set<string>();
  * for `[[_show|merge:debug]]` - fills it in again with its own. A name found by a fill further
  * out is handed down as it was found, whatever a build further in sets, so a name not found
  * is taken the same way.
+ *
+ * A fill made while a name it reads was itself still being worked out (#666) found that name
+ * not there yet, and so may hold a wrong value for it. `waited` names those: the fill is what
+ * a build around the same unfinished names would get, and is no use once one of them is done.
  */
 interface Filled {
   entries: VariablesConfig[];
   reads: Map<string, unknown>;
+  waited: Set<string>;
 }
 const FILLED = new Map<string, Filled[]>();
 // The fills kept for one variable: builds that each set what it reads would each add one.
@@ -1694,6 +1699,16 @@ let guardsMet = 0;
  * that reads it.
  */
 let waitedOn: Set<string> | undefined;
+/*
+ * The same for the variable now being filled in (#666), less those whose own fill has ended on
+ * the way: that wait is over, and counting it would have the fill made again in every build
+ * further out.
+ */
+let fillWaitsOn: Set<string> | undefined;
+function waitOn(name: string): void {
+  waitedOn?.add(name);
+  fillWaitsOn?.add(name);
+}
 const nameOf = (key: string): string => key.slice(0, key.indexOf('\u0000'));
 // The values looked at since the one now being worked out was started, by name and value.
 let askedFor: Set<string> | undefined;
@@ -1890,6 +1905,17 @@ function sameReads(filled: Filled, values: Record<string, any>): boolean {
   return true;
 }
 
+// The names being worked out around what is being built now.
+const inProgress = (reading: Set<string> | undefined): Set<string> =>
+  new Set([...SETTLING, ...(reading ?? [])].map(nameOf));
+
+// Whether every name the fill waited on is still being worked out, so it would wait on them again (#666).
+function stillWaiting(filled: Filled, reading: Set<string> | undefined): boolean {
+  if (!filled.waited.size) return true;
+  const names = inProgress(reading);
+  return [...filled.waited].every((name) => names.has(name));
+}
+
 /*
  * A variable whose value is a placeholder - `alert: '[[mdi|merge:fr]]'`, or just `'[[mdi]]'` -
  * is a mapping only once it is filled in, so the dotted names a written-out mapping gives
@@ -1906,6 +1932,8 @@ function exposeSettledMappings(
   // Whether values are shared with other builds (#471), to be copied before anything is added.
   shared = false,
   untouched?: VariablesConfig[],
+  // The values being worked out around this build, by name and value.
+  reading?: Set<string>,
 ): Record<string, any> {
   // Most builds have no variable that is a placeholder and something reaching into it: said without reading the config.
   const candidates = placeholderNames(values, shared);
@@ -1926,24 +1954,35 @@ function exposeSettledMappings(
     const settling = `${name}\u0000${raw}`;
     askedFor?.add(SETTLING_MARK + settling);
     if (SETTLING.has(settling)) {
-      waitedOn?.add(name);
+      waitOn(name);
       continue;
     }
     // Filled in already from the same values: what it gave, without filling it in again.
     const kept = FILLED.get(settling);
-    let entries = kept?.find((each) => sameReads(each, values))?.entries;
+    const known = kept?.find((each) => sameReads(each, values) && stillWaiting(each, reading));
+    let entries = known?.entries;
+    // What it waited on, whatever is worked out with it waited on too.
+    known?.waited.forEach(waitOn);
     if (!entries) {
       SETTLING.add(settling);
       const room = growthLeft;
       const spentBefore = spentOnKept;
+      const waitedAround = fillWaitsOn;
+      const waited = new Set<string>();
+      fillWaitsOn = waited;
       let filled: unknown;
       try {
         filled = settleText(raw);
       } finally {
         SETTLING.delete(settling);
+        fillWaitsOn = waitedAround;
+        // The wait on its own name ends here, unless that is being worked out further out as well.
+        if (waited.has(name) && !inProgress(reading).has(name)) waited.delete(name);
+        if (waitedAround) for (const each of waited) waitedAround.add(each);
       }
       entries = dottedEntries(name, filled);
-      const fill = { entries, reads: readsOf(name, raw, values, itemTemplates) };
+      const reads = readsOf(name, raw, values, itemTemplates);
+      const fill = { entries, reads, waited: new Set([...waited].filter((each) => reads.has(each))) };
       if (!kept || kept.length < MAX_FILLS_KEPT) {
         if (kept) kept.push(fill);
         else FILLED.set(settling, [fill]);
@@ -2224,6 +2263,7 @@ function deepReplaceBody(
         ),
       !!shared && values === shared(),
       untouched(),
+      extras?.reading,
     );
   }
 
@@ -2803,7 +2843,7 @@ function deepReplaceBody(
     const key = `${name}\u0000${typeof raw === 'string' ? raw : ''}`;
     askedFor?.add(key);
     if (reading.has(key)) {
-      waitedOn?.add(name);
+      waitOn(name);
       return raw;
     }
     reading.add(key);
