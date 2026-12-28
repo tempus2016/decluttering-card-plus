@@ -147,3 +147,150 @@ for (const [count, limit] of [
   check(`${count} rooms that wait on each other are built (#666)`, lookups > 0, true);
   check(`${count} rooms that wait on each other look at hass ${limit} times at most (#666)`, lookups <= limit, true);
 }
+
+/*
+ * A key that reads another key of its own filled-in mapping through a step (#666): inside the
+ * one fill that finds `m.b`, `m.a` is not there yet, and a step with an answer for an unset
+ * value gave it. `[[m.b]]` came out false beside a `[[m]]` that showed b as true.
+ */
+const yes = itemTemplates;
+const ownKeys = (label, mapping, b, { others = [], m = '[[_m]]', source, whole, hass, extras } = {}) => {
+  const variables = [{ _m: mapping }, ...others, { m }];
+  const said = (content) => run({ v: content }, variables, hass, extras ?? { itemTemplates: yes }).v;
+  check(`${label}: the dotted name (#666)`, said('[[m.b]]'), b);
+  check(`${label}: the filled-in mapping (#666)`, said('[[m]]'), whole ?? { ...mapping, b });
+  check(`${label}: the source mapping (#666)`, said('[[_m]]'), source ?? { ...mapping, b });
+};
+ownKeys('is:', { a: 'both', b: '[[m.a|is:both]]' }, true);
+ownKeys('is: with another value', { a: 'none', b: '[[m.a|is:both]]' }, false);
+ownKeys('is: and a merge with nothing', { a: 'both', b: '[[m.a|is:both]]' }, true, {
+  others: [{ extra: null }],
+  m: '[[_m|merge:extra]]',
+});
+ownKeys('is: and a merge that changes the key read', { a: 'none', b: '[[m.a|is:both]]' }, true, {
+  others: [{ extra: { a: 'both' } }],
+  m: '[[_m|merge:extra]]',
+  whole: { a: 'both', b: true },
+});
+ownKeys('bool', { a: 'yes', b: '[[m.a|bool]]' }, true);
+ownKeys('not', { a: true, b: '[[m.a|not]]' }, false);
+ownKeys('default:', { a: 'both', b: '[[m.a|default:x]]' }, 'both');
+ownKeys('or:', { a: 'both', b: '[[m.a|or:other]]' }, 'both', { others: [{ other: 'x' }] });
+ownKeys('exists', { a: 'light.a', b: '[[m.a|exists]]' }, true, { hass: { states: { 'light.a': { state: 'on' } } } });
+ownKeys('count', { a: [1, 2], b: '[[m.a|count]]' }, 2);
+ownKeys('contains:', { a: 'x both', b: '[[m.a|contains:both]]' }, true);
+
+const labels = { others: [{ label: 'shown' }, { no: 'hidden' }] };
+ownKeys('if: that holds', { a: true, b: '[[label|if:m.a|or:no]]' }, 'shown', labels);
+ownKeys('if: that does not', { a: false, b: '[[label|if:m.a|or:no]]' }, 'hidden', labels);
+ownKeys('unless: that holds', { a: false, b: '[[label|unless:m.a|or:no]]' }, 'shown', labels);
+ownKeys('unless: that does not', { a: true, b: '[[label|unless:m.a|or:no]]' }, 'hidden', labels);
+ownKeys('or: naming the key', { a: 'both', b: '[[unset|or:m.a]]' }, 'both');
+ownKeys('an optional one', { a: 'both', b: '[[m.a?]]' }, 'both');
+ownKeys('a key of a key', { a: { x: 'both' }, b: '[[m.a.x|is:both]]' }, true);
+ownKeys('a key named by a placeholder', { a: 'both', b: '[[m.[[key]]|is:both]]' }, true, { others: [{ key: 'a' }] });
+ownKeys('by way of another variable', { a: 'both', b: '[[z|is:both]]' }, true, { others: [{ z: '[[m.a]]' }] });
+ownKeys('in an item template', { a: 'both', b: '[[tpl|with]]' }, true, {
+  extras: { itemTemplates: { tpl: { item: '[[m.a|is:both]]' } } },
+});
+
+// Each key reads the next through a step, so each is right only once the next one is.
+const chain = [
+  ['b', '[[m.c|is:true]]'],
+  ['c', '[[m.d|is:both]]'],
+  ['d', 'both'],
+];
+const chained = { b: true, c: true, d: 'both' };
+for (const [order, links] of [
+  ['first to last', chain],
+  ['last to first', [...chain].reverse()],
+]) {
+  ownKeys(`a chain written ${order}`, Object.fromEntries(links), true, { whole: chained, source: chained });
+}
+
+// `a` is not there until `cam` is, and `cam` reads the mapping back.
+const cam = [
+  { first: '[[x.entity]]' },
+  { x: '[[cam.extra]]' },
+  { cam: '[[base]]' },
+  { base: { weather: 'both', extra: { entity: 'sun.sun' }, back: '[[m.b]]' } },
+];
+ownKeys('a key from a mapping still being filled in', { a: '[[cam.weather?]]', b: '[[m.a|is:both]]' }, true, {
+  others: cam,
+  whole: { a: 'both', b: true },
+  source: { a: 'both', b: true },
+});
+
+// What is not there still reads as unset.
+ownKeys('a key it does not have, with default:', { a: 1, b: '[[m.zz|default:x]]' }, 'x');
+ownKeys('a key it does not have, with is:', { a: 1, b: '[[m.zz|is:both]]' }, false);
+
+// Keys that lead back to themselves have no one answer: each gives what it gave before #666.
+ownKeys('a key that reads itself', { a: 1, b: '[[m.b|default:x]]' }, 'x');
+const upper = { b: '[[m.b|upper|default:x]]' };
+ownKeys('a key that reads itself and changes it', upper, 'x', { whole: { b: 'X' }, source: { b: 'X' } });
+const each = { b: false, c: false };
+ownKeys('two keys that read each other', { b: '[[m.c|not]]', c: '[[m.b|not]]' }, true, { whole: each, source: each });
+
+// Two other variables that read each other's keys: following them has to end, and nothing is filled in.
+const astray = [{ x: '[[y.a]]' }, { y: '[[x.b]] [[y.c]]' }];
+const lost = { a: '[[x.k]]', b: false };
+ownKeys('a key from variables that go round for ever', { a: '[[x.k]]', b: '[[m.a|is:both]]' }, false, {
+  others: astray,
+  whole: lost,
+  source: lost,
+});
+
+// Counted, not timed. Every build looks at hass, so its lookups count the builds.
+const lookupsOf = (variables, content, extras) => {
+  let lookups = 0;
+  const hass = new Proxy({ states: {} }, { get: (target, key) => ((lookups += 1), target[key]) });
+  return { built: run(content, variables, hass, extras), lookups };
+};
+const mappings = (count, keys) => {
+  const names = [...Array(count).keys()];
+  const variables = names.flatMap((name) => [
+    { [`_m${name}`]: keys(name, (name + 1) % count) },
+    { [`m${name}`]: `[[_m${name}]]` },
+  ]);
+  return [variables, Object.fromEntries(names.map((name) => [`v${name}`, `[[m${name}.b]]`]))];
+};
+const allTrue = (built) => Object.values(built).every((value) => value === true);
+const apart = lookupsOf(...mappings(12, (own) => ({ a: 'both', b: `[[m${own}.a|is:both]]` })));
+check('twelve mappings that read themselves all come out right (#666)', allTrue(apart.built), true);
+check('and look at hass 100 times at most (#666)', apart.lookups > 0 && apart.lookups <= 100, true);
+const ring = (count) =>
+  lookupsOf(...mappings(count, (own, next) => ({ a: 'both', b: `[[m${own}.a|is:both]]`, c: `[[m${next}.b]]` })));
+const four = ring(4);
+check('four that read each other as well all come out right (#666)', allTrue(four.built), true);
+check('and look at hass 324 times at most (#666)', four.lookups <= 324, true);
+// Past what one build may fill in again, a name can be left as it was, but the build ends quickly.
+check('eight that read each other look at hass 2500 times at most (#666)', ring(8).lookups <= 2500, true);
+// Read plainly or through a function template's step, a key waits by itself: the counts before #666.
+const plain = lookupsOf(...mappings(4, (own) => ({ a: true, b: `[[m${own}.a]]` })));
+check(
+  'mappings that read themselves plainly are filled in once (#666)',
+  [allTrue(plain.built), plain.lookups],
+  [true, 20],
+);
+const viaFunction = lookupsOf(...mappings(4, (own) => ({ a: true, b: `[[m${own}.a|yes]]` })), { itemTemplates: yes });
+check(
+  'and so are ones that read themselves through a function step (#666)',
+  [allTrue(viaFunction.built), viaFunction.lookups],
+  [true, 24],
+);
+
+// Filling a mapping in again has room of its own, so big texts leave the rest of the card as much as before.
+const [heavy, asked] = mappings(6, (own) => ({
+  a: 'both',
+  b: `[[m${own}.a|is:both]]`,
+  c: '[[long]]',
+  d: '[[long]]',
+}));
+const texts = { one: '[[long]]', two: '[[long]]', three: '[[long]]' };
+const roomy = run({ ...texts, ...asked }, [{ long: 'x'.repeat(250000) }, ...heavy], { states: {} });
+check(
+  'big mappings filled in again leave the room the rest of the card needs (#666)',
+  Object.keys(texts).map((name) => roomy[name].length),
+  [250000, 250000, 250000],
+);
