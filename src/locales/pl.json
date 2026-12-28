@@ -408,8 +408,9 @@
   "report.unredacted": "Z tego raportu nic nie usunięto, bo karta ma redact: false. Każde hasło, token, adres IP, adres e-mail i host są w nim w oryginalnej postaci, więc nie publikuj go nigdzie publicznie.",
   "report.show_markdown": "Pokaż Markdown",
   "report.show_formatted": "Pokaż sformatowany",
+  "report_try.header": "Sprawdź placeholder",
   "report_try.scope": "Odczytaj w",
-  "report_try.hint": "Wpisz lub wybierz placeholder i zobacz, co daje w wybranym budowaniu: karcie, kopii powtórzenia, karcie wewnątrz lub wypełnieniu szablonu elementu. Jest odczytywany tak, jak odczytało go to budowanie, względem obecnego stanu Home Assistant, a wszystko, co raport by usunął, jest usuwane także tutaj.",
+  "report_try.hint": "Wpisz lub wybierz placeholder i zobacz, co daje w wybranym budowaniu: karcie, kopii powtórzenia, karcie wewnątrz lub wypełnieniu szablonu elementu. Otaczające go [[ ]] można pominąć. Jest odczytywany tak, jak odczytało go to budowanie, względem obecnego stanu Home Assistant, a wszystko, co raport by usunął, jest usuwane także tutaj.",
 
   "picker.card_description": "Używaj wielokrotnie tej samej konfiguracji karty ze zmiennymi, aby uporządkować konfigurację.",
   "picker.published_description": "Karta zbudowana z szablonu decluttering \"{template}\".",

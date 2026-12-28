@@ -408,8 +408,9 @@
   "report.unredacted": "此报告未移除任何内容，因为卡片设置了 redact: false。所有密码、令牌、IP 地址、电子邮件地址和主机名均原样保留，请勿发布到任何公开场所。",
   "report.show_markdown": "显示 Markdown",
   "report.show_formatted": "显示格式化内容",
+  "report_try.header": "查找占位符",
   "report_try.scope": "读取范围",
-  "report_try.hint": "输入或选择一个占位符，查看它在所选构建中的结果：卡片本身、某个重复副本、其中的卡片，或条目模板的填充。它会按该构建的方式读取，基于 Home Assistant 当前状态，报告会移除的内容在这里也会移除。",
+  "report_try.hint": "输入或选择一个占位符，查看它在所选构建中的结果：卡片本身、某个重复副本、其中的卡片，或条目模板的填充。两侧的 [[ ]] 可以省略。它会按该构建的方式读取，基于 Home Assistant 当前状态，报告会移除的内容在这里也会移除。",
 
   "picker.card_description": "通过变量多次复用同一卡片配置，精简您的配置。",
   "picker.published_description": "由 decluttering 模板“{template}”构建的卡片。",

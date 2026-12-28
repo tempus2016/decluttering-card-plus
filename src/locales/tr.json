@@ -408,8 +408,9 @@
   "report.unredacted": "Bu rapordan hiçbir şey çıkarılmadı, çünkü kartta redact: false ayarlı. Tüm parolalar, token'lar, IP adresleri, e-posta adresleri ve ana makineler yazıldığı gibi içinde; herkese açık bir yerde paylaşmayın.",
   "report.show_markdown": "Markdown'ı göster",
   "report.show_formatted": "Biçimlendirilmiş göster",
+  "report_try.header": "Bir yer tutucuya bakın",
   "report_try.scope": "Okunacağı yer",
-  "report_try.hint": "Bir yer tutucu yazın veya seçin ve seçilen oluşturmada ne verdiğini görün: kart, bir tekrarın kopyası, içindeki bir kart veya bir öğe şablonunun doldurulması. O oluşturmanın okuduğu şekilde, Home Assistant'ın şu anki hâline göre okunur; raporun çıkaracağı her şey burada da çıkarılır.",
+  "report_try.hint": "Bir yer tutucu yazın veya seçin ve seçilen oluşturmada ne verdiğini görün: kart, bir tekrarın kopyası, içindeki bir kart veya bir öğe şablonunun doldurulması. Çevresindeki [[ ]] yazılmayabilir. O oluşturmanın okuduğu şekilde, Home Assistant'ın şu anki hâline göre okunur; raporun çıkaracağı her şey burada da çıkarılır.",
 
   "picker.card_description": "Yapılandırmanızı sadeleştirmek için aynı kart yapılandırmasını değişkenlerle birden çok kez kullanın.",
   "picker.published_description": "\"{template}\" decluttering şablonundan oluşturulmuş bir kart.",
