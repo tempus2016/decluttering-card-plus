@@ -1,6 +1,9 @@
 import { loadAll } from 'js-yaml';
 import deepReplace, { BuildExtras } from './deep-replace';
-import { ownVariables, withStateScope } from './variables';
+import { localize } from './localize';
+import { BuildTrace, itemTitle, newTrace, shownBecame, workedOut } from './trace';
+import { readsIn } from './unread';
+import { isHiddenName, ownVariables, sayingThis, withoutBaseNames, withStateScope } from './variables';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -32,6 +35,26 @@ export interface StepResult {
   step: string;
   value: unknown;
   kind: Kind;
+  /** Why the placeholder was left standing at this step (#662). */
+  why?: string;
+  /** The first row, when its name is an item template's: one a `with:` or `repeat:` after it fills in, not a mistake. */
+  item?: boolean;
+}
+
+/**
+ * One line of how a value got there (#662): a placeholder met on the way, a variable one of
+ * them names, or something an item template's fill left out.
+ */
+export interface FollowedRow {
+  /** The placeholder as written, a variable's bare name, or the fill something was left out of. */
+  placeholder: string;
+  /** What it gave; absent when it gave nothing. */
+  value?: unknown;
+  kind?: Kind;
+  /** Why it gave nothing. */
+  why?: string;
+  /** The item template's fill it sits inside. */
+  within?: string;
 }
 
 export interface PlaygroundResult {
@@ -39,11 +62,23 @@ export interface PlaygroundResult {
   /** One row per step, when the expression is a single placeholder. */
   steps: StepResult[];
   /** What the whole expression gives as the entire value of an option. */
-  whole: { value: unknown; kind: Kind };
+  whole: { value: unknown; kind: Kind; why?: string };
   /** What it gives written inside a longer piece of text, where everything is text. */
   inText?: string;
   /** Variables the expression asked for that nothing set. */
   unset: string[];
+  /** How the value got there, or what stopped it; empty when the steps already say it all (#662). */
+  followed?: FollowedRow[];
+}
+
+/**
+ * A result as it is worked out: its followed rows still have the hidden names a build uses, by
+ * which redaction knows whose value each is, and `met` is each placeholder filled on the way
+ * and what it became. `tidied` makes it one to show.
+ */
+export interface TracedResult extends PlaygroundResult {
+  followed: FollowedRow[];
+  met: [string, unknown][];
 }
 
 const SAMPLE_ENTITIES = [
@@ -172,10 +207,14 @@ export function splitPlaceholder(expression: string): { name: string; steps: str
 }
 
 /** One build of `{ value: expression }`, reporting the names nothing set. */
-export type PlaceholderBuild = (content: { value: string }, onMissing: (names: string[]) => void) => unknown;
+export type PlaceholderBuild = (
+  content: { value: string },
+  onMissing: (names: string[]) => void,
+  trace?: BuildTrace,
+) => unknown;
 
 function builder(variables: any[], template: any = {}, hass: any = HOUSE, extras?: BuildExtras): PlaceholderBuild {
-  return (content, onMissing) =>
+  return (content, onMissing, trace) =>
     extras
       ? deepReplace(
           variables,
@@ -186,18 +225,26 @@ function builder(variables: any[], template: any = {}, hass: any = HOUSE, extras
           true,
           onMissing,
           0,
-          undefined,
+          trace,
           undefined,
           false,
           extras,
         )
-      : deepReplace(variables, template, content, template?.template, hass, true, onMissing);
+      : deepReplace(variables, template, content, template?.template, hass, true, onMissing, 0, trace);
 }
 
-function build(run: PlaceholderBuild, expression: string, unset: Set<string>): { value: unknown; removed: boolean } {
-  const out = run({ value: expression }, (names) =>
-    // Named as the placeholder was written; the variable is what comes before any step.
-    names.forEach((name) => unset.add(name.split('|')[0].replace(/\?$/, ''))),
+function build(
+  run: PlaceholderBuild,
+  expression: string,
+  unset: Set<string>,
+  trace?: BuildTrace,
+): { value: unknown; removed: boolean } {
+  const out = run(
+    { value: expression },
+    (names) =>
+      // Named as the placeholder was written; the variable is what comes before any step.
+      names.forEach((name) => unset.add(name.split('|')[0].replace(/\?$/, ''))),
+    trace,
   ) as any;
   return { value: out?.value, removed: !out || !('value' in out) };
 }
@@ -264,9 +311,151 @@ export function tryPlaceholderWith(build: PlaceholderBuild, expression: string):
   return run(build, expression);
 }
 
+/** Why a build left its value standing: the placeholder asked for if it says, else the first that does. */
+function reasonLeft(trace: BuildTrace, written: string, kind: Kind): { why?: string } {
+  if (kind !== 'unresolved' || !trace.reasons?.size) return {};
+  return { why: trace.reasons.get(written) ?? [...trace.reasons.values()][0] };
+}
+
+/** Every variable a placeholder names: its own, and those its steps read. */
+export function namesRead(placeholder: string): string[] {
+  const merged = (placeholder.match(/\|\s*merge:[^[\]|?]+/g) ?? []).map((step) =>
+    step.slice(step.indexOf(':') + 1).trim(),
+  );
+  return [...new Set([...readsIn(placeholder), ...merged])];
+}
+
+/** Whether a placeholder a fill left standing was left by a fill inside it, whose own row says so. */
+function standsDeeper(trace: BuildTrace, placeholder: string): boolean {
+  return (trace.items ?? []).some((item) => item.trace.left?.has(placeholder));
+}
+
+const MAX_FOLLOWED = 50;
+
+/*
+ * How the whole expression got to its value (#662). The placeholders filled on the way come
+ * first, as the debug report follows them; then, for each one left standing, why, and the value
+ * each variable it names has. A variable is built on its own to find that out, which can leave
+ * something else standing, followed in its turn; each name is built once, so names that read
+ * each other end. What an item template's fill left standing or out is labelled with the fill.
+ */
+function follow(make: PlaceholderBuild, expression: string, whole: BuildTrace, removed: boolean): FollowedAll {
+  const rows: FollowedRow[] = [];
+  const met: [string, unknown][] = [];
+  const seen = new Set<string>();
+  const add = (row: FollowedRow): void => {
+    const key = JSON.stringify(row);
+    if (rows.length >= MAX_FOLLOWED || seen.has(key)) return;
+    seen.add(key);
+    rows.push(row);
+  };
+  const itemRow = (name: string, within?: string): FollowedRow => ({
+    placeholder: name,
+    why: localize('placeholder_tool.from_item_template'),
+    ...(within ? { within } : {}),
+  });
+  const left = (placeholder: string, trace: BuildTrace, within?: string): FollowedRow => ({
+    placeholder,
+    kind: 'unresolved',
+    why: trace.reasons?.get(placeholder),
+    ...(within ? { within } : {}),
+  });
+
+  // What stands inside a fill stands in the text around it too: the fill's row is the one to show.
+  const inFills = new Set<string>();
+  const fills = (trace: BuildTrace): void => {
+    met.push(...[...trace.placeholders].filter(([placeholder]) => !trace.left?.has(placeholder)));
+    for (const item of trace.items ?? []) {
+      const title = itemTitle(item);
+      for (const placeholder of item.trace.left ?? []) {
+        inFills.add(placeholder);
+        if (standsDeeper(item.trace, placeholder)) continue;
+        add(left(placeholder, item.trace, title));
+        for (const name of namesRead(placeholder)) {
+          if (item.trace.values?.has(name)) {
+            const value = item.trace.values.get(name);
+            if (placeholder !== `[[${name}]]`) add({ placeholder: name, value, kind: kindOf(value), within: title });
+          } else if (whole.itemNames?.has(name)) add(itemRow(name, title));
+        }
+      }
+      for (const note of item.trace.dropped) add({ placeholder: title, why: note });
+      fills(item.trace);
+    }
+  };
+
+  const asked = new Set<string>();
+  const names = (trace: BuildTrace): void => {
+    for (const placeholder of trace.left ?? []) {
+      if (inFills.has(placeholder)) continue;
+      add(left(placeholder, trace));
+      for (const name of namesRead(placeholder)) {
+        if (asked.has(name) || rows.length >= MAX_FOLLOWED) continue;
+        asked.add(name);
+        if (whole.itemNames?.has(name)) {
+          add(itemRow(name));
+          continue;
+        }
+        const own = newTrace();
+        const written = `[[${name}]]`;
+        const built = build(make, written, new Set(), own);
+        if (own.left?.has(written)) {
+          // One already followed says so itself, and a hidden name means nothing outside its own card.
+          if (!trace.left?.has(written) && !isHiddenName(name)) add({ ...left(written, own), placeholder: name });
+        } else {
+          add({ placeholder: name, ...result(built) });
+          fills(own);
+          names(own);
+        }
+      }
+    }
+  };
+
+  const steps: [string, unknown][] = [];
+  workedOut(expression, whole, undefined, (placeholder, became) => steps.push([placeholder, became]));
+  for (const [placeholder, became] of steps) {
+    if (!whole.left?.has(placeholder)) add({ placeholder, value: became, kind: kindOf(became) });
+  }
+  // An option that came to nothing is the result already; anything else left out is worth saying.
+  if (!removed) for (const note of whole.dropped) add({ placeholder: expression, why: note });
+  fills(whole);
+  names(whole);
+  return { rows, met };
+}
+
+interface FollowedAll {
+  rows: FollowedRow[];
+  met: [string, unknown][];
+}
+
+/** A result with the names only a build uses said as their author wrote them, ready to show. */
+export function tidied(traced: TracedResult): PlaygroundResult {
+  const said = (text: string): string => sayingThis(withoutBaseNames(text));
+  return {
+    steps: traced.steps,
+    whole: traced.whole,
+    inText: traced.inText,
+    unset: traced.unset,
+    followed: traced.followed.map((row) => ({
+      ...row,
+      placeholder: said(row.placeholder),
+      ...(row.value === undefined ? {} : { value: shownBecame(row.value) }),
+      ...(row.why === undefined ? {} : { why: said(row.why) }),
+      ...(row.within === undefined ? {} : { within: said(row.within) }),
+    })),
+  };
+}
+
 function run(make: PlaceholderBuild, expression: string): PlaygroundResult {
+  return tidied(tryTraced(make, expression));
+}
+
+/** tryPlaceholderWith before its hidden names are taken out, for the report to redact by them first. */
+export function tryTraced(make: PlaceholderBuild, expression: string): TracedResult {
   const unset = new Set<string>();
-  const whole = result(build(make, expression, unset));
+  const trace = newTrace();
+  const built = build(make, expression, unset, trace);
+  const plain = result(built);
+  const whole = { ...plain, ...reasonLeft(trace, expression.trim(), plain.kind) };
   const inText = build(make, `<${expression}>`, new Set());
   const steps: StepResult[] = [];
   const split = splitPlaceholder(expression);
@@ -274,18 +463,27 @@ function run(make: PlaceholderBuild, expression: string): PlaygroundResult {
     for (let count = 0; count <= Math.min(split.steps.length, MAX_STEP_ROWS); count += 1) {
       const chain = [split.name, ...split.steps.slice(0, count)].join('|');
       const written = `[[${chain}${count === split.steps.length && split.optional ? '?' : ''}]]`;
+      const own = newTrace();
+      const gave = result(build(make, written, new Set(), own));
       steps.push({
         written,
         step: count === 0 ? split.name : split.steps[count - 1],
-        ...result(build(make, written, new Set())),
+        ...gave,
+        ...(count === 0 && own.itemNames?.has(split.name) ? { item: true } : reasonLeft(own, written, gave.kind)),
       });
     }
   }
+  const { rows, met } = follow(make, expression, trace, built.removed);
+  // Rows that say only what the steps do are not worth a table of their own.
+  const told = new Set([expression.trim(), ...steps.map((step) => step.written), ...(split ? [split.name] : [])]);
+  const adds = rows.some((row) => row.within || (row.why && !row.kind) || !told.has(row.placeholder));
   return {
     steps,
     whole,
     // The brackets show where it starts and ends; they are not part of what it gives.
     inText: typeof inText.value === 'string' ? inText.value.slice(1, -1) : undefined,
     unset: [...unset],
+    followed: adds ? rows : [],
+    met,
   };
 }

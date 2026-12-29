@@ -585,8 +585,8 @@ export function tryOnPage(state: PageState): PageResult {
   const standing = Object.keys(entities.house.states).filter((id) => written.includes(id));
   const hass = withEveryStateReadable(entities.house, standing);
   const extras = { itemTemplates: templates.templates, context: { itemTemplates: templates.templates } };
-  const build: PlaceholderBuild = (content, onMissing) =>
-    deepReplace(variables, {}, content, undefined, hass, true, onMissing, 0, undefined, undefined, false, extras);
+  const build: PlaceholderBuild = (content, onMissing, trace) =>
+    deepReplace(variables, {}, content, undefined, hass, true, onMissing, 0, trace, undefined, false, extras);
   return { ...tryPlaceholderWith(build, state.placeholder), entities, templates };
 }
 

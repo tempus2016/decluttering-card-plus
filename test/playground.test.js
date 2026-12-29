@@ -107,7 +107,11 @@ check('an entity id stands for itself', tryPlaceholder('', '[[sensor.garden_temp
 
 {
   const result = tryPlaceholder(VARS, '[[missing]]');
-  check('an unset variable is left as written', result.whole, { value: '[[missing]]', kind: 'unresolved' });
+  check('an unset variable is left as written', result.whole, {
+    value: '[[missing]]',
+    kind: 'unresolved',
+    why: 'nothing sets it',
+  });
   check('and named as unset', result.unset, ['missing']);
   check('by its name alone, steps taken off', tryPlaceholder(VARS, '[[nope|upper]]').unset, ['nope']);
   check('an optional one is not called unset', tryPlaceholder(VARS, '[[nope|upper?]]').unset, []);

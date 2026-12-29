@@ -699,6 +699,10 @@ export abstract class DeclutteringElement extends LitElement {
         vertical-align: top;
         word-break: break-word;
       }
+      .report .tree td {
+        /* Breaking anywhere, a cell would shrink to a few letters before the box had to scroll (#662). */
+        min-width: 12ch;
+      }
       .report .tree th {
         /* A header wraps between words only; the box scrolls sideways when the words do not fit. */
         word-break: normal;
@@ -1190,7 +1194,7 @@ export abstract class DeclutteringElement extends LitElement {
     templateName: string | undefined,
     haNames?: Set<string>,
   ): SectionEvaluate {
-    return (content, onMissing, values) =>
+    return (content, onMissing, values, trace) =>
       deepReplace(
         (values as Parameters<typeof deepReplace>[0]) ?? variables,
         values ? ({} as TemplateConfig) : template,
@@ -1200,7 +1204,7 @@ export abstract class DeclutteringElement extends LitElement {
         true,
         onMissing,
         0,
-        undefined,
+        trace,
         undefined,
         false,
         { ...this._buildExtras(), ...(haNames ? { haNames } : {}) },

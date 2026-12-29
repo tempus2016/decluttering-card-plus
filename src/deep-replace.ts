@@ -1534,6 +1534,9 @@ function noteLeftStanding(
       // Why it stayed is our own message, which names a refused argument bare (#662).
       trace.placeholders.set(placeholder, sayingThis(why));
       (trace.left ??= new Set()).add(placeholder);
+      const unset = !refusal && missing === undefined && !isOptional(inside);
+      const bare = refusal?.text ?? (unset ? localize('placeholder_tool.from_unset') : why);
+      (trace.reasons ??= new Map()).set(placeholder, sayingThis(bare));
     }
     match = everyPlaceholder.exec(json);
   }
@@ -2330,6 +2333,7 @@ function deepReplaceBody(
     if (!named.has(name)) {
       named.add(name);
       variableArray.push({ [name]: (template as any)?.item });
+      if (trace) (trace.itemNames ??= new Set()).add(name);
     }
   }
   /*
@@ -2856,7 +2860,12 @@ function deepReplaceBody(
       }
       if (budget.fills >= MAX_FILLS) return { refused: localize('warn.too_many_fills', { max: MAX_FILLS }) };
       const overlay = overlayOf(arg);
-      if (!overlay) return { refused: localize('warn.not_a_mapping', { arg }) };
+      if (!overlay) {
+        // A list is the common mix-up, and has a step of its own (#662).
+        const written = values[arg];
+        const held = typeof written === 'string' && PLACEHOLDER.test(written) ? settle(arg) : written;
+        return { refused: localize(Array.isArray(held) ? 'warn.list_not_mapping' : 'warn.not_a_mapping', { arg }) };
+      }
       // Its own condition reads the values it lays over the card's (#429): no fill when it does not hold.
       if (!copyPasses(found, overlay, conditions)) {
         if (trace) {
@@ -3276,10 +3285,12 @@ function deepReplaceBody(
     const which = [...unknownSteps]
       .map(([inside, step]) => {
         const closest = closestStep(step, functionNames);
-        return (
+        const text =
           localize('warn.unknown_step_one', { placeholder: `[[${shown(inside)}]]`, step: shown(step) }) +
-          (closest ? localize('error.did_you_mean', { closest }) : '')
-        );
+          (closest ? localize('error.did_you_mean', { closest }) : '');
+        // Not that nothing sets it, which is all that is known before this (#662).
+        if (trace?.reasons?.has(`[[${inside}]]`)) trace.reasons.set(`[[${inside}]]`, sayingThis(text));
+        return text;
       })
       .join(' ');
     say(localize('warn.unknown_step', { which }), 'other', true);
