@@ -78,5 +78,24 @@ check(
   'two',
 );
 
+// #646: while an edit is only being shown, a slot gives what it last held and builds nothing.
+cache.behind = true;
+check(
+  'behind, the last value stands whatever changed',
+  cache.get('scope', ['new'], () => 'three'),
+  'two',
+);
+check(
+  'behind, a slot never built is built',
+  cache.get('fresh', ['new'], () => 'first'),
+  'first',
+);
+cache.behind = false;
+check(
+  'caught up, the change is built',
+  cache.get('scope', ['new'], () => 'three'),
+  'three',
+);
+
 cache.clear();
 check('cleared, nothing is kept', cache.last('defaults'), undefined);

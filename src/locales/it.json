@@ -73,6 +73,7 @@
   "editor.result_header": "Risultato",
   "editor.result_copies": " (copia 1 di {total})",
   "editor.result_hint": "Il {kind} che questa scheda costruisce, con ogni variabile inserita. Ciò che è ancora scritto come [[name]] è una variabile a cui nulla ha dato un valore.",
+  "editor.settling": "Aggiornamento…",
   "editor.result_error": "Impossibile calcolare il risultato: {error}",
   "editor.source_borrowed": "Questo modello è preso in prestito da un'altra plancia, quindi si modifica lì.",
   "editor.source_declared": "Definito in decluttering_templates di questa plancia.",

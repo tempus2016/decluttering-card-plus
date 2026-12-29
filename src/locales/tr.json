@@ -73,6 +73,7 @@
   "editor.result_header": "Sonuç",
   "editor.result_copies": " (kopya 1 / {total})",
   "editor.result_hint": "Bu kartın oluşturduğu sonuç ({kind}), tüm değişkenler yerleştirilmiş hâlde. Hâlâ [[name]] olarak yazılı olan her şey, hiçbir şeyin değer vermediği bir değişkendir.",
+  "editor.settling": "Güncelleniyor…",
   "editor.result_error": "Sonuç hesaplanamadı: {error}",
   "editor.source_borrowed": "Bu şablon başka bir kontrol panelinden ödünç alınmış, bu yüzden orada düzenlenir.",
   "editor.source_declared": "Bu kontrol panelinin decluttering_templates bölümünde tanımlı.",

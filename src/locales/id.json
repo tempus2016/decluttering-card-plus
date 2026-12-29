@@ -73,6 +73,7 @@
   "editor.result_header": "Hasil",
   "editor.result_copies": " (salinan 1 dari {total})",
   "editor.result_hint": "{kind} yang dibuat kartu ini, dengan semua variabel sudah dimasukkan. Apa pun yang masih tertulis sebagai [[name]] adalah variabel yang tidak diberi nilai.",
+  "editor.settling": "Memperbarui…",
   "editor.result_error": "Tidak dapat menghitung hasilnya: {error}",
   "editor.source_borrowed": "Templat ini dipinjam dari dasbor lain, jadi diedit di sana.",
   "editor.source_declared": "Didefinisikan di decluttering_templates dasbor ini.",

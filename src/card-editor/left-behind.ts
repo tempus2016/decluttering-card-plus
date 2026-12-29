@@ -1,5 +1,5 @@
 import { TemplateConfig, VariablesConfig } from '../types';
-import { BuildExtras } from '../deep-replace';
+import { FillExtras } from './shared-fills';
 import { PLACEHOLDER, variableValues } from '../variables';
 import { defaultTarget, DefaultPlaces, filledDefault, TemplateRows, templateRows, withoutVariable } from './defaults';
 
@@ -51,7 +51,7 @@ function workedOut(
   variables: Variables,
   template: TemplateConfig,
   hass?: any,
-  extras?: BuildExtras,
+  extras?: FillExtras,
 ): unknown {
   return filledDefault(written, withoutVariable(variables, name), template, hass, extras);
 }
@@ -66,8 +66,10 @@ export function leftBehind(
   after: Variables,
   template: TemplateConfig | undefined,
   hass?: any,
-  extras?: BuildExtras,
+  extras?: FillExtras,
   places: DefaultPlaces = {},
+  // What the values from before the change were worked out with, which may hold some of them still (#646).
+  extrasBefore: FillExtras | undefined = extras,
 ): string[] {
   if (!template) return [];
   const changed = new Set(changedNames(before, after));
@@ -83,7 +85,7 @@ export function leftBehind(
     if (written === undefined) continue;
     const fresh = workedOut(name, written, after, template, hass, extras);
     if (fresh === undefined || same(fresh, now[name])) continue;
-    const old = workedOut(name, written, before, template, hass, extras);
+    const old = workedOut(name, written, before, template, hass, extrasBefore);
     if (same(old, fresh)) continue;
     found.push(name);
   }
@@ -96,7 +98,7 @@ export function stillBehind(
   variables: Variables,
   template: TemplateConfig | undefined,
   hass?: any,
-  extras?: BuildExtras,
+  extras?: FillExtras,
   places: DefaultPlaces = {},
 ): string[] {
   if (!template) return [];

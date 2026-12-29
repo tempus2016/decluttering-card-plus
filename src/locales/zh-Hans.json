@@ -73,6 +73,7 @@
   "editor.result_header": "结果",
   "editor.result_copies": "（第 1 份，共 {total} 份）",
   "editor.result_hint": "此卡片构建的{kind}，已填入所有变量。仍写作 [[name]] 的内容是没有任何地方赋值的变量。",
+  "editor.settling": "正在更新…",
   "editor.result_error": "无法得出结果：{error}",
   "editor.source_borrowed": "此模板借用自另一个仪表盘，因此需在那里编辑。",
   "editor.source_declared": "定义在此仪表盘的 decluttering_templates 中。",

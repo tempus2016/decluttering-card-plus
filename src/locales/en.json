@@ -73,6 +73,7 @@
   "editor.result_header": "Result",
   "editor.result_copies": " (copy 1 of {total})",
   "editor.result_hint": "The {kind} this card builds, with every variable put in. Anything still written as [[name]] is a variable nothing gave a value to.",
+  "editor.settling": "Updating…",
   "editor.result_error": "Could not work out the result: {error}",
   "editor.source_borrowed": "This template is borrowed from another dashboard, so it is edited there.",
   "editor.source_declared": "Defined in this dashboard's decluttering_templates.",

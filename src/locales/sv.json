@@ -73,6 +73,7 @@
   "editor.result_header": "Resultat",
   "editor.result_copies": " (kopia 1 av {total})",
   "editor.result_hint": "Det som kortet bygger ({kind}), med alla variabler insatta. Allt som fortfarande står som [[name]] är en variabel som inget har gett ett värde.",
+  "editor.settling": "Uppdaterar…",
   "editor.result_error": "Kunde inte räkna fram resultatet: {error}",
   "editor.source_borrowed": "Den här mallen är lånad från en annan kontrollpanel, så den redigeras där.",
   "editor.source_declared": "Definierad i den här kontrollpanelens decluttering_templates.",

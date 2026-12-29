@@ -39,9 +39,15 @@ export class BuildCache {
   /** How many times something was built rather than kept - what the tests count. */
   builds = 0;
 
-  get<T>(slot: string, key: unknown[], make: () => T): T {
+  /*
+   * #646: while an edit is being shown, before anything it changes is worked out again, a
+   * slot gives what it last held, whatever has changed since.
+   */
+  behind = false;
+
+  get<T>(slot: string, key: unknown[], make: () => T, behind = this.behind): T {
     const kept = this.kept.get(slot);
-    if (kept && sameRegistry(kept.key, key)) return kept.value as T;
+    if (kept && (behind || sameRegistry(kept.key, key))) return kept.value as T;
     const value = make();
     this.builds += 1;
     this.kept.set(slot, { key, value });

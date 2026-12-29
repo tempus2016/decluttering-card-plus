@@ -73,6 +73,7 @@
   "editor.result_header": "परिणाम",
   "editor.result_copies": " ({total} में से कॉपी 1)",
   "editor.result_hint": "यह कार्ड जो {kind} बनाता है, हर वेरिएबल भरकर। जो अब भी [[name]] के रूप में लिखा है, वह ऐसा वेरिएबल है जिसे किसी ने मान नहीं दिया।",
+  "editor.settling": "अपडेट हो रहा है…",
   "editor.result_error": "परिणाम नहीं निकाला जा सका: {error}",
   "editor.source_borrowed": "यह टेम्पलेट दूसरे डैशबोर्ड से लिया गया है, इसलिए इसे वहीं संपादित किया जाता है।",
   "editor.source_declared": "इस डैशबोर्ड के decluttering_templates में परिभाषित।",

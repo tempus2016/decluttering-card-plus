@@ -84,6 +84,7 @@
     "src/card-editor/result-preview.ts",
     "src/card-editor/template-link.ts",
     "src/card-editor/defaults.ts",
+    "src/card-editor/shared-fills.ts",
     "src/card-editor/left-behind.ts",
     "src/card-editor/preview-on.ts",
     "src/card-editor/build-cache.ts",

@@ -73,6 +73,7 @@
   "editor.result_header": "Результат",
   "editor.result_copies": " (копія 1 з {total})",
   "editor.result_hint": "Що будує ця картка ({kind}), з підставленими значеннями всіх змінних. Усе, що досі записано як [[name]], - змінна, якій ніхто не дав значення.",
+  "editor.settling": "Оновлення…",
   "editor.result_error": "Не вдалося визначити результат: {error}",
   "editor.source_borrowed": "Цей шаблон позичено з іншої панелі, тож редагується він там.",
   "editor.source_declared": "Визначено в decluttering_templates цієї панелі.",

@@ -73,6 +73,7 @@
   "editor.result_header": "Ergebnis",
   "editor.result_copies": " (Kopie 1 von {total})",
   "editor.result_hint": "Das Ergebnis ({kind}) dieser Karte, mit allen eingesetzten Variablen. Alles, was noch als [[name]] dasteht, ist eine Variable, der nichts einen Wert gibt.",
+  "editor.settling": "Wird aktualisiert …",
   "editor.result_error": "Das Ergebnis konnte nicht ermittelt werden: {error}",
   "editor.source_borrowed": "Diese Vorlage ist von einem anderen Dashboard geliehen und wird dort bearbeitet.",
   "editor.source_declared": "Definiert in den decluttering_templates dieses Dashboards.",

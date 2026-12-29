@@ -73,6 +73,7 @@
   "editor.result_header": "Výsledek",
   "editor.result_copies": " (kopie 1 z {total})",
   "editor.result_hint": "Co tato karta sestaví ({kind}), se všemi dosazenými proměnnými. Cokoli stále zapsané jako [[name]] je proměnná, které nic nedalo hodnotu.",
+  "editor.settling": "Aktualizuje se…",
   "editor.result_error": "Výsledek se nepodařilo určit: {error}",
   "editor.source_borrowed": "Tato šablona je vypůjčená z jiného ovládacího panelu, takže se upravuje tam.",
   "editor.source_declared": "Definováno v decluttering_templates tohoto ovládacího panelu.",

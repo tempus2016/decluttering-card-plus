@@ -1,5 +1,6 @@
 import { DeclutteringCardConfig, TemplateConfig, VariablesConfig } from '../types';
-import deepReplace, { BuildExtras, budgetFor, budgetSpent } from '../deep-replace';
+import deepReplace, { budgetFor, budgetSpent } from '../deep-replace';
+import { buildExtras, Fill, FillExtras } from './shared-fills';
 import { VariableRow, variableRows } from '../trace';
 import { normaliseVariables, PLACEHOLDER, resolveVariables, VariableDeclaration, variableValues } from '../variables';
 
@@ -25,7 +26,7 @@ export function shownDefaults(
   variables: VariablesConfig[] | VariablesConfig | undefined,
   template: TemplateConfig | undefined,
   hass?: any,
-  extras?: BuildExtras,
+  extras?: FillExtras,
 ): Map<string, unknown> {
   const shown = new Map<string, unknown>();
   if (!template || !names.length) return shown;
@@ -52,27 +53,43 @@ export function filledDefaults(
   variables: VariablesConfig[] | VariablesConfig | undefined,
   template: TemplateConfig,
   hass?: any,
-  extras?: BuildExtras,
+  extras?: FillExtras,
 ): Map<string, { value: unknown; unresolved: boolean }> {
   const out = new Map<string, { value: unknown; unresolved: boolean }>();
-  const slots: Record<string, unknown> = {};
-  const slotNames: string[] = [];
+  const pending = new Map<string, unknown>();
   for (const [name, value] of asked) {
     const json = value === undefined ? undefined : JSON.stringify(value);
     if (typeof json !== 'string' || !PLACEHOLDER.test(json)) {
       out.set(name, { value, unresolved: false });
       continue;
     }
-    slots[`s${slotNames.length}`] = value;
-    slotNames.push(name);
+    const shared = extras?.fills?.get(variables, json);
+    if (shared) out.set(name, { value: shared.value, unresolved: shared.unresolved });
+    else pending.set(name, value);
   }
-  if (slotNames.length < 2) {
-    for (const name of slotNames) out.set(name, fillPlaceholders(asked.get(name), variables, template, hass, extras));
-    return out;
+  const together = pending.size > 1 ? fillTogether(pending, variables, template, hass, extras) : undefined;
+  for (const [name, value] of pending) {
+    out.set(name, together?.get(name) ?? fillPlaceholders(value, variables, template, hass, extras));
   }
+  return out;
+}
+
+// The one build behind filledDefaults, or undefined when it cannot be trusted for any of them.
+function fillTogether(
+  asked: Map<string, unknown>,
+  variables: VariablesConfig[] | VariablesConfig | undefined,
+  template: TemplateConfig,
+  hass?: any,
+  extras?: FillExtras,
+): Map<string, Fill> | undefined {
+  const slots: Record<string, unknown> = {};
+  [...asked.values()].forEach((value, index) => {
+    slots[`s${index}`] = value;
+  });
   const content = { value: slots };
   const budget = budgetFor(content);
   let filled: any;
+  let missed = false;
   try {
     filled = deepReplace(
       normaliseVariables(variables),
@@ -81,32 +98,29 @@ export function filledDefaults(
       undefined,
       hass,
       true,
-      undefined,
+      () => {
+        missed = true;
+      },
       0,
       undefined,
       undefined,
       false,
-      { ...extras, budget },
+      { ...buildExtras(extras), budget },
     );
   } catch {
-    filled = undefined;
+    return undefined;
   }
   const built = filled?.value;
-  const whole = !!built && typeof built === 'object' && !Array.isArray(built) && !budgetSpent(budget);
-  slotNames.forEach((name, index) => {
-    if (!whole) {
-      out.set(name, fillPlaceholders(asked.get(name), variables, template, hass, extras));
-      return;
-    }
+  if (!built || typeof built !== 'object' || Array.isArray(built) || budgetSpent(budget)) return undefined;
+  const out = new Map<string, Fill>();
+  [...asked].forEach(([name, value], index) => {
     const result = built[`s${index}`];
     // A placeholder the build left standing, or refused to fill, is one a picker cannot show.
     const text = JSON.stringify(result);
-    out.set(
-      name,
-      typeof text === 'string' && PLACEHOLDER.test(text)
-        ? { value: undefined, unresolved: true }
-        : { value: result, unresolved: false },
-    );
+    const unresolved = typeof text === 'string' && PLACEHOLDER.test(text);
+    const fill = { value: unresolved ? undefined : result, unresolved, sure: unresolved || !missed };
+    out.set(name, fill);
+    extras?.fills?.set(variables, JSON.stringify(value), fill);
   });
   return out;
 }
@@ -117,7 +131,7 @@ export function filledDefault(
   variables: VariablesConfig[] | VariablesConfig | undefined,
   template: TemplateConfig,
   hass?: any,
-  extras?: BuildExtras,
+  extras?: FillExtras,
 ): unknown {
   return fillPlaceholders(value, variables, template, hass, extras).value;
 }
@@ -132,11 +146,25 @@ function fillPlaceholders(
   variables: VariablesConfig[] | VariablesConfig | undefined,
   template: TemplateConfig,
   hass?: any,
-  extras?: BuildExtras,
+  extras?: FillExtras,
 ): { value: unknown; unresolved: boolean } {
   if (value === undefined) return { value: undefined, unresolved: false };
   const json = JSON.stringify(value);
   if (typeof json !== 'string' || !PLACEHOLDER.test(json)) return { value, unresolved: false };
+  const shared = extras?.fills?.get(variables, json);
+  if (shared?.sure) return { value: shared.value, unresolved: shared.unresolved };
+  const filled = fillAlone(value, variables, template, hass, extras);
+  extras?.fills?.set(variables, json, { ...filled, sure: true });
+  return filled;
+}
+
+function fillAlone(
+  value: unknown,
+  variables: VariablesConfig[] | VariablesConfig | undefined,
+  template: TemplateConfig,
+  hass?: any,
+  extras?: FillExtras,
+): { value: unknown; unresolved: boolean } {
   const gaveUp = { value: undefined, unresolved: true };
   let unresolved = false;
   let filled: any;
@@ -157,7 +185,7 @@ function fillPlaceholders(
       undefined,
       undefined,
       false,
-      extras,
+      buildExtras(extras),
     );
   } catch {
     return gaveUp;
@@ -193,7 +221,7 @@ export function filledAllowed(
   variables: VariablesConfig[] | VariablesConfig | undefined,
   template: TemplateConfig,
   hass?: any,
-  extras?: BuildExtras,
+  extras?: FillExtras,
 ): VariableDeclaration {
   return fillAllowed(declaration, variables, template, hass, extras).declaration;
 }
@@ -207,7 +235,7 @@ export function fillAllowed(
   variables: VariablesConfig[] | VariablesConfig | undefined,
   template: TemplateConfig,
   hass?: any,
-  extras?: BuildExtras,
+  extras?: FillExtras,
 ): { declaration: VariableDeclaration; unresolved: boolean } {
   const written: unknown = declaration.allowed;
   const untouched = { declaration, unresolved: false };
@@ -315,7 +343,7 @@ export function defaultFiller(
   variables: VariablesConfig[] | VariablesConfig | undefined,
   template: TemplateConfig,
   hass?: any,
-  extras?: BuildExtras,
+  extras?: FillExtras,
 ): (value: unknown, name: string) => unknown {
   const asText = JSON.stringify(variables ?? null);
   const together = new Map<string, unknown>();
@@ -333,6 +361,49 @@ export function defaultFiller(
 }
 
 /** The card with the name reset: its line out, and the variables key gone when it was the last. */
+/*
+ * #646: everything the editor is about to fill in for these fields, in one build for each
+ * list of variables it is filled in with. A field the card leaves alone is filled in with all
+ * the card's variables, so those share one; each field the card sets is filled in without its
+ * own, so its default and its choices share another. What is asked for later is then there
+ * already. A build that throws or runs out of room leaves nothing here, and each is filled in
+ * as it is asked for, as before.
+ */
+export function primeFills(
+  declarations: VariableDeclaration[],
+  variables: VariablesConfig[] | VariablesConfig | undefined,
+  template: TemplateConfig,
+  places: DefaultPlaces,
+  hass: any,
+  extras: FillExtras,
+): void {
+  const values = variableValues(resolveVariables(variables, template));
+  const rows = templateRows(template);
+  const groups = new Map<
+    string,
+    { variables: VariablesConfig[] | VariablesConfig | undefined; asked: Map<string, unknown> }
+  >();
+  for (const declaration of declarations) {
+    const { name } = declaration;
+    const without = withoutVariable(variables, name);
+    const key = JSON.stringify(without ?? null);
+    for (const value of [
+      values[name],
+      defaultTarget(name, variables, template, places, rows)?.value,
+      declaration.allowed,
+    ]) {
+      const json = value === undefined ? undefined : JSON.stringify(value);
+      if (typeof json !== 'string' || !PLACEHOLDER.test(json)) continue;
+      let group = groups.get(key);
+      if (!group) groups.set(key, (group = { variables: without, asked: new Map() }));
+      group.asked.set(json, value);
+    }
+  }
+  for (const group of groups.values()) {
+    if (group.asked.size > 1) fillTogether(group.asked, group.variables, template, hass, extras);
+  }
+}
+
 export function resetVariable(config: DeclutteringCardConfig, name: string): DeclutteringCardConfig {
   const out = { ...config } as DeclutteringCardConfig;
   const variables = withoutVariable(config.variables, name);

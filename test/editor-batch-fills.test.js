@@ -8,7 +8,16 @@
  * Run with `npm test`.
  */
 const { check } = require('./check');
-const { shownDefaults, filledDefault, filledDefaults, defaultFiller } = require('../.test-build/card-editor/defaults');
+const {
+  shownDefaults,
+  filledDefault,
+  filledDefaults,
+  defaultFiller,
+  fillAllowed,
+  primeFills,
+  withoutVariable,
+} = require('../.test-build/card-editor/defaults');
+const { SharedFills } = require('../.test-build/card-editor/shared-fills');
 const { filledReader, shownIfReads, withInheritedValues } = require('../.test-build/variables');
 const { budgetFor, budgetSpent } = require('../.test-build/deep-replace');
 
@@ -179,4 +188,87 @@ check(
   check('a self-read is handed down the same way twice (#646)', again, first);
   check('the self-read reads the value below it (#646)', first.length, 4);
   check('a list with no self-read comes back as it was (#646)', withInheritedValues([plainEntry]).length, 1);
+}
+
+/*
+ * Round three: the defaults, the Resets, the checks and the `allowed:` lists still asked with a
+ * build or more each after every edit. What the first of them works out is now there for the rest.
+ */
+{
+  const choosing = {
+    ...template,
+    variables: [
+      ...template.variables,
+      { name: 'pick', allowed: '[[list]]' },
+      { name: 'none_yet', allowed: '[[missing_thing]]' },
+      { name: 'one_only', default: '[[room]]', allowed: '[[room]]' },
+      { name: 'dropped', allowed: ['[[missing_thing?]]', '[[floor]]'] },
+      { name: 'made', allowed: '[[label|with]]' },
+    ],
+  };
+  const all = choosing.variables;
+  for (const variables of [undefined, [{ room: 'hall' }], [{ room: 'hall' }, { title: 'mine' }, { one_only: 'x' }]]) {
+    const shared = { ...extras, fills: new SharedFills() };
+    primeFills(all, variables, choosing, {}, undefined, shared);
+    const said = `with ${JSON.stringify(variables ?? null)} (#646)`;
+    const allNames = all.map((each) => each.name);
+    const sorted = (map) => [...map].sort(([a], [b]) => (a < b ? -1 : 1));
+    check(
+      `shared, the shown defaults are what they were ${said}`,
+      sorted(shownDefaults(allNames, variables, choosing, undefined, shared)),
+      sorted(shownDefaults(allNames, variables, choosing, undefined, extras)),
+    );
+    check(
+      `shared, each default filled in alone is what it was ${said}`,
+      all.map((each) =>
+        filledDefault(each.default, withoutVariable(variables, each.name), choosing, undefined, shared),
+      ),
+      all.map((each) =>
+        filledDefault(each.default, withoutVariable(variables, each.name), choosing, undefined, extras),
+      ),
+    );
+    check(
+      `shared, each allowed: list and whether it gave up is what it was ${said}`,
+      all.map((each) => fillAllowed(each, withoutVariable(variables, each.name), choosing, undefined, shared)),
+      all.map((each) => fillAllowed(each, withoutVariable(variables, each.name), choosing, undefined, extras)),
+    );
+  }
+}
+
+{
+  // Every value here has something to fill it, so nothing needs asking a second time.
+  const plain = {
+    card: { type: 'tile' },
+    variables: [
+      { name: 'floor', default: 'ground' },
+      { name: 'title', default: '[[floor]] lights' },
+      { name: 'pick', default: '[[floor]]', allowed: ['[[floor]]', 'attic'] },
+      { name: 'zone', allowed: ['[[title]]', '[[floor]]'] },
+    ],
+  };
+  const plainNames = plain.variables.map((each) => each.name);
+  const variables = counted();
+  const shared = { ...extras, fills: new SharedFills() };
+  primeFills(plain.variables, variables, plain, {}, undefined, shared);
+  let missed = 0;
+  const get = shared.fills.get.bind(shared.fills);
+  shared.fills.get = (...asked) => {
+    const found = get(...asked);
+    if (!found?.sure) missed += 1;
+    return found;
+  };
+  shownDefaults(plainNames, variables, plain, undefined, shared);
+  for (const each of plain.variables) {
+    filledDefault(each.default, variables, plain, undefined, shared);
+    fillAllowed(each, variables, plain, undefined, shared);
+  }
+  check('once filled in together, nothing asks for a build of its own (#646)', missed, 0);
+}
+
+{
+  const fills = new SharedFills();
+  fills.set([{ a: 1 }], '"[[x]]"', { value: 'one', unresolved: false, sure: true });
+  check('a fill is not given for other variables (#646)', fills.get([{ a: 2 }], '"[[x]]"'), undefined);
+  fills.set([{ a: 1 }], '"[[x]]"', { value: 'guess', unresolved: false, sure: false });
+  check('nor replaced by one less sure (#646)', fills.get([{ a: 1 }], '"[[x]]"').value, 'one');
 }

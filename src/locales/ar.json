@@ -73,6 +73,7 @@
   "editor.result_header": "النتيجة",
   "editor.result_copies": " (النسخة 1 من {total})",
   "editor.result_hint": "{kind} الذي تبنيه هذه البطاقة، مع إدراج كل المتغيرات. أي شيء لا يزال مكتوباً كـ [[name]] هو متغير لم يمنحه شيء قيمة.",
+  "editor.settling": "جارٍ التحديث…",
   "editor.result_error": "تعذّر حساب النتيجة: {error}",
   "editor.source_borrowed": "هذا القالب مستعار من لوحة تحكم أخرى، لذا يُحرَّر هناك.",
   "editor.source_declared": "معرّف في decluttering_templates الخاصة بلوحة التحكم هذه.",

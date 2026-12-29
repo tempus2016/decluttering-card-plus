@@ -73,6 +73,7 @@
   "editor.result_header": "Результат",
   "editor.result_copies": " (копия 1 из {total})",
   "editor.result_hint": "Что строит эта карточка ({kind}) со всеми подставленными переменными. Всё, что ещё записано как [[name]], - переменная, которой никто не дал значения.",
+  "editor.settling": "Обновление…",
   "editor.result_error": "Не удалось получить результат: {error}",
   "editor.source_borrowed": "Этот шаблон взят с другой панели, поэтому редактируется там.",
   "editor.source_declared": "Задан в decluttering_templates этой панели.",
