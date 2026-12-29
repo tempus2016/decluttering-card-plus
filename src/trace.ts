@@ -467,7 +467,7 @@ export interface TraceSection {
   trace: BuildTrace;
   built: unknown;
   /**
-   * This build's own substitution, run again on something else: the report's Try a
+   * This build's own substitution, run again on something else: the report's Look up a
    * placeholder box (#376). `values` stands in for the variables and template, for an item
    * template's fill, whose values are all it was given. Never written into the report.
    */

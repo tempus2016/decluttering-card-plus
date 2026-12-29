@@ -1,83 +1,166 @@
 /*
- * Try a placeholder in the debug report (#662): the step that refused is the red one and says
- * why, an item template's name is not a mistake, and what led there is in a table under it.
+ * The placeholder boxes (#667): the debug report's look-up box and the template editor's tool.
+ * Brackets may be left out, what was typed stays in the report's list, and the report's build
+ * picker is an indented list.
  */
-import { describe, it, expect, settle, until } from './runner';
+import { describe, it, expect, settle } from './runner';
 import { stubHass } from './stubs';
-import { newTrace, SectionEvaluate } from '../../src/trace';
+import { newTrace } from '../../src/trace';
 import deepReplace from '../../src/deep-replace';
 import '../../src/report-try-box';
+import '../../src/template-editor/placeholder-tool';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-const REASON = 'is a list, not a mapping; use repeat:';
+const section = (label: string, variables: Record<string, unknown>[]): any => ({
+  label,
+  variables: variables.flatMap((each) =>
+    Object.entries(each).map(([variable, value]) => ({ variable, value, from: 'card' })),
+  ),
+  trace: newTrace(),
+  built: {},
+  evaluate: (content: unknown, onMissing: any) =>
+    deepReplace(variables as any, {} as any, content, undefined, undefined, true, onMissing),
+});
 
-async function box(template: any, expression: string): Promise<any> {
-  const itemTemplates: any = { wrap: { item: '[[x]]' } };
-  const evaluate: SectionEvaluate = (content, onMissing, _values, trace) =>
-    deepReplace([], template, content, 't', undefined, true, onMissing, 0, trace, undefined, false, { itemTemplates });
-  const el = document.createElement('decluttering-report-try') as any;
-  el.reports = [
-    {
-      label: '"t"',
-      chain: [],
-      ms: 1,
-      sections: [
-        {
-          variables: [{ variable: 'picks', value: ['a', 'b'], from: 'declared' }],
-          trace: newTrace(),
-          built: {},
-          evaluate,
-        },
-      ],
-    },
-  ];
-  el.hass = stubHass();
-  el._expression = expression;
-  document.body.appendChild(el);
-  await settle(3);
-  const panel = el.shadowRoot.querySelector('ha-expansion-panel');
+const reportsOf = (name: string): any[] => [
+  {
+    label: `"${name}"`,
+    chain: [],
+    ms: 1,
+    sections: [
+      section('Copy 1 of 2', [{ x: 'one' }, { y: 'why' }]),
+      section('Copy 2 of 2', [{ x: 'two' }, { z: 'zed' }]),
+    ],
+  },
+];
+
+async function open(name: string): Promise<any> {
+  const box = document.createElement('decluttering-report-try') as any;
+  box.reports = reportsOf(name);
+  box.hass = stubHass();
+  document.body.appendChild(box);
+  await settle(2);
+  const panel = box.shadowRoot.querySelector('ha-expansion-panel');
+  panel.expanded = true;
   panel.dispatchEvent(new CustomEvent('expanded-changed', { detail: { expanded: true } }));
-  await until(() => !!el.shadowRoot.querySelector('table'), 2000, 'the result');
-  return el;
+  await settle(2);
+  return box;
 }
 
-const cells = (row: Element): string[] =>
-  [...row.querySelectorAll('td')].map((cell) => (cell.textContent ?? '').replace(/\s+/g, ' ').trim());
+const form = (box: any): any => box.shadowRoot.querySelector('ha-form');
 
-describe('Try a placeholder says why it was refused (#662)', () => {
-  it('the with: row is red with its reason, and the item template in front of it is not', async () => {
-    const el = await box({ variables: [{ name: 'picks', default: ['a', 'b'] }] }, '[[wrap|with:picks]]');
-    const [steps, followed] = [...el.shadowRoot.querySelectorAll('table')] as HTMLElement[];
-    const rows = [...steps.querySelectorAll('tbody tr')];
-    expect(rows.map((row) => row.classList.contains('bad'))).to.deep.equal([false, true, true]);
-    expect(cells(rows[0])[2]).to.equal('item template');
-    expect(cells(rows[1])[2]).to.include(`refused picks ${REASON}picks`);
-    expect(cells(rows[2])[2]).to.include(`left as written picks ${REASON}picks`);
-    expect(el.shadowRoot.querySelector('.followed').textContent).to.equal('How it got there');
-    const names = [...followed.querySelectorAll('tbody tr')].map((row) => cells(row)[0]);
-    expect(names).to.include('picks');
-    el.remove();
+async function pick(box: any, change: Record<string, string>): Promise<void> {
+  form(box).dispatchEvent(
+    new CustomEvent('value-changed', { detail: { value: { ...form(box).data, ...change } }, bubbles: true }),
+  );
+  await settle(2);
+}
+
+const options = (box: any, field: string): { value: string; label: string }[] =>
+  form(box).schema.find((each: any) => each.name === field).selector.select.options;
+const offered = (box: any): string[] => options(box, 'placeholder').map((each) => each.value);
+
+async function chip(box: any, step: string): Promise<void> {
+  const chips = [...box.shadowRoot.querySelectorAll('.chip')] as HTMLElement[];
+  chips.find((each) => each.textContent?.trim() === step)!.click();
+  await settle(2);
+}
+
+describe("the report's placeholder box (#667)", () => {
+  it('says it looks a placeholder up', async () => {
+    const box = await open('titled');
+    expect(box.shadowRoot.querySelector('[slot="header"]').textContent).to.equal('Look up a placeholder');
   });
 
-  it('a variable with a clean: that was refused shows the way there', async () => {
-    const template = { variables: [{ name: 'picks', default: ['a', 'b'], clean: '[[wrap|with:__this__]]' }] };
-    const el = await box(template, '[[picks]]');
-    const [steps, followed] = [...el.shadowRoot.querySelectorAll('table')] as HTMLElement[];
-    expect(cells(steps.querySelector('tbody tr')!)[2]).to.include(`__this__ ${REASON}__this__`);
-    const rows = [...followed.querySelectorAll('tbody tr')].map(cells);
-    expect(rows[0].slice(0, 2)).to.deep.equal(['[[picks]]', '[[wrap|with:__this__]]']);
-    expect(rows[rows.length - 1].slice(0, 2)).to.deep.equal(['__this__', '- a - b']);
-    el.remove();
+  it('takes a name without its brackets, and a step after it', async () => {
+    const box = await open('bare');
+    await pick(box, { placeholder: 'x' });
+    expect(form(box).data.placeholder).to.equal('[[x]]');
+    expect(box.shadowRoot.querySelector('table').textContent).to.include('one');
+    await chip(box, 'upper');
+    expect(form(box).data.placeholder).to.equal('[[x|upper]]');
+    expect(box.shadowRoot.querySelector('table').textContent).to.include('ONE');
   });
 
-  it('a long value stays inside the table', async () => {
-    const long = 'really_long_entity_name_'.repeat(20);
-    const el = await box({ default: [{ a: `[[b]]` }, { b: long }] }, '[[a]]');
-    el.style.cssText = 'display: block; width: 360px;';
+  it('keeps what was typed in the list', async () => {
+    const box = await open('kept');
+    await pick(box, { placeholder: 'x|title' });
+    expect(offered(box)).to.deep.equal(['[[x|title]]', '[[x]]', '[[y]]']);
+    await pick(box, { placeholder: '[[y]]' });
+    expect(offered(box), 'after picking another, and the offered one not twice').to.deep.equal([
+      '[[x|title]]',
+      '[[x]]',
+      '[[y]]',
+    ]);
+    // Built up with chips: only where it ended is kept, once it is left.
+    await chip(box, 'upper');
+    await chip(box, 'slug');
+    expect(offered(box), 'no entry for a chip').to.have.length(3);
+    await pick(box, { placeholder: 'x' });
+    expect(offered(box)).to.deep.equal(['[[y|upper|slug]]', '[[x|title]]', '[[x]]', '[[y]]']);
+
+    const second = options(box, 'scope')[1].value;
+    await pick(box, { scope: second });
+    expect(form(box).data).to.deep.equal({ scope: second, placeholder: '[[x]]' });
+    expect(offered(box), 'in another build').to.deep.equal(['[[y|upper|slug]]', '[[x|title]]', '[[x]]', '[[z]]']);
+
+    box.remove();
+    const again = await open('kept');
+    expect(offered(again), 'in a new box for the same card').to.deep.equal([
+      '[[y|upper|slug]]',
+      '[[x|title]]',
+      '[[x]]',
+      '[[y]]',
+    ]);
+    const other = await open('another');
+    expect(offered(other), 'and not in another card').to.deep.equal(['[[x]]', '[[y]]']);
+  });
+
+  it('remembers ten at most, the newest first', async () => {
+    const box = await open('many');
+    for (let n = 1; n <= 12; n++) await pick(box, { placeholder: `x|add:${n}` });
+    const newest = [12, 11, 10, 9, 8, 7, 6, 5, 4, 3].map((n) => `[[x|add:${n}]]`);
+    expect(offered(box)).to.deep.equal([...newest, '[[x]]', '[[y]]']);
+  });
+
+  it('keeps the build chosen through a rebuild, and shows its full path', async () => {
+    const box = await open('paths');
+    const path = (): string => box.shadowRoot.querySelector('.path').textContent.trim();
+    expect(path()).to.equal('"paths" › Copy 1 of 2');
+    await pick(box, { scope: options(box, 'scope')[1].value });
+    expect(path()).to.equal('"paths" › Copy 2 of 2');
+    box.reports = reportsOf('paths');
     await settle(2);
-    const table = el.shadowRoot.querySelector('table.followed-in') as HTMLElement;
-    expect(table.scrollWidth, 'no wider than its column').to.be.at.most(360);
-    el.remove();
+    expect(path(), 'after a rebuild').to.equal('"paths" › Copy 2 of 2');
+    const fewer = reportsOf('paths');
+    fewer[0].sections.pop();
+    box.reports = fewer;
+    await settle(2);
+    expect(path(), 'the first when the build is gone').to.equal('"paths" › Copy 1 of 2');
+  });
+
+  it('works the picker out once, not for a state change', async () => {
+    const box = await open('idle');
+    const before = options(box, 'scope');
+    box.hass = stubHass({ 'sensor.tick': '1' });
+    await settle(2);
+    expect(options(box, 'scope')).to.equal(before);
+  });
+});
+
+describe("the template editor's placeholder tool (#667)", () => {
+  it('keeps the whole of a name typed without its brackets when a step is added', async () => {
+    const tool = document.createElement('decluttering-placeholder-tool') as any;
+    tool.config = { template: 't', default: [{ camera: 'porch' }], card: { type: 'markdown', content: '[[camera]]' } };
+    tool.hass = stubHass();
+    document.body.appendChild(tool);
+    await settle(2);
+    expect(tool.shadowRoot.querySelector('[slot="header"]').textContent).to.include('Try a placeholder');
+    await pick(tool, { placeholder: 'camera' });
+    expect(form(tool).data.placeholder).to.equal('[[camera]]');
+    await chip(tool, 'upper');
+    expect(form(tool).data.placeholder).to.equal('[[camera|upper]]');
+    expect(tool.shadowRoot.querySelector('table').textContent).to.include('PORCH');
   });
 });

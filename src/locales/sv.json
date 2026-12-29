@@ -409,8 +409,9 @@
   "report.unredacted": "Inget har tagits bort ur den här rapporten, eftersom kortet har redact: false. Varje lösenord, token, IP-adress, e-postadress och värdnamn står i den som det skrevs, så lägg inte upp den någonstans offentligt.",
   "report.show_markdown": "Visa Markdown",
   "report.show_formatted": "Visa formaterat",
+  "report_try.header": "Slå upp en platshållare",
   "report_try.scope": "Läs den i",
-  "report_try.hint": "Skriv en platshållare eller välj en, och se vad den ger i det valda bygget: kortet, en kopia av en upprepning, ett kort inuti det eller en postmalls ifyllnad. Den läses som det bygget läste den, mot Home Assistant som det är nu, och allt som rapporten skulle ta bort tas bort även här.",
+  "report_try.hint": "Skriv en platshållare eller välj en, och se vad den ger i det valda bygget: kortet, en kopia av en upprepning, ett kort inuti det eller en postmalls ifyllnad. Du kan utelämna [[ ]] runt den. Den läses som det bygget läste den, mot Home Assistant som det är nu, och allt som rapporten skulle ta bort tas bort även här.",
 
   "picker.card_description": "Återanvänd samma kortkonfiguration flera gånger med variabler för att städa upp din konfiguration.",
   "picker.published_description": "Ett kort byggt från decluttering-mallen \"{template}\".",

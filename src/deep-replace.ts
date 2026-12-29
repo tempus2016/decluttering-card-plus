@@ -344,6 +344,8 @@ export function budgetSpent(budget: { left: number; fills: number }): boolean {
  */
 const GROWTH_SHARE = 4;
 let growthLeft = Infinity;
+// How many times that room was too small for something.
+let growthRefused = 0;
 
 // Substitution is string surgery on JSON text, so anything inserted into a JSON string
 // has to be escaped for one. Without this a value containing a newline, a double quote
@@ -608,6 +610,7 @@ function substitutePass(
        */
       if (growth > budget.left || growth > growthLeft) {
         guardsMet += 1;
+        if (growth > growthLeft) growthRefused += 1;
         budget.left = 0;
         return match;
       }
@@ -1571,9 +1574,9 @@ const DOTTED_ASK = /(?:\[\[!?|\|(?:if:!?|or:))([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)
 /*
  * The same, and a name whose key is itself a placeholder - `[[m3.[[pet]]]]` (#489) - which
  * reads as `m3.[[`: which key is wanted is only known once the inner one is in, so every key
- * of the mapping is given.
+ * of the mapping is given. An `unless:` reads a dotted name as an `if:` does (#666).
  */
-const DOTTED_OR_PLACEHOLDER_ASK = /(?:\[\[!?|\|(?:if:!?|or:))([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+|\[\[)/g;
+const DOTTED_OR_PLACEHOLDER_ASK = /(?:\[\[!?|\|(?:(?:if|unless):!?|or:))([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+|\[\[)/g;
 
 function exposeFillValues(
   variableArray: VariablesConfig[],
@@ -1642,10 +1645,15 @@ const SETTLING = new Set<string>();
  * for `[[_show|merge:debug]]` - fills it in again with its own. A name found by a fill further
  * out is handed down as it was found, whatever a build further in sets, so a name not found
  * is taken the same way.
+ *
+ * A fill made while a name it reads was itself still being worked out (#666) found that name
+ * not there yet, and so may hold a wrong value for it. `waited` names those: the fill is what
+ * a build around the same unfinished names would get, and is no use once one of them is done.
  */
 interface Filled {
   entries: VariablesConfig[];
   reads: Map<string, unknown>;
+  waited: Set<string>;
 }
 const FILLED = new Map<string, Filled[]>();
 // The fills kept for one variable: builds that each set what it reads would each add one.
@@ -1697,6 +1705,16 @@ let guardsMet = 0;
  * that reads it.
  */
 let waitedOn: Set<string> | undefined;
+/*
+ * The same for the variable now being filled in (#666), less those whose own fill has ended on
+ * the way: that wait is over, and counting it would have the fill made again in every build
+ * further out.
+ */
+let fillWaitsOn: Set<string> | undefined;
+function waitOn(name: string): void {
+  waitedOn?.add(name);
+  fillWaitsOn?.add(name);
+}
 const nameOf = (key: string): string => key.slice(0, key.indexOf('\u0000'));
 // The values looked at since the one now being worked out was started, by name and value.
 let askedFor: Set<string> | undefined;
@@ -1893,6 +1911,137 @@ function sameReads(filled: Filled, values: Record<string, any>): boolean {
   return true;
 }
 
+// The names being worked out around what is being built now.
+const inProgress = (reading: Set<string> | undefined): Set<string> =>
+  new Set([...SETTLING, ...(reading ?? [])].map(nameOf));
+
+// Whether every name the fill waited on is still being worked out, so it would wait on them again (#666).
+function stillWaiting(filled: Filled, reading: Set<string> | undefined): boolean {
+  if (!filled.waited.size) return true;
+  const names = inProgress(reading);
+  return [...filled.waited].every((name) => names.has(name));
+}
+
+// The steps that read a name whether it has a value yet or not, besides the ones answersUnset knows.
+const CONDITION_STEP = /^(?:if|unless):/;
+const FILL_STEP = /^(?:with|repeat)(?::|$)/;
+
+// How many keys deep a dotted name goes at most: three, and the `chosen` of the last one.
+const MAX_KEYS_DEEP = 4;
+
+// A value's placeholders, each with whatever is nested in it, less its own brackets.
+function wholePlaceholders(text: string): string[] {
+  const found: string[] = [];
+  for (let at = text.indexOf('[['); at !== -1; at = text.indexOf('[[', at)) {
+    const close = closingBracket(text, at);
+    if (close === -1) break;
+    found.push(text.slice(at + 2, close));
+    at = close + 2;
+  }
+  return found;
+}
+
+/*
+ * How many times the variable `own` has to be filled in again because its fill answered for one
+ * of its own dotted names too soon (#666): once for each key on the longest way from one to
+ * another, and none when nothing was. Inside its fill `m.a` is not there yet. A plain `[[m.a]]`
+ * waits for the build around it, but `[[m.a|is:both]]`, `[[x|if:m.a]]` and `[[m.a?]]` have an
+ * answer for a name with no value, and gave it - by way of other variables too. Keys that lead
+ * back to themselves have no one answer to settle on, so those keep what the first fill gave.
+ *
+ * Names are followed key by key: with `m: '[[_m|merge:extra]]'`, `m.a` is what `_m.a` and
+ * `extra.a` read, not what the rest of those mappings does. An item template is read whole. One
+ * of the mapping's names handed straight to a `with:` or `repeat:` counts, as the body may ask
+ * anything of it; one only somewhere in the list or body they bring in does not, or a mapping
+ * that reaches a menu's entries would be filled in twice for every card (#527).
+ */
+function refillsNeeded(
+  own: string,
+  raw: string,
+  values: Record<string, any>,
+  itemTemplates: Record<string, TemplateConfig>,
+): number {
+  const isOwn = (path: string): boolean => path.startsWith(`${own}.`);
+  // Each name met: the names it reads, those whose value it takes on, and those read by a step that answers.
+  const met = new Map<string, { reads: string[]; takes: string[]; answers: string[] }>();
+  const waiting = [own];
+  for (let path = waiting.pop(); path !== undefined; path = waiting.pop()) {
+    if (met.has(path)) continue;
+    const reads: string[] = [];
+    const takes: string[] = [];
+    const answers: string[] = [];
+    met.set(path, { reads, takes, answers });
+    let name = isOwn(path) ? own : path;
+    while (name && !Object.prototype.hasOwnProperty.call(values, name)) {
+      name = name.slice(0, Math.max(0, name.lastIndexOf('.')));
+    }
+    if (!name) continue;
+    const isTemplate =
+      Object.prototype.hasOwnProperty.call(itemTemplates, name) && (itemTemplates[name] as any)?.item === values[name];
+    const value = name === own ? raw : isTemplate ? itemTemplates[name] : values[name];
+    // The part of the name still to be found in what the value fills to. A written-out mapping without it has none.
+    const key = isTemplate ? '' : path.slice(name.length);
+    if (!value || (typeof value !== 'string' && (typeof value !== 'object' || key))) continue;
+    // `x: '[[y.a]]'` and `y: '[[x.b]]'` add a key each way round, for ever: past this there is no such name.
+    if (key.split('.').length - 1 > MAX_KEYS_DEEP) continue;
+    for (const inside of wholePlaceholders(typeof value === 'string' ? value : placeholderJson(value))) {
+      const steps = inside.split(/\||\]\]/);
+      const fills = steps.some((step) => FILL_STEP.test(step));
+      const answering = steps.some((step) => isOptional(step) || answersUnset(step) || CONDITION_STEP.test(step));
+      for (const word of readableInside(inside).match(NAME_IN_PLACEHOLDER) ?? []) {
+        const read = word + key;
+        reads.push(read);
+        waiting.push(read);
+        if (!fills) takes.push(read);
+        if (fills ? isOwn(read) : answering) answers.push(read);
+      }
+    }
+  }
+  // The names that lead back to one of the mapping's own.
+  const leadsBack = new Set([...met.keys()].filter(isOwn));
+  for (let before = 0; before !== leadsBack.size;) {
+    before = leadsBack.size;
+    for (const [path, { takes }] of met) if (takes.some((each) => leadsBack.has(each))) leadsBack.add(path);
+  }
+  if (![...met.values()].some(({ answers }) => answers.some((each) => leadsBack.has(each)))) return 0;
+  // How many of the own names are on the longest way on from each name.
+  const ahead = new Map<string, number>();
+  const open = new Set<string>();
+  let circular = false;
+  const count = (path: string): number => {
+    const known = ahead.get(path);
+    if (known !== undefined) return known;
+    // Round to a name it came from: a loop only when one of the mapping's own is in it.
+    if (open.has(path)) {
+      const loop = [...open].slice([...open].indexOf(path));
+      if (loop.some(isOwn)) circular = true;
+      return 0;
+    }
+    open.add(path);
+    let most = 0;
+    for (const each of met.get(path)?.reads ?? []) most = Math.max(most, count(each) + (isOwn(each) ? 1 : 0));
+    open.delete(path);
+    ahead.set(path, most);
+    return most;
+  };
+  let needed = 0;
+  for (const path of met.keys()) if (isOwn(path)) needed = Math.max(needed, count(path) + 1);
+  if (circular) return 0;
+  // Which key `m.[[pet]]` reads is not known here, so it is filled in until nothing changes.
+  return met.has(`${own}.`) ? Infinity : needed;
+}
+
+// The most a mapping is filled in again, and all the mappings of one build between them: ones that
+// read each other are filled in inside each other's fills, so what each takes multiplies.
+const MAX_REFILLS = 8;
+const MAX_BUILD_REFILLS = 128;
+let refillsLeft = MAX_BUILD_REFILLS;
+/*
+ * What those may add to the text between them. Kept apart from the room the build shares (see
+ * growthLeft), so filling a big mapping in again never leaves less of it for the rest.
+ */
+let refillRoom = 0;
+
 /*
  * A variable whose value is a placeholder - `alert: '[[mdi|merge:fr]]'`, or just `'[[mdi]]'` -
  * is a mapping only once it is filled in, so the dotted names a written-out mapping gives
@@ -1905,10 +2054,13 @@ function exposeSettledMappings(
   content: unknown,
   values: Record<string, any>,
   itemTemplates: Record<string, TemplateConfig>,
-  settleText: (text: string) => unknown,
+  // Fills a text in, with dotted names of its own to go under everything already set.
+  settleText: (text: string, under?: VariablesConfig[]) => unknown,
   // Whether values are shared with other builds (#471), to be copied before anything is added.
   shared = false,
   untouched?: VariablesConfig[],
+  // The values being worked out around this build, by name and value.
+  reading?: Set<string>,
 ): Record<string, any> {
   // Most builds have no variable that is a placeholder and something reaching into it: said without reading the config.
   const candidates = placeholderNames(values, shared);
@@ -1929,24 +2081,63 @@ function exposeSettledMappings(
     const settling = `${name}\u0000${raw}`;
     askedFor?.add(SETTLING_MARK + settling);
     if (SETTLING.has(settling)) {
-      waitedOn?.add(name);
+      waitOn(name);
       continue;
     }
     // Filled in already from the same values: what it gave, without filling it in again.
     const kept = FILLED.get(settling);
-    let entries = kept?.find((each) => sameReads(each, values))?.entries;
+    const known = kept?.find((each) => sameReads(each, values) && stillWaiting(each, reading));
+    let entries = known?.entries;
+    // What it waited on, whatever is worked out with it waited on too.
+    known?.waited.forEach(waitOn);
     if (!entries) {
       SETTLING.add(settling);
       const room = growthLeft;
       const spentBefore = spentOnKept;
-      let filled: unknown;
+      const waitedAround = fillWaitsOn;
+      const waited = new Set<string>();
+      fillWaitsOn = waited;
       try {
-        filled = settleText(raw);
+        entries = dottedEntries(name, settleText(raw));
+        /*
+         * A key that reads another of the same mapping through a step was answered before that
+         * one was there (#666). So the mapping is filled in again with what the last fill gave
+         * it. One that does not settle keeps what the first fill gave.
+         */
+        const cost = room - growthLeft;
+        const needed = entries.length ? refillsNeeded(name, raw, values, itemTemplates) : 0;
+        let last = entries;
+        for (let refill = 1; refill <= Math.min(needed, MAX_REFILLS); refill += 1) {
+          if (refillsLeft <= 0 || refillRoom < cost) break;
+          refillsLeft -= 1;
+          const roomAround = growthLeft;
+          const keptAround = spentOnKept;
+          const refused = growthRefused;
+          const given = Math.min(roomAround, refillRoom);
+          growthLeft = given;
+          let next: VariablesConfig[];
+          try {
+            next = dottedEntries(name, settleText(raw, last));
+          } finally {
+            refillRoom -= given - growthLeft;
+            growthLeft = roomAround;
+            spentOnKept = keptAround;
+          }
+          if (growthRefused !== refused) break;
+          const settled = JSON.stringify(next) === JSON.stringify(last);
+          if (settled || refill === needed) entries = next;
+          if (settled) break;
+          last = next;
+        }
       } finally {
         SETTLING.delete(settling);
+        fillWaitsOn = waitedAround;
+        // The wait on its own name ends here, unless that is being worked out further out as well.
+        if (waited.has(name) && !inProgress(reading).has(name)) waited.delete(name);
+        if (waitedAround) for (const each of waited) waitedAround.add(each);
       }
-      entries = dottedEntries(name, filled);
-      const fill = { entries, reads: readsOf(name, raw, values, itemTemplates) };
+      const reads = readsOf(name, raw, values, itemTemplates);
+      const fill = { entries, reads, waited: new Set([...waited].filter((each) => reads.has(each))) };
       if (!kept || kept.length < MAX_FILLS_KEPT) {
         if (kept) kept.push(fill);
         else FILLED.set(settling, [fill]);
@@ -2218,16 +2409,26 @@ function deepReplaceBody(
       content,
       values,
       itemTemplates,
-      (text) =>
+      (text, under) =>
         forThisBuild(() =>
-          deepReplace(handed(), {}, text, templateName, hass, true, undefined, depth + 1, undefined, shield, true, {
-            ...extras,
-            tooDeep: extras?.tooDeep,
-            skippedDefaults,
-          }),
+          deepReplace(
+            under ? [...handed(), ...under] : handed(),
+            {},
+            text,
+            templateName,
+            hass,
+            true,
+            undefined,
+            depth + 1,
+            undefined,
+            shield,
+            true,
+            { ...extras, tooDeep: extras?.tooDeep, skippedDefaults },
+          ),
         ),
       !!shared && values === shared(),
       untouched(),
+      extras?.reading,
     );
   }
 
@@ -2812,7 +3013,7 @@ function deepReplaceBody(
     const key = `${name}\u0000${typeof raw === 'string' ? raw : ''}`;
     askedFor?.add(key);
     if (reading.has(key)) {
-      waitedOn?.add(name);
+      waitOn(name);
       return raw;
     }
     reading.add(key);
@@ -3363,7 +3564,11 @@ function deepReplace(
     );
   // The fills remembered for builds further in go when the outermost one is done.
   building += 1;
-  if (building === 1) growthLeft = GROWTH_SHARE * MAX_OUTPUT_LENGTH;
+  if (building === 1) {
+    growthLeft = GROWTH_SHARE * MAX_OUTPUT_LENGTH;
+    refillsLeft = MAX_BUILD_REFILLS;
+    refillRoom = MAX_OUTPUT_LENGTH;
+  }
   /*
    * Where its `log` steps write (#557): a card with `debug:` set hands its name in on the trace -
    * even for a build it keeps quiet while the dashboard's library loads, which is still the card's

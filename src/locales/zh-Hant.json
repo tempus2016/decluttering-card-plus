@@ -409,8 +409,9 @@
   "report.unredacted": "此報告未移除任何內容，因為面板設有 redact: false。所有密碼、權杖、IP 位址、電子郵件地址與主機都依原樣保留，請勿張貼到任何公開場所。",
   "report.show_markdown": "顯示 Markdown",
   "report.show_formatted": "顯示格式化內容",
+  "report_try.header": "查詢預留位置",
   "report_try.scope": "讀取範圍",
-  "report_try.hint": "輸入或選擇一個預留位置，查看它在所選建構中的結果：面板本身、某份重複副本、其內部的面板，或項目模板的填入值。讀取方式與該次建構相同，並依 Home Assistant 目前的狀態；報告會移除的內容在此也會移除。",
+  "report_try.hint": "輸入或選擇一個預留位置，查看它在所選建構中的結果：面板本身、某份重複副本、其內部的面板，或項目模板的填入值。兩側的 [[ ]] 可以省略。讀取方式與該次建構相同，並依 Home Assistant 目前的狀態；報告會移除的內容在此也會移除。",
 
   "picker.card_description": "透過變數多次重複使用相同的面板設定，精簡您的設定。",
   "picker.published_description": "由 decluttering 模板「{template}」建構的面板。",

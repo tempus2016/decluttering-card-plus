@@ -409,8 +409,9 @@
   "report.unredacted": "Intet er fjernet fra denne rapport, fordi kortet har redact: false. Alle adgangskoder, tokens, IP-adresser, e-mailadresser og værter står, som de er skrevet, så læg den ikke op offentligt.",
   "report.show_markdown": "Vis Markdown",
   "report.show_formatted": "Vis formateret",
+  "report_try.header": "Slå en pladsholder op",
   "report_try.scope": "Læs den i",
-  "report_try.hint": "Skriv en pladsholder eller vælg en, og se, hvad den giver i den valgte opbygning: kortet, en kopi af en gentagelse, et kort indeni eller en elementskabelons udfyldning. Den læses, som den opbygning læste den, mod Home Assistant, som det er nu, og alt, hvad rapporten ville fjerne, fjernes også her.",
+  "report_try.hint": "Skriv en pladsholder eller vælg en, og se, hvad den giver i den valgte opbygning: kortet, en kopi af en gentagelse, et kort indeni eller en elementskabelons udfyldning. Du kan udelade [[ ]] omkring den. Den læses, som den opbygning læste den, mod Home Assistant, som det er nu, og alt, hvad rapporten ville fjerne, fjernes også her.",
 
   "picker.card_description": "Genbrug den samme kortkonfiguration flere gange med variabler for at rydde op i din konfiguration.",
   "picker.published_description": "Et kort bygget fra decluttering-skabelonen \"{template}\".",

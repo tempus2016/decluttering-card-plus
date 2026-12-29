@@ -57,3 +57,34 @@ export function listPlaceholders(template: unknown): string[] {
   }
   return out;
 }
+
+const PLAIN_NAME = /^\[\[([\p{L}\p{N}_-]+)\]\]$/u;
+
+/** The variables among some placeholders: those that are one name in brackets and nothing more. */
+export function plainNames(placeholders: string[]): string[] {
+  return placeholders.map((each) => PLAIN_NAME.exec(each)?.[1]).filter((name): name is string => name !== undefined);
+}
+
+function balanced(text: string): boolean {
+  let depth = 0;
+  for (const each of text.match(/\[\[|\]\]/g) ?? []) {
+    depth += each === '[[' ? 1 : -1;
+    if (depth < 0) return false;
+  }
+  return depth === 0;
+}
+
+/*
+ * What was typed into a placeholder box, with its brackets put on when they were left out
+ * (#667): `cam` is the variable, not the word. Text that holds a placeholder further along is
+ * one itself only when it starts the way one does - `cam|default:[[x]]`, or `my_map.[[key]]`
+ * when `my_map` is a variable. `sensor.[[room]]` and `is [[x]]` are text, and left as typed.
+ */
+export function asPlaceholder(typed: string, names: string[]): string {
+  const text = typed.trim();
+  if (!text) return '';
+  if (!text.includes('[[') && !text.includes(']]')) return `[[${text}]]`;
+  const start = /^([\p{L}\p{N}_-]+)([|.])/u.exec(text);
+  if (!start || !balanced(text)) return typed;
+  return start[2] === '|' || names.includes(start[1]) ? `[[${text}]]` : typed;
+}

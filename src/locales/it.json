@@ -409,8 +409,9 @@
   "report.unredacted": "Nulla è stato tolto da questo report, perché la scheda ha redact: false. Ogni password, token, indirizzo IP, indirizzo email e host è presente così come è scritto, quindi non pubblicarlo da nessuna parte in pubblico.",
   "report.show_markdown": "Mostra il Markdown",
   "report.show_formatted": "Mostralo formattato",
+  "report_try.header": "Cerca un segnaposto",
   "report_try.scope": "Leggilo in",
-  "report_try.hint": "Scrivi un segnaposto o scegline uno, e guarda cosa dà nella costruzione scelta: la scheda, una copia di una ripetizione, una scheda al suo interno o la compilazione di un modello di elemento. Viene letto come l'ha letto quella costruzione, rispetto a Home Assistant così com'è ora, e tutto ciò che il report toglierebbe viene tolto anche qui.",
+  "report_try.hint": "Scrivi un segnaposto o scegline uno, e guarda cosa dà nella costruzione scelta: la scheda, una copia di una ripetizione, una scheda al suo interno o la compilazione di un modello di elemento. Le [[ ]] intorno si possono omettere. Viene letto come l'ha letto quella costruzione, rispetto a Home Assistant così com'è ora, e tutto ciò che il report toglierebbe viene tolto anche qui.",
 
   "picker.card_description": "Riusa più volte la stessa configurazione di scheda con variabili per semplificare la tua configurazione.",
   "picker.published_description": "Una scheda costruita dal modello di decluttering \"{template}\".",

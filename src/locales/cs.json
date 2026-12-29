@@ -409,8 +409,9 @@
   "report.unredacted": "Z této zprávy nebylo nic odebráno, protože karta má redact: false. Všechna hesla, tokeny, IP adresy, e-mailové adresy a hostitelé jsou v ní tak, jak byly zapsány, takže ji nikde veřejně nezveřejňujte.",
   "report.show_markdown": "Zobrazit Markdown",
   "report.show_formatted": "Zobrazit formátovaně",
+  "report_try.header": "Vyhledat zástupný symbol",
   "report_try.scope": "Číst v",
-  "report_try.hint": "Napište nebo vyberte zástupný symbol a podívejte se, co dá ve zvoleném sestavení: karta, kopie opakování, karta uvnitř nebo vyplnění šablony položky. Čte se stejně, jako ho četlo dané sestavení, proti současnému stavu Home Assistantu, a cokoli, co by zpráva odebrala, se odebere i zde.",
+  "report_try.hint": "Napište nebo vyberte zástupný symbol a podívejte se, co dá ve zvoleném sestavení: karta, kopie opakování, karta uvnitř nebo vyplnění šablony položky. Závorky [[ ]] kolem něj lze vynechat. Čte se stejně, jako ho četlo dané sestavení, proti současnému stavu Home Assistantu, a cokoli, co by zpráva odebrala, se odebere i zde.",
 
   "picker.card_description": "Použijte stejnou konfiguraci karty vícekrát s proměnnými a zpřehledněte svou konfiguraci.",
   "picker.published_description": "Karta sestavená ze šablony decluttering „{template}“.",
