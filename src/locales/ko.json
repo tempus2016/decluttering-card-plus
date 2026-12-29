@@ -73,6 +73,7 @@
   "editor.result_header": "결과",
   "editor.result_copies": " (사본 1/{total})",
   "editor.result_hint": "모든 변수를 채운 상태로 이 카드가 빌드하는 {kind}. 아직 [[name]]으로 남은 것은 값을 받지 못한 변수입니다.",
+  "editor.settling": "업데이트 중…",
   "editor.result_error": "결과를 계산할 수 없습니다: {error}",
   "editor.source_borrowed": "이 템플릿은 다른 대시보드에서 빌려온 것이므로 그곳에서 편집합니다.",
   "editor.source_declared": "이 대시보드의 decluttering_templates에 정의되어 있습니다.",

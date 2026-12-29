@@ -73,6 +73,7 @@
   "editor.result_header": "Resultaat",
   "editor.result_copies": " (kopie 1 van {total})",
   "editor.result_hint": "Het resultaat ({kind}) van deze kaart, met alle variabelen ingevuld. Alles wat nog als [[name]] geschreven staat, is een variabele waar niets een waarde aan geeft.",
+  "editor.settling": "Bijwerken…",
   "editor.result_error": "Het resultaat kon niet worden bepaald: {error}",
   "editor.source_borrowed": "Dit sjabloon is geleend van een ander dashboard en wordt daar bewerkt.",
   "editor.source_declared": "Gedefinieerd in de decluttering_templates van dit dashboard.",

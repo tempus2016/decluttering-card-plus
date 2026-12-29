@@ -73,6 +73,7 @@
   "editor.result_header": "Résultat",
   "editor.result_copies": " (copie 1 sur {total})",
   "editor.result_hint": "Le {kind} que cette carte construit, avec toutes les variables remplies. Ce qui apparaît encore comme [[name]] est une variable à laquelle rien n'a donné de valeur.",
+  "editor.settling": "Mise à jour…",
   "editor.result_error": "Impossible de calculer le résultat : {error}",
   "editor.source_borrowed": "Ce modèle est emprunté à un autre tableau de bord, c'est donc là qu'il se modifie.",
   "editor.source_declared": "Défini dans le decluttering_templates de ce tableau de bord.",

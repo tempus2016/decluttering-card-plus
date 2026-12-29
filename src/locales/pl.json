@@ -73,6 +73,7 @@
   "editor.result_header": "Wynik",
   "editor.result_copies": " (kopia 1 z {total})",
   "editor.result_hint": "To, co buduje ta karta ({kind}), z wstawionymi wszystkimi zmiennymi. Wszystko, co nadal ma postać [[name]], to zmienna, której nic nie nadało wartości.",
+  "editor.settling": "Aktualizowanie…",
   "editor.result_error": "Nie udało się ustalić wyniku: {error}",
   "editor.source_borrowed": "Ten szablon jest zapożyczony z innego dashboardu, więc edytuje się go tam.",
   "editor.source_declared": "Zdefiniowany w decluttering_templates tego dashboardu.",

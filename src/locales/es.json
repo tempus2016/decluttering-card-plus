@@ -73,6 +73,7 @@
   "editor.result_header": "Resultado",
   "editor.result_copies": " (copia 1 de {total})",
   "editor.result_hint": "El {kind} que construye esta tarjeta, con todas las variables puestas. Lo que aún aparezca como [[name]] es una variable a la que nada dio valor.",
+  "editor.settling": "Actualizando…",
   "editor.result_error": "No se pudo calcular el resultado: {error}",
   "editor.source_borrowed": "Esta plantilla está prestada de otro panel, así que se edita allí.",
   "editor.source_declared": "Definida en el decluttering_templates de este panel.",

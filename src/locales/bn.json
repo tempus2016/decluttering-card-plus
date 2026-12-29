@@ -73,6 +73,7 @@
   "editor.result_header": "ফলাফল",
   "editor.result_copies": " ({total}টির মধ্যে কপি 1)",
   "editor.result_hint": "এই কার্ড যে {kind} তৈরি করে, প্রতিটি ভেরিয়েবল বসিয়ে। যা এখনো [[name]] হিসেবে লেখা আছে তা এমন ভেরিয়েবল যার কোনো মান দেওয়া হয়নি।",
+  "editor.settling": "আপডেট হচ্ছে…",
   "editor.result_error": "ফলাফল বের করা যায়নি: {error}",
   "editor.source_borrowed": "এই টেমপ্লেট অন্য ড্যাশবোর্ড থেকে ধার করা, তাই সেখানেই সম্পাদনা করা হয়।",
   "editor.source_declared": "এই ড্যাশবোর্ডের decluttering_templates-এ সংজ্ঞায়িত।",

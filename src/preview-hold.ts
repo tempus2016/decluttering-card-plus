@@ -29,6 +29,8 @@ let editors = 0;
 let openings = 0;
 // How long the build took that switched the pause on by itself (#456), while that pause holds.
 let slowMs: number | undefined;
+// How long the last preview build took (#646), 0 with no editor open.
+let lastMs = 0;
 
 /*
  * #456: a build this slow, with a card editor open, switches the pause on by itself. Every
@@ -92,6 +94,7 @@ export function setPreviewPaused(value: boolean): void {
  * at once, as builds happen while the editor and card are drawing themselves.
  */
 export function notePreviewBuild(ms: number): void {
+  lastMs = editors === 0 ? 0 : ms;
   if (paused || editors === 0 || !(ms >= SLOW_PREVIEW_MS)) return;
   paused = true;
   slowMs = Math.round(ms);
@@ -101,6 +104,11 @@ export function notePreviewBuild(ms: number): void {
 /** How long the build took that paused the preview by itself, while that pause is on (#456). */
 export function previewSlowPause(): number | undefined {
   return paused ? slowMs : undefined;
+}
+
+/** How long an edit's preview build can be expected to take: as long as the last did, and nothing while paused (#646). */
+export function previewBuildMs(): number {
+  return paused || editors === 0 ? 0 : lastMs;
 }
 
 /** Builds every held preview once, with the config it has now. */
@@ -122,6 +130,7 @@ export function resetPreviewHold(): void {
   editors = 0;
   openings = 0;
   slowMs = undefined;
+  lastMs = 0;
 }
 
 /**

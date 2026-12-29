@@ -73,6 +73,7 @@
   "editor.result_header": "نتیجہ",
   "editor.result_copies": " (نقل 1 از {total})",
   "editor.result_hint": "وہ {kind} جو یہ کارڈ بناتا ہے، ہر متغیر بھرنے کے بعد۔ جو اب بھی [[name]] کی شکل میں لکھا ہے وہ ایسا متغیر ہے جسے کسی نے قدر نہیں دی۔",
+  "editor.settling": "اپ ڈیٹ ہو رہا ہے…",
   "editor.result_error": "نتیجہ معلوم نہیں ہو سکا: {error}",
   "editor.source_borrowed": "یہ ٹیمپلیٹ کسی دوسرے ڈیش بورڈ سے لیا گیا ہے، اس لیے اس میں ترمیم وہیں ہوتی ہے۔",
   "editor.source_declared": "اس ڈیش بورڈ کے decluttering_templates میں تعریف شدہ۔",

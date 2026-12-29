@@ -73,6 +73,7 @@
   "editor.result_header": "結果",
   "editor.result_copies": " (コピー 1 / {total})",
   "editor.result_hint": "このカードがビルドする {kind} で、すべての変数が代入済みです。[[name]] のまま残っているものは、値が与えられていない変数です。",
+  "editor.settling": "更新中…",
   "editor.result_error": "結果を算出できませんでした: {error}",
   "editor.source_borrowed": "このテンプレートは別のダッシュボードから借りているため、そちらで編集します。",
   "editor.source_declared": "このダッシュボードの decluttering_templates で定義されています。",

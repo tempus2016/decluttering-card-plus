@@ -73,6 +73,7 @@
   "editor.result_header": "結果",
   "editor.result_copies": "（第 1 份，共 {total} 份）",
   "editor.result_hint": "此面板建構出的{kind}，所有變數皆已代入。仍寫作 [[name]] 的部分，表示該變數沒有任何值。",
+  "editor.settling": "正在更新…",
   "editor.result_error": "無法計算結果：{error}",
   "editor.source_borrowed": "此模板借用自其他儀表板，請在該處編輯。",
   "editor.source_declared": "定義於此儀表板的 decluttering_templates 中。",

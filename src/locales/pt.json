@@ -73,6 +73,7 @@
   "editor.result_header": "Resultado",
   "editor.result_copies": " (cópia 1 de {total})",
   "editor.result_hint": "O {kind} que este cartão constrói, com todas as variáveis aplicadas. O que ainda aparecer como [[name]] é uma variável a que nada deu valor.",
+  "editor.settling": "A atualizar…",
   "editor.result_error": "Não foi possível calcular o resultado: {error}",
   "editor.source_borrowed": "Este modelo é emprestado de outro painel, por isso é lá que se edita.",
   "editor.source_declared": "Definido em decluttering_templates deste painel.",

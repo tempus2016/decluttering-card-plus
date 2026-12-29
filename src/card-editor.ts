@@ -34,6 +34,15 @@ import {
 import { BuildCache, buildKey } from './card-editor/build-cache';
 import { registryKey, sameRegistry } from './registry-index';
 
+/*
+ * #646: an editor or a preview that takes this long to work an edit out shows the edit first.
+ * Doing both in one go froze the page with the field still at its old value, for seconds with
+ * a big template, so the click looked lost and was made again. The wait also lets quick
+ * changes, and typing, be worked out once at the end.
+ */
+const SLOW_EDIT_MS = 100;
+const SHOW_FIRST_MS = 250;
+
 // #430: how long the Result waits after a change before it is built.
 const RESULT_WAIT_MS = 250;
 import { hassLanguage, translatedTemplates } from './translations';
@@ -95,10 +104,12 @@ import {
   OnErrorMode,
 } from './card-editor/advanced';
 import { EditorHidden, editorHidden, withoutFields } from './card-editor/hide';
+import { FillExtras, SharedFills } from './card-editor/shared-fills';
 import {
   DefaultPlaces,
   defaultText,
   fillAllowed,
+  primeFills,
   defaultFiller,
   ResetTarget,
   matchesDefault,
@@ -118,6 +129,7 @@ import { buildTime, previewLines, PreviewLine, previewModes, PreviewMode } from 
 import {
   notePreviewBuild,
   onPreviewHold,
+  previewBuildMs,
   previewEditorOpened,
   previewPauseOn,
   previewSlowPause,
@@ -370,6 +382,25 @@ const HOST_SELECTOR = /:host|\.decluttering-container/;
 export class DeclutteringCardEditor extends LitElement implements LovelaceCardEditor {
   static get styles(): CSSResult {
     return css`
+      /* Takes no room, and stays in sight however far down the form the edit was (#646). */
+      .settling {
+        position: sticky;
+        top: 0;
+        height: 0;
+        z-index: 5;
+        display: flex;
+        justify-content: flex-end;
+        align-items: flex-start;
+        pointer-events: none;
+      }
+      .settling span {
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 12px;
+        line-height: 16px;
+        background: var(--primary-color);
+        color: var(--text-primary-color);
+      }
       /* Code stays left to right inside a right-to-left sentence. */
       code {
         direction: ltr;
@@ -985,6 +1016,17 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
   private _unsentOnLeave = false;
   // #567: the delay a `preview_on: <ms>` hold waits out, restarted by each change.
   private _unsentTimer?: ReturnType<typeof setTimeout>;
+  // #646: whether the edit is shown but nothing it changes is worked out yet, and how long that last took.
+  @state() private _settling = false;
+  private _settleTimer?: ReturnType<typeof setTimeout>;
+  private _editMs = 0;
+  // Whether the config has changed since that was measured.
+  private _edited = false;
+  // What the form last showed, for a field whose value is not worked out yet.
+  private _lastData: Record<string, unknown> = {};
+  // What this editor's fills came to with the card as it is, and with the card as it was before.
+  private _fills?: { key: unknown[]; fills: SharedFills };
+  private _fillsBefore?: SharedFills;
   // Any edit the editor sends carries the held one with it, so the hold ends there.
   private _sentSomething = (ev: Event): void => {
     if (ev.composedPath()[0] !== this) return;
@@ -1045,10 +1087,13 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
     super.disconnectedCallback();
     this.removeEventListener('config-changed', this._sentSomething);
     window.removeEventListener('pointerdown', this._pressedOutside, true);
+    window.removeEventListener('click', this._pressedOutside, true);
     // A detached editor fires nothing; a press outside or the next edit still sends the held value.
     clearTimeout(this._unsentTimer);
     this._unsentTimer = undefined;
     this._unsentOnLeave = false;
+    clearTimeout(this._settleTimer);
+    this._settling = false;
     clearTimeout(this._copiedTimer);
     this._copiedTimer = undefined;
     this._stopLanguageListener?.();
@@ -1063,6 +1108,8 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
     super.connectedCallback();
     this.addEventListener('config-changed', this._sentSomething);
     window.addEventListener('pointerdown', this._pressedOutside, true);
+    // A button pressed with the keyboard sends a click alone.
+    window.addEventListener('click', this._pressedOutside, true);
     if (!this._holdStops.length) {
       this._holdStops = [
         onPreviewHold((event) => {
@@ -1074,6 +1121,8 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
     }
     this._stopLanguageListener ??= onLanguageLoaded(() => {
       this._builds.clear();
+      this._fills = undefined;
+      this._fillsBefore = undefined;
       // The schemas are in the language that was there when they were made.
       this._drawn.clear();
       this.requestUpdate();
@@ -1124,7 +1173,7 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
     if (!template || written === undefined || Array.isArray(written)) return { declaration, unresolved: false };
     const key = JSON.stringify([this._config?.template, written, this._config?.variables]);
     const cached = this._allowedFills.get(declaration.name);
-    if (cached && cached.key === key) return cached;
+    if (cached && (this._settling || cached.key === key)) return cached;
     const { extras, hass } = this._defaultReads(template);
     const filled = fillAllowed(
       declaration,
@@ -1174,6 +1223,7 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
       this._leftBehind = new Map();
     }
     this._config = config;
+    this._edited = true;
   }
 
   /** Everything remembered about the card that was being edited, let go when another card's config arrives. */
@@ -1217,6 +1267,24 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
    * asks that state be settled before render rather than changed during it - doing this in
    * render schedules another update from inside the one in progress.
    */
+  // Times what an edit takes to work out, which decides whether the next one is shown first (#646).
+  protected performUpdate(): void {
+    const settling = this._settling;
+    const builds = this._builds.builds;
+    this._builds.behind = settling;
+    const start = performance.now();
+    try {
+      super.performUpdate();
+    } finally {
+      this._builds.behind = false;
+      if (!settling && this._builds.builds !== builds) {
+        const took = performance.now() - start;
+        this._editMs = this._edited ? took : Math.max(took, this._editMs);
+        this._edited = false;
+      }
+    }
+  }
+
   protected willUpdate(): void {
     if (!this.hass || !this._config) return;
 
@@ -1256,7 +1324,8 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
    */
   private _noteLeftBehind(): void {
     const edit = this._pendingEdit;
-    if (!edit || !this._templates) return;
+    // Left until the edit is worked out: the fields it leaves behind are only known then (#646).
+    if (!edit || !this._templates || this._settling) return;
     this._pendingEdit = undefined;
     const before = edit.before as VariablesConfig[] | VariablesConfig | undefined;
     const after = edit.after as VariablesConfig[] | VariablesConfig | undefined;
@@ -1267,7 +1336,10 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
       .filter((declaration) => !isCardDeclaration(declaration))
       .map((declaration) => declaration.name);
     const { places, extras, hass } = this._defaultReads(template);
-    const found = leftBehind(declared, before, after, template, hass, extras, places);
+    const found = leftBehind(declared, before, after, template, hass, extras, places, {
+      ...extras,
+      fills: this._fillsBefore,
+    });
     if (!found.length && !this._leftBehind.size) return;
     this._leftBehind = nextNotes(this._leftBehind, changed, found, new Set(declared));
   }
@@ -1275,7 +1347,7 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
   /** What a default is worked out with in this editor: where the card sits, the item templates, and the states it rebuilds on. */
   private _defaultReads(template: TemplateConfig | undefined): {
     places: DefaultPlaces;
-    extras: BuildExtras;
+    extras: FillExtras;
     // The scoped hass a build reads, which is not quite the editor's own.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     hass: any;
@@ -1292,25 +1364,46 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
     const name = this._config?.template;
     const scopedFor = (block: Record<string, VariablesConfig[]>): VariablesConfig[] | undefined =>
       typeof name === 'string' && Object.prototype.hasOwnProperty.call(block, name) ? block[name] : undefined;
-    return {
-      places: {
-        section,
-        dashboard: collectDefaults(ll),
-        library: library.defaults,
-        // Own entries only: a template called `constructor` has none of Object's.
-        dashboardScoped: scopedFor(collectTemplateDefaults(ll)),
-        libraryScoped: scopedFor(library.templateDefaults),
-      },
-      extras: { itemTemplates: itemTemplatesOf(ll), context: sourceContext(ll) },
-      // Read with the states the card rebuilds on, as the shown defaults are (#411).
-      hass: withStateScope(this.hass, this._rebuildOnFor(template)),
+    const places: DefaultPlaces = {
+      section,
+      dashboard: collectDefaults(ll),
+      library: library.defaults,
+      // Own entries only: a template called `constructor` has none of Object's.
+      dashboardScoped: scopedFor(collectTemplateDefaults(ll)),
+      libraryScoped: scopedFor(library.templateDefaults),
     };
+    const extras: BuildExtras = { itemTemplates: itemTemplatesOf(ll), context: sourceContext(ll) };
+    // Read with the states the card rebuilds on, as the shown defaults are (#411).
+    const hass = withStateScope(this.hass, this._rebuildOnFor(template));
+    return { places, extras: { ...extras, fills: this._sharedFills(template, places, hass, extras) }, hass };
+  }
+
+  /*
+   * #646: what the texts this editor fills in come to, kept until anything a build reads
+   * changes. Everything the fields are about to ask for is filled in as it is made, so an
+   * edit costs a build or two rather than one or more for every field.
+   */
+  private _sharedFills(
+    template: TemplateConfig | undefined,
+    places: DefaultPlaces,
+    hass: unknown,
+    extras: BuildExtras,
+  ): SharedFills | undefined {
+    if (!template || !this.hass) return undefined;
+    const key = this._readsKey(template);
+    if (this._fills && sameRegistry(this._fills.key, key)) return this._fills.fills;
+    this._fillsBefore = this._fills?.fills;
+    const fills = new SharedFills();
+    this._fills = { key, fills };
+    const declarations = getDeclarations(template).filter((declaration) => !isCardDeclaration(declaration));
+    primeFills(declarations, this._config?.variables, template, places, hass, { ...extras, fills });
+    return fills;
   }
 
   /** The note under a field an edit changed, naming the fields it left behind that still are (#469). */
   private _leftBehindNote(name: string, template: TemplateConfig | undefined): TemplateResult {
     const names = this._leftBehind.get(name);
-    if (!names?.length) return html``;
+    if (!names?.length || this._settling) return html``;
     const behind = this._builds.get('left-behind', this._readsKey(template, name, names.join('\n')), () => {
       const { places, extras, hass } = this._defaultReads(template);
       return stillBehind(names, this._config?.variables, template, hass, extras, places);
@@ -1336,8 +1429,7 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
   private _resetLeftBehind(name: string, names: string[]): void {
     if (!this._config) return;
     this._keepLeftBehind(name);
-    const config = names.reduce((each, field) => resetVariable(each, field), this._config);
-    fireEvent(this, 'config-changed', { config });
+    this._sendEdit(names.reduce((each, field) => resetVariable(each, field), this._config));
   }
 
   private _keepLeftBehind(name: string): void {
@@ -1401,8 +1493,9 @@ export class DeclutteringCardEditor extends LitElement implements LovelaceCardEd
     const repeatBlock = html`${this._renderRepeat(repeatable && !hidden.repeat, template)}
     ${this._renderLayout(data, repeatable && !hidden.repeat, hidden)} ${this._renderEmptySlot(repeatable)}`;
     return html`
-      ${this._renderHeld()} ${this._renderResume()} ${this._renderTemplatePicker(error.template)}
-      ${this._renderUnreadDashboards()} ${choosing ? this._renderFirstRun() : html``} ${this._renderSource(template)}
+      ${this._renderSettling()} ${this._renderHeld()} ${this._renderResume()}
+      ${this._renderTemplatePicker(error.template)} ${this._renderUnreadDashboards()}
+      ${choosing ? this._renderFirstRun() : html``} ${this._renderSource(template)}
       ${template?.description ? html`<p class="description">${template.description}</p>` : html``}
       ${
         retired === undefined
@@ -2325,6 +2418,13 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
     this._resultOpen = !!ev.detail?.expanded;
   };
 
+  // Says that an edit is taken and being worked out (#646), over the editor so nothing moves under the pointer.
+  private _renderSettling(): TemplateResult {
+    return html`<div class="settling" role="status">
+      ${this._settling ? html`<span>${localize('editor.settling', undefined, this.hass)}</span>` : html``}
+    </div>`;
+  }
+
   /*
    * #488: a paused preview said at the top of the editor, whether the panel is folded, open or
    * left out - with the panel's own Resume and Render now. At the top only while paused: a
@@ -2978,7 +3078,7 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
    * every state change in the house, and each of these reads every entity there is.
    */
   private _swept<T>(slot: string, template: TemplateConfig | undefined, sweep: () => T): T {
-    return this._drawn.get(slot, this._readsKey(template, this._renderedTemplates), sweep);
+    return this._drawn.get(slot, this._readsKey(template, this._renderedTemplates), sweep, this._settling);
   }
 
   /*
@@ -3493,9 +3593,28 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
           groups,
         ),
       );
-      return notes
-        .filter((each) => declarationShown(each.note, read, groups))
-        .map((each) => ({ ...each, content: this._noteText(template, each.note.note) }));
+      const shown = notes.filter((each) => declarationShown(each.note, read, groups));
+      const texts = this._noteTexts(
+        template,
+        shown.map((each) => each.note.note),
+      );
+      return shown.map((each, index) => ({ ...each, content: texts[index] }));
+    });
+  }
+
+  // The notes' texts, those with placeholders filled in by one build where they can be (#646).
+  private _noteTexts(template: TemplateConfig | undefined, texts: string[]): string[] {
+    const asked = [...new Set(texts.filter((text) => PLACEHOLDER.test(text)))];
+    let filled: unknown[] | undefined;
+    try {
+      filled = asked.length > 1 ? this._fillMany(template, asked) : undefined;
+    } catch {
+      filled = undefined;
+    }
+    return texts.map((text) => {
+      const value = filled?.[asked.indexOf(text)];
+      if (value === undefined) return this._noteText(template, text);
+      return typeof value === 'string' ? stripHaMarks(value) : String(value ?? '');
     });
   }
 
@@ -3611,6 +3730,7 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
       'form-schema',
       this._readsKey(template, names, hidden.extras, this._renderedTemplates, hassLanguage(this.hass)),
       () => this._formSchemaNow(declarations, hidden, template),
+      this._settling,
     );
   }
 
@@ -3945,7 +4065,7 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
   // Takes the card's own value out through the normal config-changed path, so undo and the preview follow (#255).
   private _resetVariable(name: string): void {
     if (!this._config) return;
-    fireEvent(this, 'config-changed', { config: resetVariable(this._config, name) });
+    this._sendEdit(resetVariable(this._config, name));
   }
 
   private _formData(declarations: VariableDeclaration[]): Record<string, unknown> {
@@ -3959,22 +4079,23 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
     const unset = declarations
       .filter((declaration) => !(declaration.name in values) && !isCardDeclaration(declaration))
       .map((declaration) => declaration.name);
-    // With the dashboard's item templates, as the card builds with them (#404).
-    const shownLl = this._lovelace ?? getLovelaceConfig();
     const shownTemplate = this._templates?.[this._config?.template as string];
-    // #411: read with the states the card rebuilds on, as the card builds, or a default made
-    // with `|state` or `|attr:` is blank here while the card itself fills it in.
-    const defaults = this._builds.get('defaults', this._readsKey(shownTemplate, unset.join('\n')), () =>
-      shownDefaults(
-        unset,
-        this._config?.variables,
-        shownTemplate,
-        withStateScope(this.hass, this._rebuildOnFor(shownTemplate)),
-        { itemTemplates: itemTemplatesOf(shownLl), context: sourceContext(shownLl) },
-      ),
-    );
+    // With the dashboard's item templates (#404) and the states the card rebuilds on (#411), as
+    // the card builds, or a default made with `|state` or `|attr:` is blank here while the card
+    // itself fills it in.
+    const defaults = this._builds.get('defaults', this._readsKey(shownTemplate, unset.join('\n')), () => {
+      const { extras, hass } = this._defaultReads(shownTemplate);
+      return shownDefaults(unset, this._config?.variables, shownTemplate, hass, extras);
+    });
     for (const declaration of declarations) {
       if (!(declaration.name in values)) {
+        const field = VARIABLE_FIELD_PREFIX + declaration.name;
+        // Just reset, and its default not worked out yet: what it showed stays until it is (#646).
+        if (this._settling && !defaults.has(declaration.name) && this._lastData[field] !== undefined) {
+          this._shownAs.set(declaration.name, { shown: this._lastData[field], written: undefined });
+          data[field] = this._lastData[field];
+          continue;
+        }
         if (!defaults.has(declaration.name)) continue;
         let shown = defaults.get(declaration.name);
         /*
@@ -4014,6 +4135,7 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
     if (this._config?.fit !== undefined) data.fit = this._config.fit;
     if (this._config?.lazy !== undefined) data.lazy = this._config.lazy;
     if (this._config?.lazy_eager !== undefined) data.lazy_eager = this._config.lazy_eager;
+    this._lastData = data;
     return data;
   }
 
@@ -4311,19 +4433,50 @@ ${this._markedLines.map((line) => html`<span class="l ${line.changed ? 'changed'
     const hold = declarations.length ? heldChange(this._config, config, declarations) : undefined;
     if (hold) {
       // A hold already waiting to be left goes on waiting for that.
+      const slow = this._slowToEdit(config);
       const onLeave = hold.mode === 'leave' || (!!this._unsent && this._unsentOnLeave);
       this._fired = config;
       this.setConfig(config);
       this._unsent = config;
       this._unsentOnLeave = onLeave;
+      // A big template's fields are worked out again once the typing stops, whenever the value is sent (#646).
+      if (slow) {
+        this._settling = true;
+        this._settleTimer = setTimeout(() => (this._settling = false), SHOW_FIRST_MS);
+      }
       if (!onLeave && hold.mode === 'delay') this._unsentTimer = setTimeout(() => this._sendUnsent(), hold.delay);
       return;
     }
-    fireEvent(this, 'config-changed', { config });
+    this._sendEdit(config);
+  }
+
+  /*
+   * #646: an edit that takes a while to work out is drawn first, with the rest of the editor
+   * as it was, and worked out and sent to the preview a moment later. It is held the way a
+   * field with a delay is, so a press on Save, or anywhere else outside, sends it first.
+   */
+  private _sendEdit(config: DeclutteringCardConfig): void {
+    if (!this._slowToEdit(config)) {
+      fireEvent(this, 'config-changed', { config });
+      return;
+    }
+    this._fired = config;
+    this.setConfig(config);
+    this._unsent = config;
+    this._settling = true;
+    this._unsentTimer = setTimeout(() => this._sendUnsent(), SHOW_FIRST_MS);
+  }
+
+  // Whether the last edit took long enough to work out that this one is shown first (#646).
+  private _slowToEdit(config: DeclutteringCardConfig): boolean {
+    return this._config?.template === config.template && Math.max(this._editMs, previewBuildMs()) >= SLOW_EDIT_MS;
   }
 
   // Forgets a held value and whatever was waiting to send it.
   private _dropUnsent(): void {
+    this._settling = false;
+    clearTimeout(this._settleTimer);
+    this._settleTimer = undefined;
     this._unsent = undefined;
     this._unsentOnLeave = false;
     clearTimeout(this._unsentTimer);

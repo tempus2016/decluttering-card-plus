@@ -73,6 +73,7 @@
   "editor.result_header": "Resultat",
   "editor.result_copies": " (kopi 1 af {total})",
   "editor.result_hint": "Det {kind}, dette kort bygger, med alle variabler indsat. Alt, der stadig står som [[name]], er en variabel, som intet har givet en værdi.",
+  "editor.settling": "Opdaterer…",
   "editor.result_error": "Kunne ikke finde frem til resultatet: {error}",
   "editor.source_borrowed": "Denne skabelon er lånt fra et andet betjeningspanel, så den redigeres der.",
   "editor.source_declared": "Defineret i dette betjeningspanels decluttering_templates.",
