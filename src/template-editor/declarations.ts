@@ -222,6 +222,13 @@ export class DeclutteringDeclarationsEditor extends LitElement {
   @state() private _asYaml = false;
   @state() private _picking = false;
   private _dragging?: number;
+  // The name each row renamed here was first drawn under, by its name now (see rowKeys).
+  private _renamed = new Map<string, string>();
+  /*
+   * A name typed that another variable has, by the name its row still goes under. It may be on
+   * its way to a longer one - `name` to `name_color` - so it is numbered only when the box is left.
+   */
+  @state() private _takenName?: { row: string; typed: string };
 
   static get styles(): CSSResult {
     return css`
@@ -377,7 +384,7 @@ export class DeclutteringDeclarationsEditor extends LitElement {
       </div>`;
     }
     const starts = groupStarts(rows);
-    const keys = rowKeys(rows);
+    const keys = rowKeys(rows, this._renamed);
     return html`<div class="rows">
       ${repeat(
         rows,
@@ -426,6 +433,7 @@ export class DeclutteringDeclarationsEditor extends LitElement {
                           .computeLabel=${(s: FormSchemaEntry): string => s.label ?? s.name}
                           .computeHelper=${(s: FormSchemaEntry): string => this._translatedHelper(row, s.name)}
                           @value-changed=${(ev: CustomEvent): void => this._rowChanged(ev, index)}
+                          @focusout=${(): void => this._settleName(index)}
                         ></ha-form>`
                   }
                   <div class="buttons">
@@ -558,7 +566,7 @@ export class DeclutteringDeclarationsEditor extends LitElement {
 
   private _rowData(row: DeclRow): Record<string, unknown> {
     return {
-      name: row.name,
+      name: this._takenName?.row === row.name ? this._takenName.typed : row.name,
       type: rowType(row),
       label: row.label,
       default: shownDefault(row),
@@ -584,16 +592,10 @@ export class DeclutteringDeclarationsEditor extends LitElement {
     const data = ev.detail.value as Record<string, unknown>;
     let row = was;
     const name = typeof data.name === 'string' ? data.name.trim() : was.name;
+    this._takenName = undefined;
     if (name && name !== was.name) {
-      row = withField(
-        row,
-        'name',
-        uniqueName(
-          rows.filter((_, i) => i !== index),
-          name,
-        ),
-      );
-      if (this._open === was.name) this._open = row.name;
+      if (rows.some((each, i) => i !== index && each.name === name)) this._takenName = { row: was.name, typed: name };
+      else row = this._rename(row, name);
     }
     if ((data.type ?? '') !== rowType(was)) row = withType(row, String(data.type ?? ''));
     row = withField(row, 'label', typeof data.label === 'string' && data.label !== '' ? data.label : undefined);
@@ -604,6 +606,30 @@ export class DeclutteringDeclarationsEditor extends LitElement {
     // Only a default that differs from what the box showed is an edit (see defaultFromEdit).
     const typed = defaultFromEdit(was, data.default, builtinType(was, this.types));
     if (typed.changed) row = withField(row, 'default', typed.value);
+    this._emit(
+      variablesFrom(
+        rows.map((each, i) => (i === index ? row : each)),
+        this._shape,
+      ),
+    );
+  }
+
+  /** The row under a new name, still drawn as the row it was and still open if it was. */
+  private _rename(row: DeclRow, name: string): DeclRow {
+    this._renamed.set(name, this._renamed.get(row.name) ?? row.name);
+    if (this._open === row.name) this._open = name;
+    return withField(row, 'name', name);
+  }
+
+  // The name box was left on a name another variable has: the row takes it with a number.
+  private _settleName(index: number): void {
+    const taken = this._takenName;
+    if (!taken) return;
+    this._takenName = undefined;
+    const rows = this._rows;
+    if (rows[index]?.name !== taken.row) return;
+    const others = rows.filter((_, i) => i !== index);
+    const row = this._rename(rows[index], uniqueName(others, taken.typed));
     this._emit(
       variablesFrom(
         rows.map((each, i) => (i === index ? row : each)),
