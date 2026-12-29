@@ -219,6 +219,21 @@ const TEMPLATE_NAME_USE = /\[\[__(?:parent_|root_)?template_(?:name|path)__/;
 // work long before a real loop reaches it, so it leaves room for libraries that nest (#569).
 const MAX_EXPAND_DEPTH = 8;
 
+/*
+ * How deep a filled-in body may nest, lists and mappings together. No card comes near it, but a
+ * `repeat:` that leads back to itself holds a copy of itself on every pass of every level, each
+ * nine times as deep as the last: thirty thousand levels in a text well inside the size
+ * ceiling, and the first thing to walk it ran out of stack.
+ */
+const MAX_NESTING = 100;
+// The placeholders found to do that in the build now running, so every level leaves one as written.
+const endless = new Set<string>();
+function nestsPast(node: unknown, left: number): boolean {
+  if (!node || typeof node !== 'object') return false;
+  if (left <= 0) return true;
+  for (const key in node) if (nestsPast((node as Record<string, unknown>)[key], left - 1)) return true;
+  return false;
+}
 // A chain of names as the warnings show it: `a → b → c`.
 const showChain = (chain: string[]): string => chain.join(' → ');
 
@@ -2928,6 +2943,21 @@ function deepReplaceBody(
       }
       return { value };
     })();
+    if (
+      outcome &&
+      'value' in outcome &&
+      (nestsPast(outcome.value, MAX_NESTING) ||
+        (endless.has(key) && placeholderJson(outcome.value)?.includes(`[[${key}`)))
+    ) {
+      endless.add(key);
+      guardsMet += 1;
+      // Its loop from the last start further out, or the name alone when this is where it starts.
+      const start = fillChain.lastIndexOf(name);
+      const chain = showChain([...(start >= 0 ? fillChain.slice(start) : [name]), name]);
+      const refusal = { refused: localize('warn.fills_itself', { name, chain }) };
+      expansions.set(key, refusal);
+      return refusal;
+    }
     expansions.set(key, outcome);
     return outcome;
   };
@@ -3608,6 +3638,7 @@ function deepReplace(
   // The fills remembered for builds further in go when the outermost one is done.
   building += 1;
   if (building === 1) {
+    endless.clear();
     growthLeft = GROWTH_SHARE * MAX_OUTPUT_LENGTH;
     refillsLeft = MAX_BUILD_REFILLS;
     refillRoom = MAX_OUTPUT_LENGTH;
