@@ -96,12 +96,19 @@ export function isNoteRow(row: DeclRow): boolean {
  * A key for each row that no other row has, for drawing them as a keyed list: the name, with
  * the row's place added where two rows share one - `variables:` can be written with the same
  * name twice, and a keyed list does not survive two rows under one key.
+ *
+ * `renamed` gives, by its name now, the name a row was first drawn under: a key that followed
+ * the name would make a new row, and drop the focus, with every letter typed into it.
  */
-export function rowKeys(rows: DeclRow[]): string[] {
+export function rowKeys(rows: DeclRow[], renamed: ReadonlyMap<string, string> = new Map()): string[] {
   const seen = new Set<string>();
   return rows.map((row, index) => {
     // A note in a list has no name (#509), so its place stands in for one.
-    const base = isOpaqueRow(row) ? `raw:${index}` : isNoteRow(row) ? `note:${row.name || index}` : row.name;
+    const base = isOpaqueRow(row)
+      ? `raw:${index}`
+      : isNoteRow(row)
+        ? `note:${row.name || index}`
+        : (renamed.get(row.name) ?? row.name);
     const key = seen.has(base) ? `${base}#${index}` : base;
     seen.add(key);
     return key;

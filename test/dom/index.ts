@@ -27,6 +27,7 @@ import './report-try.test';
 import './report-try-reason.test';
 import './report-width.test';
 import './health-panel.test';
+import './declarations.test';
 import { run } from './runner';
 
 declare global {

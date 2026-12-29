@@ -228,3 +228,10 @@ check('and survive an edit to the row beside them', variablesFrom(editedOdd, 'li
 const twice = rowsFrom([{ name: 'a' }, { name: 'a' }, { note: 'x' }, { note: 'y' }, 'bare', { name: 'b' }]);
 check('every row has a key no other row has', new Set(rowKeys(twice)).size, twice.length);
 check('a name used once keeps it as its key', [rowKeys(twice)[0], rowKeys(twice)[5]], ['a', 'b']);
+
+// A renamed row keeps the key it was first drawn under, so typing a name never redraws the row.
+const renamedRows = rowsFrom([{ name: 'variable' }, { name: 'colour' }]);
+check('a renamed row keeps its key', rowKeys(renamedRows, new Map([['colour', 'variable']])), [
+  'variable',
+  'variable#1',
+]);
