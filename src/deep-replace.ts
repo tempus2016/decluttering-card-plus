@@ -1,5 +1,5 @@
 import { closingBracket, findAcross, placeholderJson, setKey } from './placeholder-text';
-import { plainReads, readsTheSame } from './plain-reads';
+import { plainReads, Reads, readsTheSame } from './plain-reads';
 import { applyListEdits, LIST_EDIT_KEY } from './list-edits';
 import { VariablesConfig, TemplateConfig } from './types';
 import { localize } from './localize';
@@ -1654,6 +1654,8 @@ interface Filled {
   entries: VariablesConfig[];
   reads: Map<string, unknown>;
   waited: Set<string>;
+  /** How deep it went, as an answer worked out on the way notes it (#646). */
+  fillsDeep: number;
 }
 const FILLED = new Map<string, Filled[]>();
 // The fills kept for one variable: builds that each set what it reads would each add one.
@@ -1684,6 +1686,12 @@ interface WorkedOut {
   value: unknown;
   asked: Set<string>;
   growth: number;
+  /** Where it was worked out, which any limit it met depends on. */
+  depth: number;
+  readDepth: number;
+  /** How much further in it filled something, and read a value, as those stop at a limit. */
+  fillsDeep: number;
+  readsDeep: number;
 }
 let workedOut = new WeakMap<VariablesConfig[], Map<string, WorkedOut[]>>();
 /*
@@ -1691,7 +1699,7 @@ let workedOut = new WeakMap<VariablesConfig[], Map<string, WorkedOut[]>>();
  * two copies differ, but most of what they work out reads nothing the copies set. Only for a
  * value whose reads can be told from how it is written (see plainReads).
  */
-const workedOutAnywhere = new Map<string, (WorkedOut & { reads: Map<string, unknown> })[]>();
+const workedOutAnywhere = new Map<string, (WorkedOut & { reads: Reads })[]>();
 // The answers kept for one name: a name each copy sets for itself would add one a copy.
 const MAX_ANSWERS_KEPT = 32;
 /*
@@ -1699,6 +1707,13 @@ const MAX_ANSWERS_KEPT = 32;
  * no room left. What was worked out around one depends on where it was asked, so it is not kept.
  */
 let guardsMet = 0;
+/*
+ * The deepest anything that stops at a depth limit was done since the value now being worked
+ * out was started. An answer may be given at another depth as long as the same steps in meet
+ * no limit from either.
+ */
+let deepestFill = 0;
+let deepestRead = 0;
 /*
  * The names met while they were still being worked out further out, since the value now being
  * worked out was started. Such a name reads as not there yet, which only matters to an answer
@@ -1725,6 +1740,8 @@ const SETTLING_MARK = '\u0001';
 function workedOutOnce(
   list: VariablesConfig[],
   key: string,
+  depth: number,
+  readDepth: number,
   raw: unknown,
   where: unknown[],
   reading: Set<string>,
@@ -1737,7 +1754,7 @@ function workedOutOnce(
   let kept = workedOut.get(list);
   if (!kept) workedOut.set(list, (kept = new Map()));
   // A list may have grown since, by what was found for a dotted name, so its length counts.
-  const inList = `${list.length}\u0000${key}`;
+  const inList = `${list.length}\u0000${depth}\u0000${readDepth}\u0000${key}`;
   const same = kept.get(inList) ?? [];
   const alike = (each: WorkedOut): boolean =>
     each.raw === raw && each.where.every((item, index) => item === where[index]);
@@ -1745,6 +1762,8 @@ function workedOutOnce(
   const give = (found: WorkedOut): unknown => {
     growthLeft -= found.growth;
     if (askedFor) for (const name of found.asked) askedFor.add(name);
+    deepestFill = Math.max(deepestFill, depth + found.fillsDeep);
+    deepestRead = Math.max(deepestRead, readDepth + found.readsDeep);
     return found.value;
   };
   const known = same.find(alike);
@@ -1761,8 +1780,10 @@ function workedOutOnce(
     (each) =>
       alike(each) &&
       each.growth <= growthLeft &&
+      (each.depth === depth || Math.max(depth, each.depth) + each.fillsDeep < MAX_EXPAND_DEPTH) &&
+      (each.readDepth === readDepth || Math.max(readDepth, each.readDepth) + each.readsDeep <= MAX_CONDITION_DEPTH) &&
       readsTheSame(each.reads, values) &&
-      ![...reading, ...SETTLING].some((inProgress) => each.reads.has(nameOf(inProgress))),
+      ![...reading, ...SETTLING].some((inProgress) => each.reads.names.has(nameOf(inProgress))),
   );
   if (elsewhere) return give(elsewhere);
   const around = askedFor;
@@ -1772,28 +1793,36 @@ function workedOutOnce(
   const guards = guardsMet;
   const room = growthLeft;
   const keptBefore = spentOnKept;
+  const fillAround = deepestFill;
+  const readAround = deepestRead;
   askedFor = asked;
   waitedOn = waited;
+  deepestFill = depth;
+  deepestRead = readDepth;
+  let fillsDeep = 0;
+  let readsDeep = 0;
   let value: unknown;
   try {
     value = run();
   } finally {
+    fillsDeep = deepestFill - depth;
+    readsDeep = deepestRead - readDepth;
+    deepestFill = Math.max(deepestFill, fillAround);
+    deepestRead = Math.max(deepestRead, readAround);
     askedFor = around;
     waitedOn = waitedAround;
     if (around) for (const name of asked) around.add(name);
     if (waitedAround) for (const name of waited) waitedAround.add(name);
   }
   if (guards === guardsMet) {
-    const answer = { raw, where, value, asked, growth: room - growthLeft - (spentOnKept - keptBefore) };
+    const growth = room - growthLeft - (spentOnKept - keptBefore);
+    const answer = { raw, where, value, asked, growth, depth, readDepth, fillsDeep, readsDeep };
     if (!known && !waited.size) {
       same.push(answer);
       kept.set(inList, same);
     }
-    const reads =
-      anywhere.length < MAX_ANSWERS_KEPT
-        ? plainReads(raw, values, (name) => Object.prototype.hasOwnProperty.call(itemTemplates, name))
-        : undefined;
-    if (reads && ![...waited, ...[...reading].map(nameOf)].some((name) => reads.has(name))) {
+    const reads = anywhere.length < MAX_ANSWERS_KEPT ? plainReads(raw, values, itemTemplates) : undefined;
+    if (reads && ![...waited, ...[...reading].map(nameOf)].some((name) => reads.names.has(name))) {
       anywhere.push({ ...answer, reads });
       workedOutAnywhere.set(key, anywhere);
     }
@@ -2061,6 +2090,7 @@ function exposeSettledMappings(
   untouched?: VariablesConfig[],
   // The values being worked out around this build, by name and value.
   reading?: Set<string>,
+  depth = 0,
 ): Record<string, any> {
   // Most builds have no variable that is a placeholder and something reaching into it: said without reading the config.
   const candidates = placeholderNames(values, shared);
@@ -2077,6 +2107,9 @@ function exposeSettledMappings(
     if (typeof raw !== 'string' || !PLACEHOLDER.test(raw)) continue;
     const fill = fillValue(raw);
     if (fill && Object.prototype.hasOwnProperty.call(itemTemplates, fill[1])) continue;
+    deepestFill = Math.max(deepestFill, depth);
+    // Too deep to fill it in: what is asked of it stays unset, here and at this depth alone.
+    if (depth >= MAX_EXPAND_DEPTH) continue;
     // Already being filled in further out: what that fill finds is what this one would.
     const settling = `${name}\u0000${raw}`;
     askedFor?.add(SETTLING_MARK + settling);
@@ -2090,10 +2123,14 @@ function exposeSettledMappings(
     let entries = known?.entries;
     // What it waited on, whatever is worked out with it waited on too.
     known?.waited.forEach(waitOn);
+    if (known) deepestFill = Math.max(deepestFill, depth + known.fillsDeep);
     if (!entries) {
       SETTLING.add(settling);
       const room = growthLeft;
       const spentBefore = spentOnKept;
+      const fillAround = deepestFill;
+      deepestFill = depth;
+      let fillsDeep = 0;
       const waitedAround = fillWaitsOn;
       const waited = new Set<string>();
       fillWaitsOn = waited;
@@ -2131,13 +2168,15 @@ function exposeSettledMappings(
         }
       } finally {
         SETTLING.delete(settling);
+        fillsDeep = deepestFill - depth;
+        deepestFill = Math.max(deepestFill, fillAround);
         fillWaitsOn = waitedAround;
         // The wait on its own name ends here, unless that is being worked out further out as well.
         if (waited.has(name) && !inProgress(reading).has(name)) waited.delete(name);
         if (waitedAround) for (const each of waited) waitedAround.add(each);
       }
       const reads = readsOf(name, raw, values, itemTemplates);
-      const fill = { entries, reads, waited: new Set([...waited].filter((each) => reads.has(each))) };
+      const fill = { entries, reads, waited: new Set([...waited].filter((each) => reads.has(each))), fillsDeep };
       if (!kept || kept.length < MAX_FILLS_KEPT) {
         if (kept) kept.push(fill);
         else FILLED.set(settling, [fill]);
@@ -2361,6 +2400,7 @@ function deepReplaceBody(
     content,
     itemTemplates,
     (vars, template, key, name) => {
+      deepestFill = Math.max(deepestFill, depth);
       if (depth >= MAX_EXPAND_DEPTH) {
         guardsMet += 1;
         /*
@@ -2403,34 +2443,33 @@ function deepReplaceBody(
     untouched(),
   );
   let values = exposed ?? (shared ? shared() : variableValues(variableArray));
-  if (depth < MAX_EXPAND_DEPTH) {
-    values = exposeSettledMappings(
-      variableArray,
-      content,
-      values,
-      itemTemplates,
-      (text, under) =>
-        forThisBuild(() =>
-          deepReplace(
-            under ? [...handed(), ...under] : handed(),
-            {},
-            text,
-            templateName,
-            hass,
-            true,
-            undefined,
-            depth + 1,
-            undefined,
-            shield,
-            true,
-            { ...extras, tooDeep: extras?.tooDeep, skippedDefaults },
-          ),
+  values = exposeSettledMappings(
+    variableArray,
+    content,
+    values,
+    itemTemplates,
+    (text, under) =>
+      forThisBuild(() =>
+        deepReplace(
+          under ? [...handed(), ...under] : handed(),
+          {},
+          text,
+          templateName,
+          hass,
+          true,
+          undefined,
+          depth + 1,
+          undefined,
+          shield,
+          true,
+          { ...extras, tooDeep: extras?.tooDeep, skippedDefaults },
         ),
-      !!shared && values === shared(),
-      untouched(),
-      extras?.reading,
-    );
-  }
+      ),
+    !!shared && values === shared(),
+    untouched(),
+    extras?.reading,
+    depth,
+  );
 
   /*
    * `with:` and `repeat:` (#227) fill a body in again with values of their own: the same
@@ -2720,6 +2759,7 @@ function deepReplaceBody(
         if (stepName(step) === WITH_STEP) return { refused: localize('warn.with_not_alone') };
         return { refused: localize('warn.step_not_alone', { step: `${stepName(step)}:` }) };
       }
+      deepestFill = Math.max(deepestFill, depth);
       if (depth >= MAX_EXPAND_DEPTH) {
         guardsMet += 1;
         /*
@@ -2982,6 +3022,7 @@ function deepReplaceBody(
 
   // What an `if:` reads: a variable's value as it will end up, worked out once per name.
   const readDepth = extras?.readDepth ?? 0;
+  deepestRead = Math.max(deepestRead, readDepth);
   const tooDeep = extras?.tooDeep ?? new Map<string, string[]>();
   const readChain = extras?.readChain ?? [];
   // What a value read below this one is handed: one level further down, and the same note
@@ -3029,7 +3070,9 @@ function deepReplaceBody(
     return once(name, raw, () =>
       workedOutOnce(
         list,
-        `${kind}\u0000${depth}\u0000${readDepth}\u0000${name}`,
+        `${kind}\u0000${name}`,
+        depth,
+        readDepth,
         raw,
         [
           shield,
