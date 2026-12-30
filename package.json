@@ -42,7 +42,7 @@
     "@semantic-release/commit-analyzer": "^14.0.0",
     "@semantic-release/exec": "^8.0.1",
     "@semantic-release/git": "^11.0.1",
-    "@semantic-release/npm": "^13.2.0",
+    "@semantic-release/npm": "^14.0.1",
     "@semantic-release/release-notes-generator": "^14.1.1",
     "ajv": "8.20.0",
     "axe-core": "^4.14.1",
