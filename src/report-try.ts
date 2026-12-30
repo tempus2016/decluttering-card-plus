@@ -1,3 +1,4 @@
+import { sharingFills } from './deep-replace';
 import { couldBeName, namesRead, PlaygroundResult, tidied, tryTraced } from './playground';
 import { asksForSecret, redact, secretValues } from './report';
 import { secretReach, WrittenSources } from './secret-reach';
@@ -183,6 +184,10 @@ export function tryInReport(
   reports: TraceReport[],
   redacting: boolean,
 ): PlaygroundResult {
+  return sharingFills(() => lookUp(scope, expression, reports, redacting));
+}
+
+function lookUp(scope: TryScope, expression: string, reports: TraceReport[], redacting: boolean): PlaygroundResult {
   const result = tryTraced(
     (content, onMissing, trace) => scope.evaluate(content, onMissing, scope.values, trace),
     expression,
