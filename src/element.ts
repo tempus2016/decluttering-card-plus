@@ -999,11 +999,16 @@ export abstract class DeclutteringElement extends LitElement {
     const trace =
       (this._trace || reportable) && instance ? { ...newTrace(), expansion: this._traceRoot?.id } : undefined;
     const said: string[] = [];
+    let leftShort = false;
+    const onLeftShort = (): void => {
+      leftShort = true;
+    };
     const extras =
       levels.warnings === 'ignore'
-        ? this._buildExtras()
+        ? { ...this._buildExtras(), onLeftShort }
         : {
             ...this._buildExtras(),
+            onLeftShort,
             // The notice sits on the card, so the console's own prefix is no use there.
             onWarning: (m: string) => said.push(m.replace(/^decluttering-card-plus:\s*/, '')),
           };
@@ -1053,7 +1058,8 @@ export abstract class DeclutteringElement extends LitElement {
       );
     }
     // Strict is held to the build on the page too, which knows the section.
-    this._missedBeforeLibrary = !!instance && this._libraryUnsettled && (unresolved.length > 0 || leftStanding(built));
+    this._missedBeforeLibrary =
+      !!instance && this._libraryUnsettled && (unresolved.length > 0 || leftShort || leftStanding(built));
     /*
      * A refusal comes before the card inside is made, not after (#407): made and then not
      * shown, it is still a card that has been handed a config it cannot use - and one that
@@ -2233,7 +2239,13 @@ export abstract class DeclutteringElement extends LitElement {
             }
           : undefined,
         trace,
-        extras: { ...this._buildExtras(), haNames },
+        extras: {
+          ...this._buildExtras(),
+          haNames,
+          onLeftShort: () => {
+            if (this._libraryUnsettled) missed = true;
+          },
+        },
         instance: config,
         kind: repeatKind,
       });

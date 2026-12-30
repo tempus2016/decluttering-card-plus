@@ -326,6 +326,7 @@
   "warn.fills_itself": "{name}이(가) 끝없이 자기 자신을 채웁니다 ({chain})",
   "warn.nested_too_deep": "{name}이(가) with:/repeat: {depth}단계 깊이에 있습니다 ({chain}). 이것이 최대입니다. 중첩을 줄이거나 일부를 별도 카드로 옮기세요",
   "warn.defaults_too_deep": "decluttering-card-plus: {name}이(가) with:/repeat: {depth}단계 깊이에 있어 ({chain}) 최대에 이르렀으므로 default: 및 let: 값을 채우지 않았습니다. 중첩을 줄이거나 일부를 별도 카드로 옮기세요.",
+  "warn.mapping_too_deep": "decluttering-card-plus: {names}을(를) 끝까지 채우지 못했습니다. {depth}개가 넘는 변수를 서로 안에서 채워야 하기 때문입니다. 이 카드에서는 값이 비어 있거나 잘못되었습니다. 읽는 변수의 연결을 줄이세요.",
   "warn.read_too_deep": "decluttering-card-plus: {names}이(가) {depth}개가 넘는 값을 거쳐 읽혀 일부만 만들어진 상태로 사용했습니다. 카드에 더 가까운 곳에서 읽거나 경로를 줄이세요.",
   "warn.too_many_fills": "이 카드 전체에서 채울 사본이 {max}개를 넘어 나머지는 남겨 두었습니다",
   "warn.not_a_list_source": "{arg}은(는) 목록, 매핑 또는 레지스트리 소스가 아닙니다",

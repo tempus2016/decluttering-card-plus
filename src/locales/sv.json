@@ -326,6 +326,7 @@
   "warn.fills_itself": "{name} fyller i sig själv i all oändlighet ({chain})",
   "warn.nested_too_deep": "{name} ligger {depth} with:/repeat:-nivåer djupt ({chain}), det mesta som går; gör nästlingen plattare eller flytta en del av den till ett eget kort",
   "warn.defaults_too_deep": "decluttering-card-plus: {name} ligger {depth} with:/repeat:-nivåer djupt ({chain}), det mesta som går, så dess default:- och let:-värden fylldes inte i. Gör nästlingen plattare eller flytta en del av den till ett eget kort.",
+  "warn.mapping_too_deep": "decluttering-card-plus: {names} kunde inte fyllas i helt, eftersom det kräver mer än {depth} variabler ifyllda inuti varandra. Värdet är tomt eller fel på det här kortet. Korta kedjan av variabler som det läser.",
   "warn.read_too_deep": "decluttering-card-plus: {names} lästes mer än {depth} värden djupt, så den användes halvfärdig. Läs den närmare kortet, eller korta ned vägen.",
   "warn.too_many_fills": "fler än {max} kopior skulle fyllas i över det här kortet, så resten hoppas över",
   "warn.not_a_list_source": "{arg} är inte en lista, en mappning eller en registerkälla",

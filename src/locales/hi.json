@@ -326,6 +326,7 @@
   "warn.fills_itself": "{name} खुद को अंतहीन रूप से भरता है ({chain})",
   "warn.nested_too_deep": "{name} {depth} with:/repeat: स्तर गहरा है ({chain}), जो अधिकतम सीमा है; नेस्टिंग कम करें या उसका कुछ हिस्सा अलग कार्ड में ले जाएँ",
   "warn.defaults_too_deep": "decluttering-card-plus: {name} {depth} with:/repeat: स्तर गहरा है ({chain}), जो अधिकतम सीमा है, इसलिए इसके default: और let: मान नहीं भरे गए। नेस्टिंग कम करें या उसका कुछ हिस्सा अलग कार्ड में ले जाएँ।",
+  "warn.mapping_too_deep": "decluttering-card-plus: {names} को पूरी तरह नहीं भरा जा सका, क्योंकि इसके लिए एक के भीतर एक {depth} से ज़्यादा वेरिएबल भरने पड़ते हैं। इस कार्ड पर यह खाली या गलत है। यह जिन वेरिएबल की श्रृंखला पढ़ता है उसे छोटा करें।",
   "warn.read_too_deep": "decluttering-card-plus: {names} को {depth} से ज़्यादा मानों की गहराई पर पढ़ा गया, इसलिए इसे अधूरा बना हुआ इस्तेमाल किया गया। इसे कार्ड के और पास पढ़ें, या रास्ता छोटा करें।",
   "warn.too_many_fills": "इस कार्ड में {max} से ज़्यादा कॉपियाँ भरी जातीं, इसलिए बाकी छोड़ दी गईं",
   "warn.not_a_list_source": "{arg} न list है, न mapping, न registry source",

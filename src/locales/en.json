@@ -326,6 +326,7 @@
   "warn.fills_itself": "{name} fills itself in without end ({chain})",
   "warn.nested_too_deep": "{name} sits {depth} with:/repeat: levels deep ({chain}), the most there can be; flatten the nesting or move part of it into a card of its own",
   "warn.defaults_too_deep": "decluttering-card-plus: {name} sits {depth} with:/repeat: levels deep ({chain}), the most there can be, so its default: and let: values were not filled in. Flatten the nesting or move part of it into a card of its own.",
+  "warn.mapping_too_deep": "decluttering-card-plus: {names} could not be filled in all the way, as that takes more than {depth} variables filled in inside each other. It is empty or wrong on this card. Shorten the chain of variables it reads.",
   "warn.read_too_deep": "decluttering-card-plus: {names} was read more than {depth} values deep, so it was used part-built. Read it nearer the card, or shorten the path.",
   "warn.too_many_fills": "more than {max} copies would be filled in across this card, so the rest are left",
   "warn.not_a_list_source": "{arg} is not a list, a mapping or a registry source",

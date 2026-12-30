@@ -176,6 +176,9 @@ export interface BuildExtras {
   // The item templates whose `default:` and `let:` a build too deep to fill them in left out,
   // each with its fill chain, shared so the outermost build says so once (#569).
   skippedDefaults?: Map<string, string[]>;
+  // The mappings used although one they lead to was past MAX_EXPAND_DEPTH, each with the dotted
+  // names it gave, shared so the outermost build can look into them once (#666).
+  skippedMappings?: Map<string, VariablesConfig[]>;
   // The item templates being filled in for their dotted names on the way to this build (#569).
   exposing?: string[];
   /*
@@ -191,6 +194,11 @@ export interface BuildExtras {
    * placeholder left standing: that is an error to `strict:`, and is reported as one.
    */
   onWarning?: (message: string) => void;
+  /*
+   * Told when a quiet build used a mapping something was left out of (#666). It can look finished, so
+   * a card kept quiet while the dashboard's library loads would not know to build again and say so.
+   */
+  onLeftShort?: () => void;
   // The templates whose cards this one sits inside, outermost first, for `__template_path__`
   // and the names beside it (#391).
   templateChain?: string[];
@@ -218,6 +226,8 @@ const TEMPLATE_NAME_USE = /\[\[__(?:parent_|root_)?template_(?:name|path)__/;
 // fills itself in would otherwise never settle. MAX_FILLS and the growth ceilings bound the
 // work long before a real loop reaches it, so it leaves room for libraries that nest (#569).
 const MAX_EXPAND_DEPTH = 8;
+// The limit of the build being made: a deeper one while a card is being checked (see sayLeftShort).
+let expandDepth = MAX_EXPAND_DEPTH;
 
 /*
  * How deep a filled-in body may nest, lists and mappings together. No card comes near it, but a
@@ -1820,7 +1830,7 @@ function workedOutOnce(
     (each) =>
       alike(each) &&
       each.growth <= growthLeft &&
-      (each.depth === depth || Math.max(depth, each.depth) + each.fillsDeep < MAX_EXPAND_DEPTH) &&
+      (each.depth === depth || Math.max(depth, each.depth) + each.fillsDeep < expandDepth) &&
       (each.readDepth === readDepth || Math.max(readDepth, each.readDepth) + each.readsDeep <= MAX_CONDITION_DEPTH) &&
       readsTheSame(each.reads, values) &&
       ![...reading, ...SETTLING].some((inProgress) => each.reads.names.has(nameOf(inProgress))),
@@ -2162,6 +2172,8 @@ function exposeSettledMappings(
   // The values being worked out around this build, by name and value.
   reading?: Set<string>,
   depth = 0,
+  // Told of each mapping a build uses, and whether a name it leads to was left out of it.
+  used?: (name: string, entries: VariablesConfig[], short: boolean) => void,
 ): Record<string, any> {
   // Most builds have no variable that is a placeholder and something reaching into it: said without reading the config.
   const candidates = placeholderNames(values, shared);
@@ -2180,8 +2192,9 @@ function exposeSettledMappings(
     if (fill && Object.prototype.hasOwnProperty.call(itemTemplates, fill[1])) continue;
     deepestFill = Math.max(deepestFill, depth);
     // Too deep to fill it in: what is asked of it stays unset here, and the fills around this note its name.
-    if (depth >= MAX_EXPAND_DEPTH) {
-      fillSkips?.add(name);
+    if (depth >= expandDepth) {
+      if (fillSkips) fillSkips.add(name);
+      else used?.(name, [], true);
       continue;
     }
     // Already being filled in further out: what that fill finds is what this one would.
@@ -2200,6 +2213,7 @@ function exposeSettledMappings(
     const partial = known ? undefined : (alike.find((each) => !each.waited.size) ?? alike[0]);
     if (partial && !worthMakingAgain(partial, depth, reading)) known = partial;
     let entries = known?.entries;
+    let lacks = known?.skipped;
     // What it waited on or left out, whatever is worked out with it did too.
     known?.waited.forEach(waitOn);
     known?.skipped.forEach((each) => fillSkips?.add(each));
@@ -2292,6 +2306,7 @@ function exposeSettledMappings(
         partial.skipped.forEach((each) => skipsAround?.add(each));
         guardsMet = guardsBefore;
         entries = partial.entries;
+        lacks = partial.skipped;
       } else {
         // Filled in here: what it waited on or left out, whatever is worked out with it did too.
         if (waitedAround) for (const each of waited) waitedAround.add(each);
@@ -2299,6 +2314,7 @@ function exposeSettledMappings(
         const reads = readsOf(name, raw, values, itemTemplates);
         const readOf = (names: Set<string>): Set<string> => new Set([...names].filter((each) => reads.has(each)));
         const fill = { entries, reads, waited: readOf(waited), skipped: readOf(skips), depth, fillsDeep };
+        lacks = fill.skipped;
         if (kept && partial && !fill.waited.size) {
           // In its place, so the better one is the one found. One that waits goes beside it, as few builds can use that.
           kept[kept.indexOf(partial)] = fill;
@@ -2310,6 +2326,8 @@ function exposeSettledMappings(
         }
       }
     }
+    // Inside another fill it is not known yet: the one further out may make it again (#666).
+    if (!fillSkips) used?.(name, entries, !!lacks?.size);
     for (const entry of entries) {
       const key = Object.keys(entry)[0];
       if (Object.prototype.hasOwnProperty.call(values, key)) continue;
@@ -2521,13 +2539,14 @@ function deepReplaceBody(
   // The fills this build sits inside, and the defaults left out for depth, said once (#569).
   const fillChain = extras?.fillChain ?? [];
   const skippedDefaults = extras?.skippedDefaults ?? new Map<string, string[]>();
+  const skippedMappings = extras?.skippedMappings ?? new Map<string, VariablesConfig[]>();
   const exposed = exposeFillValues(
     variableArray,
     content,
     itemTemplates,
     (vars, template, key, name) => {
       deepestFill = Math.max(deepestFill, depth);
-      if (depth >= MAX_EXPAND_DEPTH) {
+      if (depth >= expandDepth) {
         guardsMet += 1;
         /*
          * Said (#569) unless this build is itself one filling the same template in for its
@@ -2556,6 +2575,7 @@ function deepReplaceBody(
             ...extras,
             tooDeep: extras?.tooDeep,
             skippedDefaults,
+            skippedMappings,
             exposing: [...(extras?.exposing ?? []), name],
           },
         ),
@@ -2588,13 +2608,17 @@ function deepReplaceBody(
           undefined,
           shield,
           true,
-          { ...extras, tooDeep: extras?.tooDeep, skippedDefaults },
+          { ...extras, tooDeep: extras?.tooDeep, skippedDefaults, skippedMappings },
         ),
       ),
     !!shared && values === shared(),
     untouched(),
     extras?.reading,
     depth,
+    (name, entries, short) => {
+      if (short && !skippedMappings.has(name)) skippedMappings.set(name, entries);
+      if (deeperFills && !deeperFills.has(name)) deeperFills.set(name, entries);
+    },
   );
 
   /*
@@ -2886,7 +2910,7 @@ function deepReplaceBody(
         return { refused: localize('warn.step_not_alone', { step: `${stepName(step)}:` }) };
       }
       deepestFill = Math.max(deepestFill, depth);
-      if (depth >= MAX_EXPAND_DEPTH) {
+      if (depth >= expandDepth) {
         guardsMet += 1;
         /*
          * Only a name already being filled in further out fills itself in (#569): the loop is
@@ -3186,6 +3210,7 @@ function deepReplaceBody(
       readChain: [...readChain, name],
       fillChain,
       skippedDefaults,
+      skippedMappings,
       reading,
     };
   };
@@ -3410,6 +3435,11 @@ function deepReplaceBody(
     for (const [name, chain] of skippedDefaults) {
       say(localize('warn.defaults_too_deep', { name, depth: MAX_EXPAND_DEPTH, chain: showChain(chain) }));
     }
+  }
+  // And mappings one they lead to was left out of (#666): looked into once this build is done.
+  if (!extras?.skippedMappings && skippedMappings.size && building === 1) {
+    if (quiet === true) extras?.onLeftShort?.();
+    else suspected = { mappings: skippedMappings, say, heard: quiet || undefined };
   }
   const known = (name: string): boolean => Object.prototype.hasOwnProperty.call(values, name);
   if (trace) noteLeftStanding(trace, jsonConfig, refused, known);
@@ -3710,6 +3740,72 @@ function forThisBuild<T>(build: () => T): T {
 }
 
 /*
+ * Mappings past MAX_EXPAND_DEPTH (#666). One is left out where it is met too deep and usually
+ * filled in all the same by a build further out, so that it was left out says little: nearly
+ * every card it happens in comes out right. So a card it happened in is built once more, with
+ * room to go deeper, and only what comes out different then is said.
+ */
+interface Suspected {
+  mappings: Map<string, VariablesConfig[]>;
+  say: (message: string) => void;
+  heard?: Set<string>;
+}
+let suspected: Suspected | undefined;
+// What each mapping gave in the deeper build, while one is being made.
+let deeperFills: Map<string, VariablesConfig[]> | undefined;
+const DEEPER = 64;
+// The most builds the deeper one may take. A card that needs more is not checked.
+const MAX_DEEPER_BUILDS = 1000;
+let buildsLeft = Infinity;
+const TOO_MANY_BUILDS = new Error('too many builds');
+const MAX_NAMES_SAID = 5;
+/*
+ * What was found, by what a card has already been told (see `quiet`) and the mappings left out:
+ * a card building again on every change of a sensor is not checked each time.
+ */
+const LOOKED_INTO = new WeakMap<Set<string>, Map<string, string>>();
+
+function sayLeftShort({ mappings, say, heard }: Suspected, result: unknown, deeper: () => unknown): void {
+  const which = [...mappings.keys()].sort().join();
+  let message = heard && LOOKED_INTO.get(heard)?.get(which);
+  if (message === undefined) {
+    const names = leftShort(mappings, result, deeper);
+    const some = names.slice(0, MAX_NAMES_SAID).map((name) => `[[${name}]]`);
+    if (names.length > some.length) some.push('…');
+    message = names.length
+      ? localize('warn.mapping_too_deep', { names: some.join(', '), depth: MAX_EXPAND_DEPTH })
+      : '';
+    if (heard) LOOKED_INTO.set(heard, (LOOKED_INTO.get(heard) ?? new Map<string, string>()).set(which, message));
+  }
+  if (message) say(message);
+}
+
+// The dotted names that come out different in a deeper build, when the card does too.
+function leftShort(mappings: Map<string, VariablesConfig[]>, result: unknown, deeper: () => unknown): string[] {
+  const fills = new Map<string, VariablesConfig[]>();
+  deeperFills = fills;
+  expandDepth = DEEPER;
+  buildsLeft = MAX_DEEPER_BUILDS;
+  try {
+    if (JSON.stringify(deeper()) === JSON.stringify(result)) return [];
+  } catch {
+    return [];
+  } finally {
+    deeperFills = undefined;
+    expandDepth = MAX_EXPAND_DEPTH;
+    buildsLeft = Infinity;
+  }
+  const names: string[] = [];
+  for (const [name, entries] of mappings) {
+    const given = Object.assign({}, ...entries);
+    for (const [key, value] of Object.entries(Object.assign({}, ...(fills.get(name) ?? [])))) {
+      if (JSON.stringify(value) !== JSON.stringify(given[key])) names.push(key);
+    }
+  }
+  return names;
+}
+
+/*
  * A build with the dashboard's function templates to hand (#307). The host is set for as long
  * as the build runs, so every chain in it - in a value, a condition, a fallback - can call one.
  * A build handed no templates keeps the host around it: a condition's value settled on the
@@ -3746,9 +3842,12 @@ function deepReplace(
       extras,
       noteValues,
     );
+  if (buildsLeft <= 0) throw TOO_MANY_BUILDS;
+  buildsLeft -= 1;
   // The fills remembered for builds further in go when the outermost one is done.
   building += 1;
   if (building === 1) {
+    suspected = undefined;
     endless.clear();
     growthLeft = GROWTH_SHARE * MAX_OUTPUT_LENGTH;
     refillsLeft = MAX_BUILD_REFILLS;
@@ -3786,8 +3885,9 @@ function deepReplace(
    * build reads worked out on the way - a `let:` or `default:` entry read through a step.
    */
   const stepsSay = trace ? trace.warnings : quiet === true && !call && !settling ? undefined : activeStepWarnings();
+  let result: any;
   try {
-    return withLogContext(logging, () =>
+    result = withLogContext(logging, () =>
       withStepWarnings(stepsSay, () => hostedBuild(body, depth, hass, quiet, trace, templateName, extras, content)),
     );
   } finally {
@@ -3799,6 +3899,27 @@ function deepReplace(
       clearBuildLogs();
     }
   }
+  if (!building && suspected) {
+    const found = suspected;
+    suspected = undefined;
+    sayLeftShort(found, result, () =>
+      deepReplace(
+        variables,
+        templateConfig,
+        content,
+        templateName,
+        hass,
+        true,
+        undefined,
+        depth,
+        undefined,
+        shield,
+        keepEscapes,
+        extras && { ...extras, onWarning: undefined, onLeftShort: undefined },
+      ),
+    );
+  }
+  return result;
 }
 
 function hostedBuild(

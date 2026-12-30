@@ -326,6 +326,7 @@
   "warn.fills_itself": "{name} se remplit lui-même sans fin ({chain})",
   "warn.nested_too_deep": "{name} se trouve à {depth} niveaux de with:/repeat: ({chain}), le maximum possible ; aplatis l'imbrication ou déplace une partie dans une carte à part",
   "warn.defaults_too_deep": "decluttering-card-plus: {name} se trouve à {depth} niveaux de with:/repeat: ({chain}), le maximum possible, donc ses valeurs default: et let: n'ont pas été remplies. Aplatis l'imbrication ou déplace une partie dans une carte à part.",
+  "warn.mapping_too_deep": "decluttering-card-plus: {names} n'a pas pu être rempli entièrement, car il faut plus de {depth} variables remplies les unes dans les autres. La valeur est vide ou fausse sur cette carte. Raccourcis la chaîne de variables qu'elle lit.",
   "warn.read_too_deep": "decluttering-card-plus: {names} a été lu à plus de {depth} valeurs de profondeur, il a donc été utilisé à moitié construit. Lis-le plus près de la carte, ou raccourcis le chemin.",
   "warn.too_many_fills": "plus de {max} copies seraient remplies dans cette carte, le reste est laissé de côté",
   "warn.not_a_list_source": "{arg} n'est ni une liste, ni un dictionnaire, ni une source du registre",

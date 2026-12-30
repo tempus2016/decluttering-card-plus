@@ -326,6 +326,7 @@
   "warn.fills_itself": "{name} が自分自身を無限に埋めています ({chain})",
   "warn.nested_too_deep": "{name} は with:/repeat: の {depth} 階層目にあり ({chain})、これが上限です。入れ子を浅くするか、一部を別のカードに移してください",
   "warn.defaults_too_deep": "decluttering-card-plus: {name} は with:/repeat: の {depth} 階層目にあり ({chain})、これが上限のため、default: と let: の値は埋められませんでした。入れ子を浅くするか、一部を別のカードに移してください。",
+  "warn.mapping_too_deep": "decluttering-card-plus: {names} を最後まで埋められませんでした。{depth} 個を超える変数を入れ子で埋める必要があるためです。このカードでは空か、誤った値になっています。読み込む変数の連鎖を短くしてください。",
   "warn.read_too_deep": "decluttering-card-plus: {names} は {depth} 個を超える値をたどって読まれたため、組み立て途中の状態で使われました。カードの近くで読むか、経路を短くしてください。",
   "warn.too_many_fills": "このカード全体で {max} 個を超えるコピーが埋められるため、残りは省略しました",
   "warn.not_a_list_source": "{arg} はリスト、マッピング、レジストリソースのいずれでもありません",

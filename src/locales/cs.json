@@ -326,6 +326,7 @@
   "warn.fills_itself": "{name} se vyplňuje sama sebou donekonečna ({chain})",
   "warn.nested_too_deep": "{name} leží {depth} úrovní with:/repeat: hluboko ({chain}), což je nejvíc, kolik může být; zploštěte vnoření nebo přesuňte jeho část do samostatné karty",
   "warn.defaults_too_deep": "decluttering-card-plus: {name} leží {depth} úrovní with:/repeat: hluboko ({chain}), což je nejvíc, kolik může být, takže jeho hodnoty default: a let: nebyly vyplněny. Zploštěte vnoření nebo přesuňte jeho část do samostatné karty.",
+  "warn.mapping_too_deep": "decluttering-card-plus: {names} se nepodařilo zcela vyplnit, protože to vyžaduje více než {depth} proměnných vyplněných jedna v druhé. Na této kartě je hodnota prázdná nebo chybná. Zkraťte řetězec proměnných, které čte.",
   "warn.read_too_deep": "decluttering-card-plus: {names} se četla hlouběji než přes {depth} hodnot, takže byla použita napůl sestavená. Čtěte ji blíž ke kartě, nebo zkraťte cestu.",
   "warn.too_many_fills": "v této kartě by se vyplnilo víc než {max} kopií, takže zbytek se vynechává",
   "warn.not_a_list_source": "{arg} není seznam, mapování ani zdroj registru",
