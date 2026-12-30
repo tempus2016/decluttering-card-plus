@@ -1,7 +1,8 @@
-import { namesRead, PlaygroundResult, tidied, tryTraced } from './playground';
+import { couldBeName, namesRead, PlaygroundResult, tidied, tryTraced } from './playground';
 import { asksForSecret, redact, secretValues } from './report';
+import { secretReach, WrittenSources } from './secret-reach';
 import { OutlineNode, reportOutline } from './report-outline';
-import { BuildTrace, ItemTrace, itemTitle, newTrace, SectionEvaluate, TraceReport } from './trace';
+import { BuildTrace, ItemTrace, itemTitle, newTrace, SectionEvaluate, TraceReport, TraceSection } from './trace';
 import { cleanedVariablesIn, withoutBaseNames } from './variables';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -17,6 +18,8 @@ export interface TryScope {
   id: string;
   label: string;
   evaluate: SectionEvaluate;
+  /** What the build is made from, as written, when it can say. */
+  written?: () => WrittenSources;
   /** An item template's fill: its values are its variables. */
   values?: Record<string, unknown>[];
   /** Placeholders to offer: each variable on its own, then each the build met. */
@@ -33,7 +36,9 @@ export function tryScopes(reports: TraceReport[], hass?: any): TryScope[] {
       ...[...trace.placeholders.keys()].filter((each) => !cleanedVariablesIn(each).length).map(withoutBaseNames),
     ]),
   ];
-  const items = (list: ItemTrace[] | undefined, base: string, within: string, evaluate: SectionEvaluate): void => {
+  const items = (list: ItemTrace[] | undefined, base: string, within: string, section: TraceSection): void => {
+    const { evaluate, written } = section;
+    if (!evaluate) return;
     (list ?? []).forEach((item, index) => {
       const id = `${base}-i${index}`;
       const label = `${within} › ${itemTitle(item, hass)}`;
@@ -42,10 +47,11 @@ export function tryScopes(reports: TraceReport[], hass?: any): TryScope[] {
         id,
         label,
         evaluate,
+        ...(written ? { written: () => ({ variables: values, itemTemplates: written().itemTemplates }) } : {}),
         values,
         offered: offer([...(item.trace.values ?? []).keys()].map(String), item.trace),
       });
-      items(item.trace.items, id, label, evaluate);
+      items(item.trace.items, id, label, section);
     });
   };
   reports.forEach((report, r) => {
@@ -58,9 +64,10 @@ export function tryScopes(reports: TraceReport[], hass?: any): TryScope[] {
         id: section.label === undefined ? `r${r}` : `r${r}-s${s}`,
         label,
         evaluate: section.evaluate,
+        ...(section.written ? { written: section.written } : {}),
         offered: offer(names, section.trace),
       });
-      items(section.trace.items, `r${r}-s${s}`, label, section.evaluate);
+      items(section.trace.items, `r${r}-s${s}`, label, section);
     });
   });
   return scopes;
@@ -123,14 +130,23 @@ const MOST_NAMES = 100;
 /*
  * Whether a variable is made out of a secret, however many others are in between. A step reads
  * a variable already filled in, so `[[mid|upper]]` can be a password shouted with no sign of
- * the password's own name in the build: each name is asked for on its own to find out.
+ * the password's own name in the build: each name is asked for on its own to find out - but only
+ * one that could reach a secret by how it is written, as asking builds the whole list (#646).
  */
 function madeOfSecret(scope: TryScope): (name: string) => boolean {
   const known = new Map<string, boolean>();
+  let reach: ((name: string) => boolean) | undefined;
+  const couldBe = (name: string): boolean => {
+    if (!scope.written) return true;
+    reach ??= secretReach(scope.written());
+    return reach(name);
+  };
   const made = (name: string): boolean => {
     const before = known.get(name);
     if (before !== undefined) return before;
-    if (known.size >= MOST_NAMES) return true;
+    if (!couldBe(name)) return false;
+    // A mapping's text in place of a name: nothing to build, and what is in it could be anything.
+    if (known.size >= MOST_NAMES || !couldBeName(name)) return true;
     known.set(name, false);
     const trace = newTrace();
     scope.evaluate({ value: `[[${name}]]` }, () => undefined, scope.values, trace);

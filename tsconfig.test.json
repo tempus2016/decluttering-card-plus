@@ -63,6 +63,7 @@
     "src/search.ts",
     "src/report.ts",
     "src/report-try.ts",
+    "src/secret-reach.ts",
     "src/checks.ts",
     "src/promote.ts",
     "src/trash.ts",
