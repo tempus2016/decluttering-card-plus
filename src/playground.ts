@@ -333,6 +333,13 @@ function standsDeeper(trace: BuildTrace, placeholder: string): boolean {
 const MAX_FOLLOWED = 50;
 
 /*
+ * Whether that could be a variable's name. A worked-out one, `[[[[which]]]]`, comes to a whole
+ * mapping's text when `which` is one: asked for in its turn, that text came back with every quote
+ * in it escaped once more, twice as long each time, until the page stopped (#646).
+ */
+export const couldBeName = (name: string): boolean => !/["{}\\]/.test(name);
+
+/*
  * How the whole expression got to its value (#662). The placeholders filled on the way come
  * first, as the debug report follows them; then, for each one left standing, why, and the value
  * each variable it names has. A variable is built on its own to find that out, which can leave
@@ -391,6 +398,7 @@ function follow(make: PlaceholderBuild, expression: string, whole: BuildTrace, r
       for (const name of namesRead(placeholder)) {
         if (asked.has(name) || rows.length >= MAX_FOLLOWED) continue;
         asked.add(name);
+        if (!couldBeName(name)) continue;
         if (whole.itemNames?.has(name)) {
           add(itemRow(name));
           continue;

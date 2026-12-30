@@ -3,7 +3,7 @@
  * Brackets may be left out, what was typed stays in the report's list, and the report's build
  * picker is an indented list.
  */
-import { describe, it, expect, settle } from './runner';
+import { describe, it, expect, settle, until } from './runner';
 import { stubHass } from './stubs';
 import { newTrace } from '../../src/trace';
 import deepReplace from '../../src/deep-replace';
@@ -162,5 +162,28 @@ describe("the template editor's placeholder tool (#667)", () => {
     await chip(tool, 'upper');
     expect(form(tool).data.placeholder).to.equal('[[camera|upper]]');
     expect(tool.shadowRoot.querySelector('table').textContent).to.include('PORCH');
+  });
+
+  it('shows what was picked before it works the value out in a slow card (#646)', async () => {
+    const box = await open('slow');
+    const table = (): any => box.shadowRoot.querySelector('table');
+    box.reports[0].ms = 2000;
+    form(box).dispatchEvent(
+      new CustomEvent('value-changed', { detail: { value: { ...form(box).data, placeholder: '[[y]]' } } }),
+    );
+    await box.updateComplete;
+    expect(form(box).data.placeholder, 'the choice is on show').to.equal('[[y]]');
+    expect(table(), 'its value is not yet').to.equal(null);
+    expect(box.shadowRoot.querySelector('.looking').textContent).to.equal('Updating…');
+    await until(() => !!table(), 2000, 'the value');
+    expect(table().textContent).to.include('why');
+    expect(box.shadowRoot.querySelector('.looking')).to.equal(null);
+    // Taken off the page part way, it does not come back stuck.
+    form(box).dispatchEvent(
+      new CustomEvent('value-changed', { detail: { value: { ...form(box).data, placeholder: '[[x]]' } } }),
+    );
+    box.remove();
+    document.body.appendChild(box);
+    await until(() => !!table() && table().textContent.includes('one'), 2000, 'the value after a move');
   });
 });

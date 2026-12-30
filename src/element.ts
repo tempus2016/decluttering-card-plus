@@ -24,7 +24,15 @@ import {
   templateSourcePath,
   unreadDashboards,
 } from './templates';
-import { forEachVariables, handDownParts, ownVariables, hasRequiredVariables, withStateScope } from './variables';
+import {
+  forEachVariables,
+  handDownParts,
+  ownVariables,
+  hasRequiredVariables,
+  resolveVariables,
+  withStateScope,
+} from './variables';
+import type { WrittenSources } from './secret-reach';
 import { chainWith, withChain, withInherited, withoutStamps } from './cycles';
 import { columnsFor, eagerCopies } from './layout';
 import { alertContent, buildThing, contentFor, leftStanding, templateAlerts, withGridOptions } from './build';
@@ -1038,6 +1046,7 @@ export abstract class DeclutteringElement extends LitElement {
             trace,
             built: withoutStamps(built),
             evaluate: this._evaluate(variables, templateConfig, templateName),
+            written: () => this._written(variables, templateConfig),
           },
         ],
         templateConfig,
@@ -1209,6 +1218,15 @@ export abstract class DeclutteringElement extends LitElement {
         false,
         { ...this._buildExtras(), ...(haNames ? { haNames } : {}) },
       );
+  }
+
+  // What that build is made from, as written, so the box can tell what could be a secret (#646).
+  private _written(variables: Parameters<typeof deepReplace>[0], template: TemplateConfig): WrittenSources {
+    return {
+      variables: resolveVariables(variables, template),
+      template,
+      itemTemplates: this._buildExtras().itemTemplates,
+    };
   }
 
   private _logBuild(started: number, sections: TraceSection[], templateConfig: TemplateConfig): void {
@@ -2235,6 +2253,7 @@ export abstract class DeclutteringElement extends LitElement {
           trace,
           built: withoutStamps(built),
           evaluate: this._evaluate(variables, template, name, haNames),
+          written: () => this._written(variables, template),
         });
       }
       // Choosing by domain, a copy is told its own template is open above what it holds -

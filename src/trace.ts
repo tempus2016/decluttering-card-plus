@@ -23,6 +23,7 @@ import {
 } from './variables';
 import { CONSUMER_TYPES } from './templates';
 import type { PassedCheck } from './checks';
+import type { WrittenSources } from './secret-reach';
 import type { RebuildRecord } from './rebuild';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -472,6 +473,8 @@ export interface TraceSection {
    * template's fill, whose values are all it was given. Never written into the report.
    */
   evaluate?: SectionEvaluate;
+  /** What that build is made from, as written, asked only when a placeholder is looked up (#646). */
+  written?: () => WrittenSources;
 }
 
 export type SectionEvaluate = (

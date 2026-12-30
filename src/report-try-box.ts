@@ -17,6 +17,14 @@ import { localize } from './localize';
 const TYPED = new Map<string, string[]>();
 const MOST_TYPED = 10;
 
+/*
+ * Looking a placeholder up in a big card takes as long as building the card, more than once. When
+ * it is likely to take this long, what was picked is drawn first and its value a moment later:
+ * done in one go, the list stood at the old choice until the value was there (#646).
+ */
+const SLOW_LOOKUP_MS = 100;
+const SHOW_FIRST_MS = 50;
+
 interface Picker {
   reports: TraceReport[];
   language?: string;
@@ -49,6 +57,11 @@ export class DeclutteringReportTry extends DeclutteringPlaceholderTool {
   @state() private _open = false;
   private _opened = 0;
   private readonly _memo = tryMemo();
+
+  /** What was picked is on show, its value still to be worked out. */
+  @state() private _looking = false;
+  private _lookTimer?: ReturnType<typeof setTimeout>;
+  private _lookupMs = 0;
 
   private _pickerFor?: Picker;
 
@@ -124,7 +137,14 @@ export class DeclutteringReportTry extends DeclutteringPlaceholderTool {
             @value-changed=${this._picked}
           ></ha-form>
           <p class="hint path">${hide(scope.label)}</p>
-          ${this._renderChips(value)} ${value && this._open ? this._renderResult(value) : nothing}
+          ${this._renderChips(value)}
+          ${
+            !value || !this._open
+              ? nothing
+              : this._looking
+                ? html`<p class="hint looking" role="status">${t('editor.settling')}</p>`
+                : this._renderResult(value)
+          }
         </div>
       </ha-expansion-panel>
     `;
@@ -133,14 +153,42 @@ export class DeclutteringReportTry extends DeclutteringPlaceholderTool {
   protected _result(expression: string): PlaygroundResult | undefined {
     const scope = this._current;
     if (!scope) return undefined;
-    return this._memo(scope, expression, this.reports, !this.unredacted, this._opened);
+    const started = performance.now();
+    const before = this._lastResult;
+    this._lastResult = this._memo(scope, expression, this.reports, !this.unredacted, this._opened);
+    // One it remembered says nothing about how long the next will take.
+    if (this._lastResult !== before) this._lookupMs = performance.now() - started;
+    return this._lastResult;
+  }
+  private _lastResult?: PlaygroundResult;
+
+  // Before anything that asks for another value: draws first when the last one, or the card's own build, was slow.
+  private _showFirst(): void {
+    if (Math.max(this._lookupMs, ...this.reports.map((report) => report.ms)) < SLOW_LOOKUP_MS) return;
+    this._looking = true;
+    clearTimeout(this._lookTimer);
+    this._lookTimer = setTimeout(() => (this._looking = false), SHOW_FIRST_MS);
+  }
+
+  public disconnectedCallback(): void {
+    super.disconnectedCallback();
+    clearTimeout(this._lookTimer);
+    this._looking = false;
+  }
+
+  protected _addStep(current: string, step: string): void {
+    this._showFirst();
+    super._addStep(current, step);
   }
 
   private _expandedChanged(ev: CustomEvent<{ expanded?: boolean }>): void {
     // Only this box's own panel: an event from something inside it bubbles up here too.
     if (ev.target !== ev.currentTarget) return;
     const open = ev.detail?.expanded === true;
-    if (open && !this._open) this._opened += 1;
+    if (open && !this._open) {
+      this._opened += 1;
+      this._showFirst();
+    }
     this._open = open;
   }
 
@@ -149,6 +197,7 @@ export class DeclutteringReportTry extends DeclutteringPlaceholderTool {
     const data = ev.detail.value as { scope?: string; placeholder?: string };
     // The placeholder stays when the scope changes: the same one in another build is often the question.
     this._scope = data.scope ?? this._scope;
+    this._showFirst();
     const before = this._expression;
     this._expression = asPlaceholder(data.placeholder ?? '', plainNames(this._current?.offered ?? []));
     // The one it takes the place of too: built up from chips, it is in no list yet (#667).
