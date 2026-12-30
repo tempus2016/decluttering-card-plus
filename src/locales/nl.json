@@ -326,6 +326,7 @@
   "warn.fills_itself": "{name} vult zichzelf eindeloos in ({chain})",
   "warn.nested_too_deep": "{name} zit {depth} with:/repeat:-niveaus diep ({chain}), het maximum; maak de nesting platter of verplaats een deel naar een eigen kaart",
   "warn.defaults_too_deep": "decluttering-card-plus: {name} zit {depth} with:/repeat:-niveaus diep ({chain}), het maximum, dus zijn default:- en let:-waarden zijn niet ingevuld. Maak de nesting platter of verplaats een deel naar een eigen kaart.",
+  "warn.mapping_too_deep": "decluttering-card-plus: {names} kon niet helemaal worden ingevuld, omdat daarvoor meer dan {depth} variabelen in elkaar moeten worden ingevuld. De waarde is leeg of verkeerd op deze kaart. Maak de keten van variabelen die hij leest korter.",
   "warn.read_too_deep": "decluttering-card-plus: {names} werd via meer dan {depth} waarden gelezen en is daarom half opgebouwd gebruikt. Lees hem dichter bij de kaart, of maak het pad korter.",
   "warn.too_many_fills": "er zouden meer dan {max} kopieën in deze kaart worden ingevuld, de rest blijft weg",
   "warn.not_a_list_source": "{arg} is geen lijst, geen mapping en geen registerbron",

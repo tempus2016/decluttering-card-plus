@@ -326,6 +326,7 @@
   "warn.fills_itself": "{name} se rellena a sí mismo sin fin ({chain})",
   "warn.nested_too_deep": "{name} está a {depth} niveles de with:/repeat: de profundidad ({chain}), el máximo posible; aplana el anidamiento o lleva parte de él a una tarjeta propia",
   "warn.defaults_too_deep": "decluttering-card-plus: {name} está a {depth} niveles de with:/repeat: de profundidad ({chain}), el máximo posible, así que sus valores de default: y let: no se rellenaron. Aplana el anidamiento o lleva parte de él a una tarjeta propia.",
+  "warn.mapping_too_deep": "decluttering-card-plus: {names} no se pudo rellenar del todo, porque requiere más de {depth} variables rellenadas unas dentro de otras. En esta tarjeta está vacío o es incorrecto. Acorta la cadena de variables que lee.",
   "warn.read_too_deep": "decluttering-card-plus: {names} se leyó a más de {depth} valores de profundidad, así que se usó a medio construir. Léelo más cerca de la tarjeta o acorta el camino.",
   "warn.too_many_fills": "se rellenarían más de {max} copias en esta tarjeta, así que el resto se omite",
   "warn.not_a_list_source": "{arg} no es una lista, ni un mapa, ni una fuente del registro",

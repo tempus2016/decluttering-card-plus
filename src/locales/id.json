@@ -326,6 +326,7 @@
   "warn.fills_itself": "{name} mengisi dirinya sendiri tanpa akhir ({chain})",
   "warn.nested_too_deep": "{name} berada {depth} tingkat with:/repeat: dalamnya ({chain}), batas terbanyak; ratakan susunannya atau pindahkan sebagian ke kartu tersendiri",
   "warn.defaults_too_deep": "decluttering-card-plus: {name} berada {depth} tingkat with:/repeat: dalamnya ({chain}), batas terbanyak, jadi nilai default: dan let: miliknya tidak diisi. Ratakan susunannya atau pindahkan sebagian ke kartu tersendiri.",
+  "warn.mapping_too_deep": "decluttering-card-plus: {names} tidak dapat diisi sepenuhnya, karena butuh lebih dari {depth} variabel yang diisi di dalam satu sama lain. Nilainya kosong atau salah di kartu ini. Perpendek rantai variabel yang dibacanya.",
   "warn.read_too_deep": "decluttering-card-plus: {names} dibaca lebih dari {depth} nilai dalamnya, jadi dipakai dalam keadaan setengah jadi. Baca lebih dekat ke kartu, atau perpendek jalurnya.",
   "warn.too_many_fills": "lebih dari {max} salinan akan diisi di kartu ini, jadi sisanya dibiarkan",
   "warn.not_a_list_source": "{arg} bukan daftar, pemetaan, atau sumber registri",

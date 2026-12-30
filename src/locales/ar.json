@@ -326,6 +326,7 @@
   "warn.fills_itself": "{name} يملأ نفسه بلا نهاية ({chain})",
   "warn.nested_too_deep": "يقع {name} على عمق {depth} مستويات من with:/repeat: ({chain})، وهو الحد الأقصى؛ قلّل التداخل أو انقل جزءاً منه إلى بطاقة خاصة به",
   "warn.defaults_too_deep": "decluttering-card-plus: يقع {name} على عمق {depth} مستويات من with:/repeat: ({chain})، وهو الحد الأقصى، لذا لم تُملأ قيم default: وlet: الخاصة به. قلّل التداخل أو انقل جزءاً منه إلى بطاقة خاصة به.",
+  "warn.mapping_too_deep": "decluttering-card-plus: تعذّر ملء {names} بالكامل، لأن ذلك يتطلب ملء أكثر من {depth} متغيرات بعضها داخل بعض. القيمة فارغة أو خاطئة في هذه البطاقة. اختصر سلسلة المتغيرات التي تقرؤها.",
   "warn.read_too_deep": "decluttering-card-plus: قُرئ {names} على عمق يزيد على {depth} قيم، لذا استُخدم مبنياً جزئياً. اقرأه أقرب إلى البطاقة، أو اختصر المسار.",
   "warn.too_many_fills": "ستُملأ أكثر من {max} نسخة في هذه البطاقة، لذا تُركت البقية",
   "warn.not_a_list_source": "{arg} ليس قائمة ولا تعييناً ولا مصدر سجل",

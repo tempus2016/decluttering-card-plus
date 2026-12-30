@@ -326,6 +326,7 @@
   "warn.fills_itself": "{name} si compila da solo senza fine ({chain})",
   "warn.nested_too_deep": "{name} si trova a {depth} livelli di with:/repeat: ({chain}), il massimo possibile; appiattisci l'annidamento o sposta una parte in una scheda a sé",
   "warn.defaults_too_deep": "decluttering-card-plus: {name} si trova a {depth} livelli di with:/repeat: ({chain}), il massimo possibile, quindi i suoi valori default: e let: non sono stati compilati. Appiattisci l'annidamento o sposta una parte in una scheda a sé.",
+  "warn.mapping_too_deep": "decluttering-card-plus: {names} non è stato compilato del tutto, perché servono più di {depth} variabili compilate una dentro l'altra. In questa scheda il valore è vuoto o sbagliato. Accorcia la catena di variabili che legge.",
   "warn.read_too_deep": "decluttering-card-plus: {names} è stato letto a più di {depth} valori di profondità, quindi è stato usato costruito a metà. Leggilo più vicino alla scheda, o accorcia il percorso.",
   "warn.too_many_fills": "in questa scheda verrebbero compilate più di {max} copie, quindi le restanti vengono tralasciate",
   "warn.not_a_list_source": "{arg} non è un elenco, una mappatura o una sorgente del registro",
