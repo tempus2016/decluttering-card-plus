@@ -294,3 +294,147 @@ check(
   Object.keys(texts).map((name) => roomy[name].length),
   [250000, 250000, 250000],
 );
+
+/*
+ * A mapping first filled in so deep that one it reads was past the depth limit (#666). Mappings
+ * that have nothing to do with each other are filled in inside each other, so seven of them
+ * ahead of `show` left `cam` out of its fill, and that fill was kept for the whole card.
+ */
+const fillers = (count) =>
+  [...Array(count).keys()].flatMap((own) => [
+    { [`use${own}`]: `[[m${own}.a]]` },
+    { [`_m${own}`]: { a: 1 } },
+    { [`m${own}`]: `[[_m${own}]]` },
+  ]);
+const deepShow = (count, { ele, show = '[[_show]]', weather = 'both', camFirst = false, own = '' }) => {
+  const cam = { [`cam${own}`]: `[[base${own}]]` };
+  return [
+    ...(camFirst ? [cam] : []),
+    ...fillers(count),
+    { [`_show${own}`]: { button: `[[weather${own}|is:both]]`, ele } },
+    { [`show${own}`]: show },
+    { [`weather${own}`]: `[[cam${own}.weather?]]` },
+    { [`base${own}`]: { weather } },
+    ...(camFirst ? [] : [cam]),
+    { extra: null },
+  ];
+};
+for (const [label, options, value] of [
+  ['read plainly', { ele: '[[show.button]]' }, true],
+  ['read through a function step', { ele: '[[show.button|yes]]' }, true],
+  ['with cam listed first', { ele: '[[show.button|yes]]', camFirst: true }, true],
+  ['merged with nothing', { ele: '[[show.button|yes]]', show: '[[_show|merge:extra]]' }, true],
+  ['that really is false', { ele: '[[show.button|yes]]', weather: 'none' }, false],
+]) {
+  for (let count = 0; count <= 12; count += 1) {
+    const variables = deepShow(count, options);
+    check(
+      `a key ${label} behind ${count} other mappings (#666)`,
+      ['[[show]]', '[[show.button]]', '[[show.ele]]'].map(
+        (v) => run({ v }, variables, undefined, { itemTemplates: yes }).v,
+      ),
+      [{ button: value, ele: value }, value, value],
+    );
+  }
+}
+// Inside a `with:` body, which is a build further in itself.
+check(
+  'a mapping first filled in too deep is right in a with: body as well (#666)',
+  run({ v: '[[outer|with]]' }, deepShow(7, { ele: '[[show.button|yes]]' }), undefined, {
+    itemTemplates: { ...yes, outer: { item: { in: '[[inner|with]]' } }, inner: { item: '[[show]]' } },
+  }),
+  { v: { in: { button: true, ele: true } } },
+);
+
+// A hundred in one template, each left short the same way: the cap is past what a big template needs.
+const hundred = [...Array(100).keys()];
+const many = lookupsOf(
+  [
+    ...fillers(7),
+    ...hundred.flatMap((own) => deepShow(0, { ele: `[[show${own}.button]]`, show: `[[_show${own}]]`, own })),
+  ],
+  Object.fromEntries(hundred.map((own) => [`v${own}`, `[[show${own}]]`])),
+);
+check(
+  'a hundred mappings first filled in too deep all come out right (#666)',
+  Object.values(many.built).filter(({ button, ele }) => button === true && ele === true).length,
+  100,
+);
+check('and look at hass 2200 times at most (#666)', many.lookups > 0 && many.lookups <= 2200, true);
+
+// Mappings that all read each other go past the limit whichever is first: making those fills again must not multiply.
+const twelve = [...Array(12).keys()];
+const everyOther = lookupsOf(
+  twelve.flatMap((own) => [
+    {
+      [`_m${own}`]: {
+        there: true,
+        ...Object.fromEntries(twelve.map((other) => [`of${other}`, `[[m${other}.there]]`])),
+      },
+    },
+    { [`m${own}`]: `[[_m${own}]]` },
+  ]),
+  Object.fromEntries(twelve.map((own) => [`v${own}`, `[[m${own}]]`])),
+);
+check(
+  'twelve mappings that all read each other all fill in (#666)',
+  Object.values(everyOther.built).every((mapping) => Object.values(mapping).every((value) => value === true)),
+  true,
+);
+check('and look at hass 15500 times at most (#666)', everyOther.lookups <= 15500, true);
+
+// Each key falls back to the next mapping's, all the way round, so no fill ever finds an answer. Making
+// one again while the names it left out are unfinished had these at 24844 lookups for ten and 126552 for eleven.
+const ringOf = (count, keys) =>
+  [...Array(count).keys()].flatMap((own) => [
+    {
+      [`_m${own}`]: {
+        name: `r${own}`,
+        ...Object.fromEntries(keys.map((key) => [key, `[[m${(own + 1) % count}.${key}?]]`])),
+      },
+    },
+    { [`m${own}`]: `[[_m${own}]]` },
+  ]);
+const wholeOf = (count) => Object.fromEntries([...Array(count).keys()].map((own) => [`v${own}`, `[[m${own}]]`]));
+for (const keys of [['icon'], ['icon', 'color', 'label', 'unit']]) {
+  for (let count = 8; count <= 12; count += 1) {
+    const { built, lookups } = lookupsOf(ringOf(count, keys), wholeOf(count));
+    const label = `${count} mappings whose ${keys.length} optional keys lead round to each other`;
+    check(
+      `${label} leave those out (#666)`,
+      built,
+      Object.fromEntries([...Array(count).keys()].map((own) => [`v${own}`, { name: `r${own}` }])),
+    );
+    check(`${label} look at hass 750 times at most (#666)`, lookups > 0 && lookups <= 750, true);
+  }
+}
+// The same in a line that does end, listed last one first: twelve came to 103324 lookups.
+const line = lookupsOf(
+  [...Array(12).keys()]
+    .reverse()
+    .flatMap((own) => [
+      { [`_m${own}`]: { name: `r${own}`, icon: own === 11 ? 'mdi:lamp' : `[[m${own + 1}.icon?]]` } },
+      { [`m${own}`]: `[[_m${own}]]` },
+    ]),
+  wholeOf(12),
+);
+check(
+  'twelve mappings that hand a key along all get it (#666)',
+  Object.values(line.built).filter(({ icon }) => icon === 'mdi:lamp').length,
+  12,
+);
+check('and look at hass 12000 times at most (#666)', line.lookups > 0 && line.lookups <= 12000, true);
+// Forty, listed first one first, take more than one build may make again: what is left stays as it was, in good time.
+const long = lookupsOf(
+  [...Array(40).keys()].flatMap((own) => [
+    { [`_m${own}`]: { name: `r${own}`, icon: own === 39 ? 'mdi:lamp' : `[[m${own + 1}.icon?]]` } },
+    { [`m${own}`]: `[[_m${own}]]` },
+  ]),
+  wholeOf(40),
+);
+check(
+  'forty mappings that hand a key along keep the rest of what they hold (#666)',
+  Object.values(long.built).map(({ name }) => name),
+  [...Array(40).keys()].map((own) => `r${own}`),
+);
+check('and look at hass 2500 times at most (#666)', long.lookups > 0 && long.lookups <= 2500, true);
