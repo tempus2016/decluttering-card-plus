@@ -42,7 +42,7 @@
     "@semantic-release/commit-analyzer": "^14.0.0",
     "@semantic-release/exec": "^8.0.1",
     "@semantic-release/git": "^11.0.1",
-    "@semantic-release/npm": "^13.2.0",
+    "@semantic-release/npm": "^14.0.1",
     "@semantic-release/release-notes-generator": "^14.1.1",
     "ajv": "8.20.0",
     "axe-core": "^4.14.1",
@@ -60,7 +60,7 @@
     "rollup-plugin-serve": "^3.0.2",
     "rollup-plugin-typescript2": "^0.37.0",
     "semantic-release": "^26.0.3",
-    "ts-json-schema-generator": "^2.10.0",
+    "ts-json-schema-generator": "^3.0.0",
     "ts-lit-plugin": "^2.0.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.77.0"
