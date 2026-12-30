@@ -1612,12 +1612,26 @@ function exposeFillValues(
   if (!asked.size) return undefined;
   let values = shared ? shared() : variableValues(variableArray);
   let own = !shared;
+  /*
+   * What this build can read, when that can be told from how it is written: the names above are
+   * those anything in the list asks for. Each is a build of its own that asked for all the rest
+   * again inside itself, so seven keys of one cleaned mapping were filled in two thousand times
+   * over (#646). One left out here is worked out by the build that does read it.
+   */
+  let reads: Reads | undefined;
+  let told = false;
   for (const dotted of asked) {
     if (Object.prototype.hasOwnProperty.call(values, dotted)) continue;
     const [name, key] = dotted.split('.');
     const raw = values[name];
     const fill = typeof raw === 'string' ? fillValue(raw) : null;
     if (!fill || !Object.prototype.hasOwnProperty.call(itemTemplates, fill[1])) continue;
+    if (!told) {
+      told = true;
+      reads = plainReads(content, values, itemTemplates);
+    }
+    // `[[room.[[key]]]]` could come to any key of it.
+    if (reads && !reads.names.has(dotted) && !reads.starts.has(`${name}.`)) continue;
     const arg = fill[2].includes('[[') ? settleText(fill[2]) : fill[2];
     if (typeof arg !== 'string' || arg.includes('[[')) continue;
     const overlay = fillOverlay(

@@ -438,3 +438,67 @@ check(
   [...Array(40).keys()].map((own) => `r${own}`),
 );
 check('and look at hass 2500 times at most (#666)', long.lookups > 0 && long.lookups <= 2500, true);
+
+/*
+ * Each key of a mapping made by `clean:` was filled in by a build of its own, and each of those
+ * filled in all the others again inside itself: four keys looked at hass 1980 times (#646).
+ */
+const tidyKeys = [...Array(4).keys()];
+const tidied = (content) => {
+  let lookups = 0;
+  const hass = new Proxy({ states: {} }, { get: (target, key) => ((lookups += 1), target[key]) });
+  const built = deepReplace(
+    [{ which: 'k3' }],
+    {
+      variables: [
+        { name: 'room', default: { k0: 'b0', k1: 'b1', k2: 'b2' }, clean: '[[tidy|with:__this__]]' },
+        ...tidyKeys.map((own) => ({ name: `use${own}`, default: `[[room.k${own}]]` })),
+        'which',
+      ],
+    },
+    content,
+    't',
+    hass,
+    true,
+    undefined,
+    0,
+    undefined,
+    [],
+    false,
+    {
+      itemTemplates: {
+        tidy: {
+          defaults: { k3: '[[k0]] too' },
+          item: Object.fromEntries(tidyKeys.map((own) => [`k${own}`, `[[k${own}]]`])),
+        },
+      },
+    },
+  );
+  return { built, lookups };
+};
+const oneKey = tidied({ v: '[[use3]]' });
+check('one key of a cleaned mapping fills in (#646)', oneKey.built, { v: 'b0 too' });
+check('and looks at hass 60 times at most (#646)', oneKey.lookups > 0 && oneKey.lookups <= 60, true);
+const allKeys = tidied(Object.fromEntries(tidyKeys.map((own) => [`v${own}`, `[[use${own}]]`])));
+check('every key of a cleaned mapping fills in (#646)', allKeys.built, { v0: 'b0', v1: 'b1', v2: 'b2', v3: 'b0 too' });
+check('and looks at hass 200 times at most (#646)', allKeys.lookups > 0 && allKeys.lookups <= 200, true);
+check('a worked-out key of a cleaned mapping fills in (#646)', tidied({ v: '[[room.[[which]]]]' }).built, {
+  v: 'b0 too',
+});
+
+// The key is only known once `which` is filled in, and what it comes to is not text (#646).
+const workedOut = [
+  { which: 'q' },
+  { base: { q: '[[mode|is:on?]]' } },
+  { marks: '[[wrap|with:base]]' },
+  { mode: 'off' },
+  { other: { r: 1 } },
+  { asks: '[[marks.q]]' },
+];
+check(
+  'a worked-out key falls through to or: as a written one does (#646)',
+  ['[[marks.[[which]]|or:other]]', '[[marks.q|or:other]]'].map(
+    (v) => run({ v }, workedOut, undefined, { itemTemplates: { wrap: { item: { q: '[[q]]' } } } }).v,
+  ),
+  ['false', 'false'],
+);
