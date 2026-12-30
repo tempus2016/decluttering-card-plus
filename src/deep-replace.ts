@@ -1664,11 +1664,20 @@ const SETTLING = new Set<string>();
  * A fill made while a name it reads was itself still being worked out (#666) found that name
  * not there yet, and so may hold a wrong value for it. `waited` names those: the fill is what
  * a build around the same unfinished names would get, and is no use once one of them is done.
+ *
+ * One made so deep that a name it reads was left out at MAX_EXPAND_DEPTH may be wrong the same
+ * way (#666). `skipped` names those, and `depth` is where it was made: a build as deep or deeper
+ * would leave out at least as much and takes it as it is, one further out makes it again (see
+ * worthMakingAgain).
  */
 interface Filled {
   entries: VariablesConfig[];
   reads: Map<string, unknown>;
   waited: Set<string>;
+  skipped: Set<string>;
+  depth: number;
+  /** Set once making it again took too much, so it is not tried again. */
+  final?: boolean;
   /** How deep it went, as an answer worked out on the way notes it (#646). */
   fillsDeep: number;
 }
@@ -1745,6 +1754,8 @@ function waitOn(name: string): void {
   waitedOn?.add(name);
   fillWaitsOn?.add(name);
 }
+// The names left out at the depth limit since the variable now being filled in was started (#666).
+let fillSkips: Set<string> | undefined;
 const nameOf = (key: string): string => key.slice(0, key.indexOf('\u0000'));
 // The values looked at since the one now being worked out was started, by name and value.
 let askedFor: Set<string> | undefined;
@@ -2085,6 +2096,37 @@ let refillsLeft = MAX_BUILD_REFILLS;
  * growthLeft), so filling a big mapping in again never leaves less of it for the rest.
  */
 let refillRoom = 0;
+/*
+ * How many fills one build may make because a name was left out at the depth limit (#666), and
+ * how many making one mapping again may take: itself and every one made inside it. Those are what
+ * multiplies, where mappings lead back to each other. A mapping takes a few and a big template a
+ * few hundred. One that takes more is given up on, and the fill there was does as it is.
+ */
+const MAX_DEPTH_REFILLS = 512;
+const MAX_FILLS_A_REPEAT = 32;
+let depthRefillsLeft = MAX_DEPTH_REFILLS;
+// What is left to the repeat being made now. Outside one, nothing is counted.
+let repeatFillsLeft = Infinity;
+// Thrown by the fill that is one too many, and caught where the repeat was started.
+const REPEAT_TOO_BIG = new Error('repeat too big');
+function countRepeatFill(): void {
+  if (repeatFillsLeft === Infinity) return;
+  if (repeatFillsLeft <= 0 || depthRefillsLeft <= 0) throw REPEAT_TOO_BIG;
+  repeatFillsLeft -= 1;
+  depthRefillsLeft -= 1;
+}
+/*
+ * Whether a fill that left a name out is made again at `depth`: anywhere further out than it was
+ * made, once none of the names it left out is being worked out around it. Before that it would
+ * only wait on them, and so would every fill made with it: no build further out could use those,
+ * and mappings that lead back to each other would be filled in once for every way between them.
+ */
+const worthMakingAgain = (partial: Filled, depth: number, reading: Set<string> | undefined): boolean => {
+  if (partial.final || partial.waited.size || depth >= partial.depth) return false;
+  if (Math.min(depthRefillsLeft, repeatFillsLeft, refillRoom) <= 0) return false;
+  const names = inProgress(reading);
+  return ![...partial.skipped].some((name) => names.has(name));
+};
 
 /*
  * A variable whose value is a placeholder - `alert: '[[mdi|merge:fr]]'`, or just `'[[mdi]]'` -
@@ -2123,8 +2165,11 @@ function exposeSettledMappings(
     const fill = fillValue(raw);
     if (fill && Object.prototype.hasOwnProperty.call(itemTemplates, fill[1])) continue;
     deepestFill = Math.max(deepestFill, depth);
-    // Too deep to fill it in: what is asked of it stays unset, here and at this depth alone.
-    if (depth >= MAX_EXPAND_DEPTH) continue;
+    // Too deep to fill it in: what is asked of it stays unset here, and the fills around this note its name.
+    if (depth >= MAX_EXPAND_DEPTH) {
+      fillSkips?.add(name);
+      continue;
+    }
     // Already being filled in further out: what that fill finds is what this one would.
     const settling = `${name}\u0000${raw}`;
     askedFor?.add(SETTLING_MARK + settling);
@@ -2134,13 +2179,32 @@ function exposeSettledMappings(
     }
     // Filled in already from the same values: what it gave, without filling it in again.
     const kept = FILLED.get(settling);
-    const known = kept?.find((each) => sameReads(each, values) && stillWaiting(each, reading));
+    const alike = kept?.filter((each) => sameReads(each, values) && stillWaiting(each, reading)) ?? [];
+    let known = alike.find((each) => !each.skipped.size || depth >= each.depth);
+    // One made further in, where a name it reads was left out: made again here, or used as it is.
+    // One that waits on nothing first: it is the one that can be made again.
+    const partial = known ? undefined : (alike.find((each) => !each.waited.size) ?? alike[0]);
+    if (partial && !worthMakingAgain(partial, depth, reading)) known = partial;
     let entries = known?.entries;
-    // What it waited on, whatever is worked out with it waited on too.
+    // What it waited on or left out, whatever is worked out with it did too.
     known?.waited.forEach(waitOn);
+    known?.skipped.forEach((each) => fillSkips?.add(each));
     if (known) deepestFill = Math.max(deepestFill, depth + known.fillsDeep);
     if (!entries) {
+      const repeatAround = repeatFillsLeft;
+      if (partial) repeatFillsLeft = Math.min(repeatAround, MAX_FILLS_A_REPEAT);
+      const repeatGiven = repeatFillsLeft;
+      countRepeatFill();
       SETTLING.add(settling);
+      const roomBefore = growthLeft;
+      const refusedBefore = growthRefused;
+      const guardsBefore = guardsMet;
+      const refillsBefore = refillsLeft;
+      let gaveUp = false;
+      if (partial) {
+        // Made again in the room kept for that, not in what the rest of the card needs.
+        growthLeft = Math.min(growthLeft, refillRoom);
+      }
       const room = growthLeft;
       const spentBefore = spentOnKept;
       const fillAround = deepestFill;
@@ -2149,6 +2213,9 @@ function exposeSettledMappings(
       const waitedAround = fillWaitsOn;
       const waited = new Set<string>();
       fillWaitsOn = waited;
+      const skipsAround = fillSkips;
+      const skips = new Set<string>();
+      fillSkips = skips;
       try {
         entries = dottedEntries(name, settleText(raw));
         /*
@@ -2161,6 +2228,7 @@ function exposeSettledMappings(
         let last = entries;
         for (let refill = 1; refill <= Math.min(needed, MAX_REFILLS); refill += 1) {
           if (refillsLeft <= 0 || refillRoom < cost) break;
+          countRepeatFill();
           refillsLeft -= 1;
           const roomAround = growthLeft;
           const keptAround = spentOnKept;
@@ -2181,6 +2249,12 @@ function exposeSettledMappings(
           if (settled) break;
           last = next;
         }
+        // Cut short for want of room, it is no better than the one there was.
+        gaveUp = !!partial && growthRefused !== refusedBefore;
+      } catch (error) {
+        if (!partial || error !== REPEAT_TOO_BIG) throw error;
+        gaveUp = true;
+        entries = partial.entries;
       } finally {
         SETTLING.delete(settling);
         fillsDeep = deepestFill - depth;
@@ -2188,15 +2262,38 @@ function exposeSettledMappings(
         fillWaitsOn = waitedAround;
         // The wait on its own name ends here, unless that is being worked out further out as well.
         if (waited.has(name) && !inProgress(reading).has(name)) waited.delete(name);
-        if (waitedAround) for (const each of waited) waitedAround.add(each);
+        fillSkips = skipsAround;
+        if (partial) {
+          repeatFillsLeft = repeatAround - (repeatGiven - repeatFillsLeft);
+          refillsLeft = refillsBefore;
+          refillRoom -= room - growthLeft;
+          growthLeft = roomBefore;
+          spentOnKept = spentBefore;
+        }
       }
-      const reads = readsOf(name, raw, values, itemTemplates);
-      const fill = { entries, reads, waited: new Set([...waited].filter((each) => reads.has(each))), fillsDeep };
-      if (!kept || kept.length < MAX_FILLS_KEPT) {
-        if (kept) kept.push(fill);
-        else FILLED.set(settling, [fill]);
-        // What was kept on the way to it is part of this one's cost.
-        spentOnKept = spentBefore + room - growthLeft;
+      if (partial && gaveUp) {
+        // Given up on: the one there was does, here and wherever else it is asked for - unless what
+        // ran out was the repeat around it, which says nothing about this one.
+        partial.final = repeatGiven === MAX_FILLS_A_REPEAT;
+        partial.skipped.forEach((each) => skipsAround?.add(each));
+        guardsMet = guardsBefore;
+        entries = partial.entries;
+      } else {
+        // Filled in here: what it waited on or left out, whatever is worked out with it did too.
+        if (waitedAround) for (const each of waited) waitedAround.add(each);
+        if (skipsAround) for (const each of skips) skipsAround.add(each);
+        const reads = readsOf(name, raw, values, itemTemplates);
+        const readOf = (names: Set<string>): Set<string> => new Set([...names].filter((each) => reads.has(each)));
+        const fill = { entries, reads, waited: readOf(waited), skipped: readOf(skips), depth, fillsDeep };
+        if (kept && partial && !fill.waited.size) {
+          // In its place, so the better one is the one found. One that waits goes beside it, as few builds can use that.
+          kept[kept.indexOf(partial)] = fill;
+        } else if (!kept || kept.length < MAX_FILLS_KEPT) {
+          if (kept) kept.push(fill);
+          else FILLED.set(settling, [fill]);
+          // What was kept on the way to it is part of this one's cost. One made again gave its room back.
+          if (!partial) spentOnKept = spentBefore + room - growthLeft;
+        }
       }
     }
     for (const entry of entries) {
@@ -3641,6 +3738,7 @@ function deepReplace(
     endless.clear();
     growthLeft = GROWTH_SHARE * MAX_OUTPUT_LENGTH;
     refillsLeft = MAX_BUILD_REFILLS;
+    depthRefillsLeft = MAX_DEPTH_REFILLS;
     refillRoom = MAX_OUTPUT_LENGTH;
   }
   /*
