@@ -1709,6 +1709,32 @@ const FILLED = new Map<string, Filled[]>();
 // The fills kept for one variable: builds that each set what it reads would each add one.
 const MAX_FILLS_KEPT = 16;
 let building = 0;
+let keeping = 0;
+
+/** What was worked out on the way goes once the outermost build is done, unless builds that follow share it. */
+function forgetFills(): void {
+  if (building || keeping) return;
+  FILLED.clear();
+  workedOut = new WeakMap();
+  workedOutAnywhere.clear();
+}
+
+/*
+ * Several builds in a row out of the same variables, templates and hass: a lookup in the debug
+ * report builds a placeholder, the same in the middle of a text, and names it reads (#646). Each
+ * filled in every mapping the card has all over again, which was most of the time it took. What
+ * one works out is kept for the next, with the same checks as inside one build. Nothing they are
+ * made from may change while `run` runs, so it must not wait for anything.
+ */
+export function sharingFills<T>(run: () => T): T {
+  keeping += 1;
+  try {
+    return run();
+  } finally {
+    keeping -= 1;
+    forgetFills();
+  }
+}
 /*
  * How much of the build's shared room went on fills that are kept (#646). Only the first to ask
  * pays for one, so it is no part of what an answer that needed it costs the next time.
@@ -3893,9 +3919,7 @@ function deepReplace(
   } finally {
     building -= 1;
     if (!building) {
-      FILLED.clear();
-      workedOut = new WeakMap();
-      workedOutAnywhere.clear();
+      forgetFills();
       clearBuildLogs();
     }
   }

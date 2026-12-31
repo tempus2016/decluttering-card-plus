@@ -1,5 +1,5 @@
 import { loadAll } from 'js-yaml';
-import deepReplace, { BuildExtras } from './deep-replace';
+import deepReplace, { BuildExtras, sharingFills } from './deep-replace';
 import { localize } from './localize';
 import { BuildTrace, itemTitle, newTrace, shownBecame, workedOut } from './trace';
 import { readsIn } from './unread';
@@ -454,7 +454,7 @@ export function tidied(traced: TracedResult): PlaygroundResult {
 }
 
 function run(make: PlaceholderBuild, expression: string): PlaygroundResult {
-  return tidied(tryTraced(make, expression));
+  return sharingFills(() => tidied(tryTraced(make, expression)));
 }
 
 /** tryPlaceholderWith before its hidden names are taken out, for the report to redact by them first. */
