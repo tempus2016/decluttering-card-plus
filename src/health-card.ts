@@ -26,6 +26,7 @@ import {
   shownKinds,
   toLookAt,
 } from './health-card-pure';
+import { wrapperOf } from './ha-wrapper';
 
 export { HEALTH_CARD_TAG, HEALTH_CARD_TYPE };
 
@@ -137,7 +138,7 @@ export class DeclutteringHealthCard extends LitElement {
    * `hide_when_clean` would otherwise stay hidden in edit mode and could not be edited.
    */
   private _syncWrapperPreview(): void {
-    const wrapper = this.parentElement;
+    const wrapper = wrapperOf(this);
     if (!wrapper || wrapper.localName !== 'hui-badge') return;
     const previewing = (wrapper as unknown as { preview?: boolean }).preview === true;
     if (previewing !== this._wrapperPreview) {

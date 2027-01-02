@@ -29,6 +29,13 @@ check('errorOf: says nothing', errorOf(errorCard({ type: 'error' })), undefined)
 check('errorOf: not an error card', errorOf(el('hui-tile-card', { _config: { message: 'x' } })), undefined);
 check('errorOf: nothing', errorOf(undefined), undefined);
 
+// errorOf: the hui-card is one further up from Home Assistant 2027.1, past its skeleton overlay (#690)
+{
+  const card = errorCard({ type: 'error', message: 'Bad' });
+  el('hui-card', { config: { type: 'tile' } }, [el('ha-skeleton-overlay', {}, [card])]);
+  check('errorOf: type past a skeleton overlay', errorOf(card), { type: 'tile', message: 'Bad' });
+}
+
 // errorOf: the type comes from the hui-card around it
 const acc = errorCard({ type: 'error', message: 'invalid configuration' });
 el('hui-card', { config: { type: 'custom:advanced-camera-card' } }, [acc]);

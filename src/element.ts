@@ -109,6 +109,7 @@ import {
   skeletonHeight,
   skeletonRows,
 } from './skeleton';
+import { wrapperOf } from './ha-wrapper';
 
 /** Where a card sits in a sections view: the view, and the section's place in it. */
 type SectionPlace = { view: number; section: number };
@@ -900,7 +901,7 @@ export abstract class DeclutteringElement extends LitElement {
    * read too, because the move and the flag are not set in a guaranteed order.
    */
   private _syncWrapperPreview(): void {
-    const wrapper = this.parentElement;
+    const wrapper = wrapperOf(this);
     if (!wrapper || wrapper.localName !== 'hui-badge') return;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     this._wrapperPreview = (wrapper as any).preview === true;
@@ -2541,7 +2542,7 @@ export abstract class DeclutteringElement extends LitElement {
 
   /** Whether this element is a badge in a view's row of badges, which only being on the page can tell. */
   protected get _inBadgeRow(): boolean {
-    return this.parentElement?.localName === 'hui-badge';
+    return wrapperOf(this)?.localName === 'hui-badge';
   }
 
   /*

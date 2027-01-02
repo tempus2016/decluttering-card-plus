@@ -2,6 +2,7 @@ import { HomeAssistant, createThing } from 'custom-card-helpers';
 import { LAZY_MARGIN, placeholderHeight } from './layout';
 import { cardHelpers } from './shared';
 import { skeletonHeight, skeletonRows } from './skeleton';
+import { wrapperOf } from './ha-wrapper';
 
 /*
  * One copy of a `lazy: true` repeat, waiting to come into view. The card has already
@@ -82,7 +83,7 @@ export class DeclutteringLazyCopy extends HTMLElement {
    * and across. Anything else in the way and there is none.
    */
   private _firstCopy(): Element | undefined {
-    const own = this.parentElement;
+    const own = wrapperOf(this);
     const first = own?.parentElement?.firstElementChild;
     return first && first !== own && first !== this ? first : undefined;
   }

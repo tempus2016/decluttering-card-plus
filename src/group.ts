@@ -3,6 +3,7 @@ import { property, state } from 'lit/decorators.js';
 import { GROUP_CARD_TYPE } from './templates';
 import { gridSize } from './layout';
 import { localize } from './localize';
+import { wrapperOf } from './ha-wrapper';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -153,7 +154,7 @@ class DeclutteringGroup extends LitElement {
   }
 
   private _syncWrapperPreview(): void {
-    const wrapper = this.parentElement as any;
+    const wrapper = wrapperOf(this) as any;
     if (wrapper?.localName === 'hui-badge') this._wrapperPreview = wrapper.preview === true;
   }
 
