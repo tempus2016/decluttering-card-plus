@@ -1,3 +1,5 @@
+import { wrapperOf } from './ha-wrapper';
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 /*
@@ -60,7 +62,7 @@ export function errorOf(element: any): CardError | undefined {
   const said = config?.message ?? config?.error;
   if (typeof said !== 'string' || !said.trim()) return undefined;
   // The hui-card or hui-badge around it holds the config that was refused.
-  const type = element.parentElement?.config?.type ?? config?.origConfig?.type;
+  const type = (wrapperOf(element) as any)?.config?.type ?? config?.origConfig?.type;
   // A custom card that is not defined has not refused anything: it is not there. The card
   // already says so in its own error card, naming the type, so this would say it twice.
   if (typeof type === 'string' && notDefined(type)) return undefined;
